@@ -693,7 +693,7 @@ const pgTaBawaan=()=>typeof TA==='function'?TA():'';
 /* ---------- daftar pengguna ---------- */
 function vPengguna2(){
   PGI=pgImBaru();PGU.id='';PG.sel=new Set();
-  M(`<div class="row" style="justify-content:space-between"><h2>Pengguna</h2><span class="row"><button class="btn ghost" onclick="vImpor()">Impor CSV</button><button class="btn" onclick="formUser()">Tambah pengguna</button></span></div>
+  M(`<div class="row" style="justify-content:space-between"><h2>Pengguna</h2><span class="row"><button class="btn ghost" onclick="vBagi()">Pembagian murid</button><button class="btn ghost" onclick="vImpor()">Impor CSV</button><button class="btn" onclick="formUser()">Tambah pengguna</button></span></div>
   <div class="dcard" id="pgreg" style="margin:10px 0;padding:10px 14px"><small>Memuat status pendaftaran...</small></div>
   <div class="tabs" id="utabs" style="margin-top:10px"></div>
   <div class="row" style="margin:10px 0"><input id="uq" placeholder="Cari nama, username, atau email..." style="max-width:300px" oninput="drawUsers()"><select id="ukl" style="max-width:260px" onchange="pgKelasPilih(this.value)" aria-label="Saring menurut kelas"><option value="">Semua kelas</option></select><span id="pgbar" class="row"></span></div>
@@ -721,7 +721,7 @@ function drawUsers(){const all=MEM.users;if(!all||!$('#ut'))return;PG.km=pgKelas
   $('#ut').innerHTML=n?groups.map(([k,rows])=>{const sh=rows.slice(0,Math.max(0,left));left-=sh.length;sh.forEach(u=>{if(!(S.user&&S.user.id===u.User_ID))PG.tampil.push(u.User_ID)});
     return sh.length?(PG.tab===''?`<h3 style="margin:18px 0 6px">${k==='-'?'Belum ada role (menunggu verifikasi)':esc(k)} <small>(${rows.length})</small></h3>`:'')+uTable(sh)+(sh.length<rows.length?'<p><small>Sebagian tidak ditampilkan. Gunakan pencarian.</small></p>':''):''}).join(''):'<div class="empty">Tidak ada pengguna yang cocok.</div>';pgMenunggu();pgBar()}
 
- 
+/* ---------- saringan kelas (untuk memilih siswa dengan cepat) ---------- */
 function pgKelasPeta(){const d=MEM.master,m={};if(!d)return m;const kn={};d.kelas.forEach(k=>kn[k.Kelas_ID]=k);
   d.siswa.forEach(x=>{if(x.User_ID)m[x.User_ID]={id:x.Kelas_ID||'-',nama:x.Kelas_ID&&kn[x.Kelas_ID]?kn[x.Kelas_ID].Nama_Kelas:''}});return m}
 function pgKelasIsi(){const el=$('#ukl'),d=MEM.master;if(!el)return;
@@ -732,7 +732,7 @@ function pgKelasIsi(){const el=$('#ukl'),d=MEM.master;if(!el)return;
   el.value=PG.kl;if(el.value!==PG.kl)PG.kl=''}
 function pgKelasPilih(v){PG.kl=v;if(v)PG.tab='Murid';drawUsers()}
 
- 
+/* ---------- hapus massal (centang) ---------- */
 function pgBar(){const el=$('#pgbar');if(!el)return;const n=PG.sel.size,tp=new Set(PG.tampil),hid=[...PG.sel].filter(id=>!tp.has(id)).length;
   el.innerHTML='<button class="btn ghost sm" onclick="pgPilihSemua()">Pilih semua yang tampil</button>'+(n?`<button class="btn ghost sm" onclick="pgPilihKosong()">Batal pilih</button><button class="btn sm" onclick="pgResetMassal()">Reset password terpilih (${n})</button><button class="btn bad sm" onclick="pgHapusTerpilih()">Hapus terpilih (${n})</button>`+(hid?`<small>${hid} terpilih sedang tidak tampil</small>`:''):'')}
 function pgPilih(id,on){if(on)PG.sel.add(id);else PG.sel.delete(id);pgBar()}
@@ -750,7 +750,7 @@ async function saveUser2(b){const tr=b.closest('tr'),a=tr.querySelector('.a').ch
     delete MEM.stats;delete MEM.master;toast('Tersimpan. Profil guru/siswa dibuat otomatis; lengkapi kelas dan mata pelajaran lewat tombol Ubah.');if(berubah)drawUsers()}
   catch(e){fail(e)}b.disabled=false}
 
- 
+/* ---------- pendaftaran mandiri (buka/tutup) ---------- */
 function pgDaftarDraw(buka){const el=$('#pgreg');if(!el)return;
   el.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;gap:12px"><div><b>Pendaftaran mandiri</b> &middot; <b style="color:${buka?'var(--teal)':'var(--bad)'}">${buka?'Terbuka':'Ditutup'}</b>
     <br><small>${buka?'Calon pengguna bisa mendaftar dari halaman depan. Akun baru tidak bisa masuk sebelum Anda memverifikasinya.':'Formulir pendaftaran di halaman depan dinonaktifkan. Akun hanya dibuat oleh admin (tombol Tambah pengguna atau Impor CSV).'}</small>
@@ -761,7 +761,7 @@ function pgDaftarDraw(buka){const el=$('#pgreg');if(!el)return;
 function pgMenunggu(){const el=$('#pgwait');if(!el||!MEM.users)return;const n=MEM.users.filter(u=>!u.Role).length;
   el.innerHTML=n?`<b>${n}</b> akun belum diberi role (menunggu verifikasi) &middot; <a href="javascript:void 0" onclick="uTab('-')" style="color:var(--teal);font-weight:600">Lihat</a>`:'Tidak ada akun yang menunggu verifikasi.'}
 async function pgDaftarMuat(){
-  if(MEM.reg){pgDaftarDraw(MEM.reg.buka!==false);if(Date.now()-(MEM.regT||0)<20000)return}   
+  if(MEM.reg){pgDaftarDraw(MEM.reg.buka!==false);if(Date.now()-(MEM.regT||0)<20000)return}   // status terakhir tampil dulu; disegarkan di belakang
   try{const r=await api('registrasi.get');MEM.reg=r;MEM.regT=Date.now();pgDaftarDraw(r.buka!==false)}
   catch(e){if(e.message==='SESI_HABIS')return fail(e);if(MEM.reg)return;const el=$('#pgreg');
     if(el)el.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><span><b>Pendaftaran mandiri</b><br><small>Status belum bisa dimuat (${esc(e.message)}).</small></span><button class="btn ghost sm" onclick="pgDaftarMuat()">Coba lagi</button></div>`}}
@@ -770,10 +770,10 @@ async function pgDaftarSet(buka){if(PGR.sibuk)return;PGR.sibuk=true;   // penjag
     if(!await ask(buka?'Buka pendaftaran mandiri? Siapa pun bisa mengirim pendaftaran dari halaman depan. Akun baru tetap menunggu verifikasi Anda.':'Tutup pendaftaran mandiri? Formulir pendaftaran di halaman depan dinonaktifkan. Akun yang sudah mendaftar tidak terpengaruh.',{title:buka?'Buka pendaftaran':'Tutup pendaftaran',ok:buka?'Buka':'Tutup'}))return;
     const b=$('#pgregb');if(b)b.disabled=true;
     try{const r=await api('registrasi.set',{buka:buka===true});MEM.reg=r;MEM.regT=Date.now();pgDaftarDraw(r.buka!==false);toast(r.buka?'Pendaftaran mandiri dibuka':'Pendaftaran mandiri ditutup')}
-    catch(e){fail(e);pgDaftarMuat()}   
+    catch(e){fail(e);pgDaftarMuat()}   // gagal: tampilkan status sebenarnya dari server dan aktifkan lagi tombolnya
   }finally{PGR.sibuk=false}}
 
- 
+/* ---------- tambah pengguna ---------- */
 function formUser(){
   M(`<h2>Tambah pengguna</h2><div style="max-width:520px">
   <label>Nama lengkap</label><input id="un" autocomplete="off">
@@ -790,7 +790,7 @@ async function saveNewUser(){const b=$('#usv');b.disabled=true;b.textContent='Me
     toast(u.Role==='Admin'?'Pengguna ditambahkan':'Pengguna ditambahkan. Lengkapi kelas dan mata pelajaran lewat tombol Ubah.');vPengguna2()}
   catch(e){fail(e);b.disabled=false;b.textContent='Simpan'}}
 
- 
+/* ---------- ubah pengguna: profil, kelas, mata pelajaran ---------- */
 const pgTaList=d=>[...new Set(d.kelas.map(k=>String(k.Tahun_Ajaran)))].sort().reverse();
 const pgOptKelas=(d,ta,sel)=>'<option value="">- pilih kelas -</option>'+d.kelas.filter(k=>String(k.Tahun_Ajaran)===ta&&(k.Status!==false||k.Kelas_ID===sel))
   .sort((a,b)=>String(a.Nama_Kelas).localeCompare(String(b.Nama_Kelas))).map(k=>`<option value="${esc(k.Kelas_ID)}" ${k.Kelas_ID===sel?'selected':''}>${esc(k.Nama_Kelas)}</option>`).join('');
@@ -806,9 +806,9 @@ async function pgUbah(id){
   PGU.id=id;PGU.role=u.Role||'';PGU.kotor=0;
   M(`<div class="row" style="justify-content:space-between"><h2>Ubah pengguna</h2><button class="btn ghost" onclick="vPengguna2()">Kembali</button></div>
   <p><b>${esc(u.Nama_Lengkap)}</b> (${esc(u.Username)}) &middot; ${u.Role?esc(u.Role):'belum ada role'}</p><div id="pgu"><div class="skel"></div></div>`);
-  const pu=$('#pgu');pu.oninput=pu.onchange=()=>{PGU.kotor=1};   // pengguna mulai mengisi: data segar tidak boleh menimpa isian
+  const pu=$('#pgu');pu.oninput=pu.onchange=()=>{PGU.kotor=1};   
   const c=MEM.master;let sg='';
-  if(c){pgUbahDraw(u,c);sg=pgSig(u,c);if(Date.now()-(MEM.masterT||0)<20000)return}   // simpanan tampil seketika; masih segar = tanpa panggilan
+  if(c){pgUbahDraw(u,c);sg=pgSig(u,c);if(Date.now()-(MEM.masterT||0)<20000)return}   
   try{const d=await api('master.all');MEM.master=d;MEM.masterT=Date.now();if(PGU.id!==id||!$('#pgu'))return;
     if(!c)pgUbahDraw(u,d);else if(!PGU.kotor&&pgSig(u,d)!==sg)pgUbahDraw(u,d)}
   catch(e){if(e.message==='SESI_HABIS')return fail(e);if(c)return;if($('#pgu'))$('#pgu').innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
@@ -885,7 +885,7 @@ async function pgTautkan(){const sid=$('#pgsw').value;if(!sid){toast('Pilih sisw
   if(!await ask('Tautkan akun ini ke data siswa yang dipilih?'))return;
   try{await api('user.siswa.tautkan',{id:PGU.id,siswaId:sid});delete MEM.master;delete MEM.stats;toast('Akun tertaut ke data siswa');pgUbah(PGU.id)}catch(e){fail(e)}}
 
- 
+/* guru / wali kelas: mata pelajaran per kelas, dan kelas yang diwalikan */
 function pgGuruHtml(u,d){
   const tas=pgTaList(d);
   if(!tas.length)return pgKartu('Kelas dan mata pelajaran','<p><small>Belum ada kelas. Tambahkan kelas lebih dulu di menu Kelas.</small></p>');
@@ -918,7 +918,7 @@ async function pgSimpanGuru(){const b=$('#pgsv'),rows=PGU.rows.filter(r=>r[0]||r
   b.disabled=true;b.textContent='Menyimpan...';
   try{await api('user.tugas.save',{id:PGU.id,ta:PGU.ta,pairs:rows,wali:wali});
     delete MEM.stats;toast('Penugasan tersimpan');
-    if(pgPatchGuru(rows)){const n=++PGU.bg;   
+    if(pgPatchGuru(rows)){const n=++PGU.bg;   // simpanan diperbarui di tempat; data lengkap disegarkan di belakang (hanya jawaban terbaru yang dipakai)
       api('master.all').then(d=>{if(n===PGU.bg&&S&&S.token){MEM.master=d;MEM.masterT=Date.now()}}).catch(()=>{})}
     else{const d=await api('master.all');MEM.master=d;MEM.masterT=Date.now();if($('#pgrows')){pgGuruMuat(d);pgRowsDraw()}}}
   catch(e){fail(e)}
@@ -1104,6 +1104,63 @@ function pgImUnduh(){const L=[['baris','username','nama','role','password_baru',
 
 // bersihkan data impor (termasuk password acak) saat logout atau sesi habis; memakai mekanisme LOGOUT_HOOKS dari Index.html
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{PGI=pgImBaru();PGU.id='';PGU.rows=[];PGU.wali=[];PGW={ids:[],pw:'',sibuk:false,hasil:null}});
+
+
+/* ===== Pembagian murid: satu mapel di satu kelas boleh dipegang sampai 4 guru (mis. reguler dan ICP) =====
+   Server: Pengampu.gs (bagi.ringkas, bagi.data, bagi.simpan). Menambah guru ke mapel-kelas yang sama: Pengguna > Kelas & Mapel pada akun guru. */
+const BG={kid:'',mid:'',utama:'',guru:[],siswa:[],sel:new Set(),q:'',tampil:[],sibuk:false};
+const bgNama=id=>{const g=BG.guru.find(x=>x.Guru_ID===id);return g?g.Nama:'(belum dibagi)'};
+
+async function vBagi(){
+  M(`<div class="row" style="justify-content:space-between"><h2>Pembagian murid per guru</h2><button class="btn ghost" onclick="vPengguna2()">Kembali ke Pengguna</button></div>
+  <p><small>Dipakai bila satu mata pelajaran di satu kelas diajar lebih dari satu guru (maksimal 4), misalnya kelas reguler dan ICP. Tambahkan guru ke kelas dan mapel yang sama lewat Pengguna &gt; tombol "Kelas &amp; Mapel" pada akun guru, lalu atur murid tiap guru di sini.
+  Tanpa pembagian, guru pertama tetap mengajar seluruh kelas seperti sebelumnya.</small></p><div id="bgbody"><div class="skel"></div></div>`);
+  try{const l=await api('bagi.ringkas',{});
+    $('#bgbody').innerHTML=l.length?`<div class="tw"><table><tr><th>Kelas</th><th>Mata pelajaran</th><th>Guru dan jumlah murid</th><th>Status</th><th></th></tr>`+l.map(x=>`<tr><td>${esc(x.Kelas)}<br><small>${esc(x.Tahun_Ajaran)}</small></td><td>${esc(x.Mapel)}</td>
+      <td>${x.Guru.map(g=>`${esc(g.Nama)}${g.Utama?' <small>(utama)</small>':''}: <b>${g.Jumlah}</b>`).join('<br>')}</td>
+      <td>${x.Belum?`<span style="color:var(--bad)">${x.Belum} murid belum dibagi</span>`:'Lengkap'}<br><small>${x.Siswa} murid di kelas</small></td>
+      <td><button class="btn sm" onclick="bagiBuka('${esc(x.Kelas_ID)}','${esc(x.Mapel_ID)}')">Atur</button></td></tr>`).join('')+'</table></div>'
+      :'<div class="empty">Belum ada mapel yang diajar lebih dari satu guru di kelas yang sama.</div>'}
+  catch(e){$('#bgbody').innerHTML='';fail(e)}}
+
+async function bagiBuka(kid,mid){
+  $('#bgbody').innerHTML='<div class="skel"></div>';
+  try{const d=await api('bagi.data',{Kelas_ID:kid,Mapel_ID:mid});
+    Object.assign(BG,{kid,mid,utama:d.utama,guru:d.guru,siswa:d.siswa,sel:new Set(),q:'',meta:d,sibuk:false});bgDraw(true)}
+  catch(e){fail(e);vBagi()}}
+
+function bgHitung(){const c={};BG.guru.forEach(g=>c[g.Guru_ID]=0);let b=0;BG.siswa.forEach(x=>{if(x.Guru_ID&&c[x.Guru_ID]!==undefined)c[x.Guru_ID]++;else b++});return{c,b}}
+function bgDraw(penuh){if(penuh){const d=BG.meta;
+    M(`<div class="row" style="justify-content:space-between"><h2>${esc(d.Mapel)} &middot; ${esc(d.Kelas)} <small>(${esc(d.Tahun_Ajaran)})</small></h2><button class="btn ghost" onclick="vBagi()">Kembali</button></div><div id="bgbody"></div>`)}
+  const el=$('#bgbody');if(!el)return;const {c,b}=bgHitung();
+  el.innerHTML=`<div class="dcard" style="padding:10px 14px;margin:8px 0">
+    <div class="row">${BG.guru.map(g=>`<span><b>${esc(g.Nama)}</b>: ${c[g.Guru_ID]} murid</span>`).join('')}${b?`<span style="color:var(--bad)"><b>Belum dibagi</b>: ${b} murid</span>`:''}</div>
+    <div class="row" style="margin-top:8px"><label style="margin:0">Guru utama</label>
+      <select id="bgu" style="max-width:240px" onchange="bgUtama(this.value)"><option value="">(tidak ada)</option>${BG.guru.map(g=>`<option value="${esc(g.Guru_ID)}" ${g.Guru_ID===BG.utama?'selected':''}>${esc(g.Nama)}</option>`).join('')}</select></div>
+    <small>Guru utama otomatis menerima murid yang tidak dipilihkan guru lain, termasuk murid yang masuk ke kelas ini belakangan.</small></div>
+  <div class="row" style="margin:8px 0"><input id="bgq" placeholder="Cari nama atau NIS..." style="max-width:260px" value="${esc(BG.q)}" oninput="BG.q=this.value;bgTabel()">
+    <button class="btn ghost sm" onclick="bgSemua()">Pilih semua yang tampil</button><button class="btn ghost sm" onclick="BG.sel=new Set();bgDraw()">Batal pilih</button>
+    <span class="row"><select id="bgp" style="max-width:220px" aria-label="Guru tujuan">${BG.guru.map(g=>`<option value="${esc(g.Guru_ID)}">${esc(g.Nama)}</option>`).join('')}</select>
+    <button class="btn sm" onclick="bgPindah()" ${BG.sel.size?'':'disabled'}>Pindahkan terpilih (${BG.sel.size})</button></span></div>
+  <div class="tw" id="bgtab"></div>
+  <p class="row"><button class="btn" id="bgs" onclick="bgSimpan()">Simpan pembagian</button><small>Perubahan belum tersimpan sampai tombol ini diklik.</small></p>`;
+  bgTabel()}
+// hanya tabel murid (dipanggil saat mengetik di kotak cari, agar kotak cari tidak ikut digambar ulang dan kehilangan fokus)
+function bgTabel(){const el=$('#bgtab');if(!el)return;const q=(BG.q||'').toLowerCase();
+  const l=BG.siswa.filter(x=>!q||(String(x.Nama_Siswa)+' '+String(x.NIS)).toLowerCase().includes(q));BG.tampil=l.map(x=>x.Siswa_ID);
+  el.innerHTML=l.length?`<table><tr><th></th><th>NIS</th><th>Nama</th><th>Diajar oleh</th></tr>`+l.map(x=>`<tr><td><input type="checkbox" style="width:auto" ${BG.sel.has(x.Siswa_ID)?'checked':''} onchange="bgCek('${esc(x.Siswa_ID)}',this.checked)" aria-label="Pilih ${esc(x.Nama_Siswa)}"></td><td>${esc(x.NIS)}</td><td>${esc(x.Nama_Siswa)}</td>
+    <td><select onchange="bgSet('${esc(x.Siswa_ID)}',this.value)">${BG.utama?'':`<option value="" ${x.Guru_ID?'':'selected'}>(belum dibagi)</option>`}${BG.guru.map(g=>`<option value="${esc(g.Guru_ID)}" ${g.Guru_ID===x.Guru_ID?'selected':''}>${esc(g.Nama)}</option>`).join('')}</select></td></tr>`).join('')+'</table>':'<div class="empty">Tidak ada murid yang cocok.</div>'}
+function bgUtama(v){BG.utama=v;if(v)BG.siswa.forEach(x=>{if(!x.Guru_ID)x.Guru_ID=v});bgDraw()}
+function bgSet(id,v){const x=BG.siswa.find(y=>y.Siswa_ID===id);if(x)x.Guru_ID=v;bgDraw()}
+function bgCek(id,on){if(on)BG.sel.add(id);else BG.sel.delete(id);bgDraw()}
+function bgSemua(){BG.tampil.forEach(id=>BG.sel.add(id));bgDraw()}
+function bgPindah(){const v=($('#bgp')||{}).value;if(!v)return;BG.siswa.forEach(x=>{if(BG.sel.has(x.Siswa_ID))x.Guru_ID=v});BG.sel=new Set();bgDraw()}
+async function bgSimpan(){if(BG.sibuk)return;const b=$('#bgs');BG.sibuk=true;b.disabled=true;b.textContent='Menyimpan...';
+  try{const r=await api('bagi.simpan',{Kelas_ID:BG.kid,Mapel_ID:BG.mid,utama:BG.utama,items:BG.siswa.map(x=>({Siswa_ID:x.Siswa_ID,Guru_ID:x.Guru_ID||''}))});
+    toast(r.belum?'Tersimpan, tetapi '+r.belum+' murid belum dibagi':'Pembagian tersimpan');vBagi()}
+  catch(e){fail(e);BG.sibuk=false;b.disabled=false;b.textContent='Simpan pembagian'}}
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{BG.siswa=[];BG.guru=[];BG.sel=new Set()});
+VIEWS.bagi=vBagi;
 
 VIEWS.pengguna=vPengguna2;
 </script>
