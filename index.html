@@ -3154,13 +3154,48 @@ async function exFotoMuat(id){const set=u=>{document.querySelectorAll('img[data-
 function exFoto(q){const el=$('#ex-fo');if(!el||q.Jenis!=='URA')return;const pf=ujFotoPisah(EX.jw[q.Soal_ID]);
   el.innerHTML=`<div style="margin-top:12px"><b>Foto jawaban</b> <small>(opsional, maksimal ${UJ_FOTO_MAKS}; misalnya foto tulisan tangan atau langkah pengerjaan)</small>`+
     (pf.f.length?`<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px">${pf.f.map((id,k)=>`<div style="position:relative"><img data-fid="${esc(id)}" alt="Foto jawaban ${k+1}" title="Klik untuk memperbesar" onclick="if(this.src)window.open(this.src)" style="height:110px;width:auto;max-width:170px;min-width:70px;object-fit:cover;border-radius:6px;border:1px solid #cfdde3;background:#eef3f5;cursor:zoom-in"><button type="button" class="btn ghost sm" style="position:absolute;top:2px;right:2px" onclick="exFotoBuang(${k})" aria-label="Hapus foto ${k+1}">&times;</button></div>`).join('')}</div>`:'')+
-    (pf.f.length<UJ_FOTO_MAKS?`<p style="margin:8px 0 0"><label class="btn ghost sm" style="display:inline-block;cursor:pointer;margin:0">&#128247; Tambah foto<input type="file" accept="image
-
+    (pf.f.length<UJ_FOTO_MAKS?`<p style="margin:8px 0 0"><label class="btn ghost sm" style="display:inline-block;cursor:pointer;margin:0">&#128247; Tambah foto<input type="file" accept="image/&#42;" hidden onchange="exFotoUnggah(this)"></label></p>`:'')+`</div>`;
+  pf.f.forEach(exFotoMuat)}
+async function exFotoUnggah(inp){const q=EX.u.soal[EX.i],fl=inp.files&&inp.files[0];inp.value='';if(!fl)return;
+  if(ujFotoPisah(EX.jw[q.Soal_ID]).f.length>=UJ_FOTO_MAKS){toast('Maksimal '+UJ_FOTO_MAKS+' foto per soal',1);return}
+  try{toast('Mengunggah foto...');const s=await imgShrink(fl,1600),r=await api('um.foto',{id:EX.u.Ujian_ID,data:s.data}),cur=ujFotoPisah(EX.jw[q.Soal_ID]);
+    cur.f.push(r.id);EX.jw[q.Soal_ID]=ujFotoGab(cur.t,cur.f);EX.dirty=1;exPal();if(EX.u&&EX.u.soal[EX.i]===q)exFoto(q);toast('Foto ditambahkan');try{exSave()}catch(e){}}
+  catch(e){fail(e)}}
+async function exFotoBuang(k){const q=EX.u.soal[EX.i],pf=ujFotoPisah(EX.jw[q.Soal_ID]),id=pf.f[k];if(!id)return;
+  if(!await ask('Hapus foto ini dari jawaban?',{title:'Hapus foto',ok:'Hapus',bad:true}))return;
+  pf.f.splice(k,1);if(pf.t.trim()||pf.f.length)EX.jw[q.Soal_ID]=ujFotoGab(pf.t,pf.f);else delete EX.jw[q.Soal_ID];EX.dirty=1;exPal();exFoto(q);
+  api('um.fotoHapus',{id:EX.u.Ujian_ID,fid:id}).catch(()=>{});try{exSave()}catch(e){}}
+function exPal(){const u=EX.u,n=u.soal.filter(exAns).length;
+  $('#ex-c').textContent='Terjawab '+n+' dari '+u.soal.length;
+  $('#ex-p').innerHTML=u.soal.map((q,i)=>`<button type="button" class="${exAns(q)?'ans ':''}${i===EX.i?'cur':''}" aria-label="Soal ${i+1}${exAns(q)?', terjawab':''}" onclick="exGo(${i})">${i+1}</button>`).join('')}
+function exPick(h){const q=EX.u.soal[EX.i];EX.jw[q.Soal_ID]=h;EX.dirty=1;exQ()}
+// PG kompleks: klik untuk memilih, klik lagi untuk membatalkan; jawaban = huruf terurut, mis. "AC"
+function exTog(h){const q=EX.u.soal[EX.i],id=q.Soal_ID,s=(EX.jw[id]||'').split('').filter(Boolean),k=s.indexOf(h);if(k>=0)s.splice(k,1);else s.push(h);s.sort();if(s.length)EX.jw[id]=s.join('');else delete EX.jw[id];EX.dirty=1;exQ()}
+// Benar/Salah: jawaban = satu huruf per pernyataan (B, S, atau - bila belum dijawab), mis. "BS-B"
+function exBS(k,v){const q=EX.u.soal[EX.i],id=q.Soal_ID,n=q.Opsi.length,a=(EX.jw[id]||'').split('');while(a.length<n)a.push('-');a.length=n;a[k]=a[k]===v?'-':v;const s=a.join('');if(/^-+$/.test(s))delete EX.jw[id];else EX.jw[id]=s;EX.dirty=1;exQ()}
+// audio: dimuat saat diminta, satu pemutar dipakai terus bila soal berikutnya memakai audio yang sama
+function exAud(q){const el=$('#ex-au');if(!q.Media){el.style.display='none';return}
+  el.style.display='';if(EX.audKey===q.Media)return;EX.audKey=q.Media;
+  el.innerHTML=EX.aud[q.Media]?`<audio controls controlsList="nodownload" style="width:100%" src="${EX.aud[q.Media]}"></audio>`:`<button type="button" class="btn sm" id="ex-ab" onclick="exLoadAud()">Muat audio</button> <small>Audio dimuat dulu, lalu bisa diputar.</small>`}
+async function exLoadAud(){const q=EX.u.soal[EX.i],b=$('#ex-ab');if(b){b.disabled=true;b.textContent='Memuat...'}
+  try{const r=await api('audio.get',{Ujian_ID:EX.u.Ujian_ID,Soal_ID:q.Soal_ID});EX.aud[q.Media]=blobUrl(r);EX.audKey='';if($('#ex-au'))exAud(EX.u.soal[EX.i])}
+  catch(e){fail(e);if(b){b.disabled=false;b.textContent='Muat audio'}}}
+// gambar soal: dimuat per soal saat dibuka, soal berikutnya dimuat lebih dulu di latar
+function exImg(q){const el=$('#ex-img');if(!el)return;if(!q.Gambar){el.innerHTML='';return}
+  if(EX.img[q.Soal_ID]){el.innerHTML=`<img src="${EX.img[q.Soal_ID]}" alt="Gambar soal" style="max-width:100%;border:1px solid var(--line);border-radius:8px">`;exPre();return}
+  el.innerHTML='<small>Memuat gambar...</small>';exLoadImg(q)}
+async function exLoadImg(q){if(!EX.u||EX.imgBusy[q.Soal_ID])return;EX.imgBusy[q.Soal_ID]=1;const uid=EX.u.Ujian_ID;
+  try{const r=await api('gambar.get',{Ujian_ID:uid,Soal_ID:q.Soal_ID});EX.img[q.Soal_ID]=blobUrl(r)}
+  catch(e){EX.imgBusy[q.Soal_ID]=0;const c=EX.u&&EX.u.soal[EX.i];
+    if(c&&c.Soal_ID===q.Soal_ID&&$('#ex-img'))$('#ex-img').innerHTML='<small>Gambar gagal dimuat.</small> <button type="button" class="btn ghost sm" onclick="exImg(EX.u.soal[EX.i])">Muat ulang</button>';return}
+  EX.imgBusy[q.Soal_ID]=0;const c=EX.u&&EX.u.soal[EX.i];if(c&&c.Soal_ID===q.Soal_ID)exImg(q)}
+function exPre(){const n=EX.u&&EX.u.soal[EX.i+1];if(n&&n.Gambar&&!EX.img[n.Soal_ID])exLoadImg(n)}
+/* ---- aturan kumpul paling cepat N menit sebelum berakhir: tombol Kumpulkan terkunci sampai waktunya (server tetap memeriksa) ---- */
 function exKumpulTunggu(s){const km=Number(EX.u&&EX.u.Kumpul)||0;return km>0&&s>km*60?s-km*60:0}
 function exKumpulCek(s){const km=Number(EX.u&&EX.u.Kumpul)||0,w=exKumpulTunggu(s),bt=$('#ex-fin'),h=$('#ex-kmin');if(!km)return;
   if(bt&&!EX.fin)bt.disabled=w>0;
   if(h){const akhir=EX.u.soal&&EX.i===EX.u.soal.length-1;h.style.display=w>0&&akhir?'':'none';if(w>0)h.firstChild.textContent='Tombol Kumpulkan aktif dalam '+fmtT(w)+' (ujian baru bisa dikumpulkan '+km+' menit sebelum waktu berakhir). Gunakan waktu ini untuk memeriksa jawaban.'}}
- 
+/* ---- terjemahan otomatis peramban: dimatikan untuk layar ujian dan diperingatkan bila terdeteksi ---- */
 function exTrPasang(){try{const h=document.documentElement;h.setAttribute('translate','no');h.classList.add('notranslate');
   if(!document.getElementById('ex-nt')){const m=document.createElement('meta');m.id='ex-nt';m.name='google';m.content='notranslate';document.head.appendChild(m)}}catch(e){}
   EX.tr=0}
@@ -3178,8 +3213,8 @@ async function exFinish(auto){if(!EX.u||EX.done||EX.fin)return;
   if(!auto){const tot=EX.u.soal.length,kosong=EX.u.soal.map((q,i)=>exAns(q)?0:i+1).filter(Boolean),n=kosong.length;
     const daftar=n?' Belum dijawab: soal nomor '+kosong.slice(0,12).join(', ')+(n>12?' dan '+(n-12)+' lainnya':'')+'.':'';
     const pesan='Periksa kembali jawaban Anda sebelum mengumpulkan. Terjawab '+(tot-n)+' dari '+tot+' soal.'+daftar+' Setelah dikumpulkan, jawaban tidak bisa diubah.';
-    if(!await ask(pesan,{title:'Periksa kembali jawaban',ok:'Ya, kumpulkan',no:'Periksa lagi',bad:n>0})){if(n&&EX.u&&!EX.done)exGo(kosong[0]-1);return}   
-    if(!EX.u||EX.done||EX.fin)return}   
+    if(!await ask(pesan,{title:'Periksa kembali jawaban',ok:'Ya, kumpulkan',no:'Periksa lagi',bad:n>0})){if(n&&EX.u&&!EX.done)exGo(kosong[0]-1);return}   // kembali ke soal pertama yang belum dijawab
+    if(!EX.u||EX.done||EX.fin)return}   // waktu bisa habis saat dialog terbuka: jangan kumpulkan dua kali
   else askClose(false);
   EX.fin=1;const bt=$('#ex-fin');if(bt){bt.disabled=true;bt.textContent='Mengumpulkan...'}
   try{const r=await api('um.selesai',{id:EX.u.Ujian_ID,jawaban:EX.jw});EX.done=1;EX.res=r;exStop(false);
@@ -3202,7 +3237,7 @@ async function uUraSimpan(){const b=$('#uura-sv'),nilai={},x=UJ.res.siswa[UJX_UR
   try{const r=await api('u.nilaiUraian',{id:UJ.hid,Siswa_ID:x.Siswa_ID,nilai});
     toast(r.lengkap?'Nilai tersimpan. Skor: '+r.skor:'Nilai tersimpan. Masih ada soal yang belum dinilai.');uHasil(UJ.hid)}
   catch(e){fail(e);b.disabled=false;b.textContent='Simpan nilai'}}
-function exResult(){const r=EX.res;if(!$('#ex-root')){if($('#dmain'))toast('Waktu ujian habis. Jawaban Anda sudah dikumpulkan.');return}   
+function exResult(){const r=EX.res;if(!$('#ex-root')){if($('#dmain'))toast('Waktu ujian habis. Jawaban Anda sudah dikumpulkan.');return}   // jangan menimpa halaman lain
   M(`<div class="exwrap"><h2>Ujian selesai</h2>${r.menunggu?'<div class="stat" style="max-width:420px"><b>Terkirim</b>Jawaban uraian Anda sudah dikumpulkan dan menunggu penilaian guru.</div>':`<div class="stat" style="max-width:320px"><b>${esc(r.skor)}</b>Skor Anda (perolehan ${esc(r.benar)} dari ${esc(r.total)} soal)</div>`}`)}
 
 Object.assign(VIEWS,{'g-ujian':vGUjian,'m-ujian':vMUjian});
