@@ -10896,6 +10896,18 @@ body .top{box-shadow:inset 0 1px 0 #ffffff40}
 body .top .nav :is(a,button).on:not(.cta,.nd-m *),body.tp-hd .top .nav :is(a,button).on:not(.cta,.nd-m *){background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.10));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 @media(min-width:721px){body .top .nav :is(a,button).on:not(.cta,.nd-m *)::before{background:radial-gradient(circle at 0 0,transparent 15.5px,rgba(255,255,255,.10) 16px) left/16px 16px no-repeat,radial-gradient(circle at 100% 0,transparent 15.5px,rgba(255,255,255,.10) 16px) right/16px 16px no-repeat}}
 body .top .nav :is(a,button):not(.cta):focus:not(:focus-visible){outline:none}
+/* ===== tab aktif benar-benar tembus: latar header dilubangi mengikuti bentuk tab (desktop) ===== */
+@media(min-width:721px){
+ body.tp-hd .top,body.tp-hd.tp-scrl .top{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border-bottom:0}
+ body.tp-hd .top::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(8,92,100,.96);clip-path:var(--tp-potong,none);transition:background-color .35s}
+ body.tp-hd.tp-scrl .top::before{background:rgba(8,92,100,.65);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%)}
+ body.tp-hd .top .nav :is(a,button).on:not(.cta,.nd-m *){background:none;box-shadow:none;color:var(--deep,#085c64)}
+ body.tp-hd .top .nav :is(a,button).on:not(.cta,.nd-m *)::before{display:none}
+ body.tp-hd.tp-gelap .top .nav :is(a,button).on:not(.cta,.nd-m *){color:#fff;text-shadow:0 1px 6px rgba(0,30,34,.85)}
+ body.tp-hd #v-home #hero{margin-top:calc(-1 * var(--tp-tinggi,64px));height:calc(clamp(460px,76vh,640px) + var(--tp-tinggi,64px))}
+ body.tp-hd #v-home #hero .sc{margin-top:var(--tp-tinggi,64px)}
+ body.tp-hd .view>.hmph:first-child{margin-top:calc(-1 * var(--tp-tinggi,64px));border-top:var(--tp-tinggi,64px) solid transparent;background-origin:border-box}
+}
 </style>
 <script id="tp-js">
 /* Saklar: ubah true menjadi false untuk mematikan bagian ini. Menghapus baris include_('TemaPublikUI') di Index.html mengembalikan tampilan lama sepenuhnya. */
@@ -11110,6 +11122,23 @@ if(BHS_ON)(function(){
   bhsSet(BHS)})();
 /* tandai body saat halaman digulir */
 (function(){const f=()=>document.body.classList.toggle('tp-scrl',scrollY>10);addEventListener('scroll',f,{passive:true});f()})();
+/* lubang pada header mengikuti posisi tab aktif */
+(function(){const top=document.querySelector('.top');if(!top)return;let r=0;
+  const gambar=()=>{r=0;const b=document.body,T=top.getBoundingClientRect(),W=T.width,H=T.height;
+    top.style.setProperty('--tp-tinggi',H+'px');b.style.setProperty('--tp-tinggi',H+'px');
+    const latar=document.querySelector('#v-home.on #hero,.view.on>.hmph:first-child');
+    b.classList.toggle('tp-gelap',!!(latar&&latar.getBoundingClientRect().bottom>H));
+    const a=[...top.querySelectorAll('.nav a.on,.nav button.on')].find(e=>!e.classList.contains('cta')&&!e.closest('.nd-m')&&e.offsetWidth);
+    if(!a||innerWidth<721){top.style.removeProperty('--tp-potong');return}
+    const R=a.getBoundingClientRect(),x1=R.left-T.left,x2=R.right-T.left,y=R.top-T.top,c=16,s=18,p='path("'+
+      `M0 0H${W}V${H}H${x2+c}A${c} ${c} 0 0 1 ${x2} ${H-c}V${y+s}A${s} ${s} 0 0 0 ${x2-s} ${y}H${x1+s}A${s} ${s} 0 0 0 ${x1} ${y+s}V${H-c}A${c} ${c} 0 0 1 ${x1-c} ${H}H0Z`+'")';
+    top.style.setProperty('--tp-potong',p)};
+  const nanti=()=>{if(!r)r=requestAnimationFrame(gambar)};
+  addEventListener('resize',nanti);addEventListener('scroll',nanti,{passive:true});addEventListener('load',nanti);addEventListener('hashchange',nanti);
+  new MutationObserver(nanti).observe(top,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden']});
+  const m=document.querySelector('main');if(m)new MutationObserver(nanti).observe(m,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  if(window.ResizeObserver){const o=new ResizeObserver(nanti);o.observe(top);const n=top.querySelector('.nav');if(n)o.observe(n)}
+  if(document.fonts)document.fonts.ready.then(nanti);nanti()})();
 </script>
 <style id="nd-css">
 /* ===== MENU ATAS: beberapa tautan digabung jadi satu dropdown "Kampus" ===== */
