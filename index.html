@@ -2034,10 +2034,11 @@ async function nLoad(spec){const [k,m]=GS.pair.split('|'),key=GS.pair+'|'+NS.sem
   catch(e){
     if(spec){if(NS.key===key)NS.key='';if(MEM.gd)nSiap(MEM.gd);return}   
     if(c&&NS.key===key)return fail(e);   
-    if($('#nb'))$('#nb').innerHTML='';fail(e)}}
+    if(typeof dsGagal==='function')dsGagal('#nb',()=>nLoad(),e);else if($('#nb'))$('#nb').innerHTML='';fail(e)}}
 const nSkorKosong=v=>String(v).trim()==='';
 function nRataBaris(vals){const a=vals.map(v=>String(v).trim().replace(',','.')).filter(v=>v!==''&&isFinite(Number(v))).map(Number);return a.length?String(Math.round(a.reduce((t,v)=>t+v,0)/a.length*100)/100):'-'}
-function nRata(i){NS.dirty=true;NS.ver++;const d=NS.nd,v=d.kol.map((c,j)=>{const e=$('#nv_'+i+'_'+j);return e?e.value:''}),t=$('#nr_'+i);if(t)t.textContent=nRataBaris(v)}
+function nStatus(){const e=$('#nstat');if(!e)return;e.textContent=NS.dirty?'Ada perubahan belum disimpan':'Tidak ada perubahan yang belum disimpan';e.classList.toggle('belum',!!NS.dirty)}
+function nRata(i){NS.dirty=true;NS.ver++;nStatus();const d=NS.nd,v=d.kol.map((c,j)=>{const e=$('#nv_'+i+'_'+j);return e?e.value:''}),t=$('#nr_'+i);if(t)t.textContent=nRataBaris(v)}
 function nAmbil(){const d=NS.nd;d.siswa.forEach((x,i)=>d.kol.forEach((c,j)=>{const e=$('#nv_'+i+'_'+j);if(e)d.nilai[x.Siswa_ID+'|'+c.nama]={Skor:e.value}}))}   
 function nTugasBerikut(){const d=NS.nd;let mx=0;d.kol.forEach(c=>{const m=/^tugas\s+(\d+)$/i.exec(c.nama);if(m)mx=Math.max(mx,Number(m[1]))});
   if(!mx&&d.kol.some(c=>c.nama.toLowerCase()==='tugas'))mx=1;return 'Tugas '+(mx+1)}
@@ -2051,9 +2052,9 @@ function nDraw(){const d=NS.nd,ada=c=>d.kol.some(x=>x.nama.toLowerCase()===c.toL
    (d.siswa.length?`<div class="row" style="margin:8px 0;align-items:flex-end;gap:8px;flex-wrap:wrap"><div><label for="nnew">Tambah kolom nilai</label><input id="nnew" maxlength="40" placeholder="mis. Tugas 1" style="width:190px" onkeydown="if(event.key==='Enter'){event.preventDefault();nTambah()}"></div><button type="button" class="btn ghost" onclick="nTambah()">+ Tambah kolom</button></div>
    <p style="margin:4px 0 8px"><small>Tambah cepat:</small> ${cepat||'<small>(semua sudah ada)</small>'}</p>
    <div class="tw"><table><tr><th>NIS</th><th>Nama</th>${head}<th>Rata-rata</th></tr>${rows}</table></div>
-   <p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="nsv" onclick="nSimpan()">Simpan semua</button>
-   <span style="margin-left:12px"><label for="ntg" class="sr-only" style="position:absolute;left:-9999px">Kolom tujuan</label><select id="ntg" style="max-width:190px">${tgList.map(c=>`<option value="${esc(c.nama)}">${esc(c.nama)}</option>`).join('')}</select> <button class="btn ghost" onclick="nTarik()">Isi dari rata-rata nilai tugas</button></span></p>
-   <p><small>Nilai 0-100. Kosongkan kotak jika belum ada nilai. Kolom baru langsung tersimpan; isi nilainya lalu tekan "Simpan semua". Untuk menghapus kolom (tanda &times;), kosongkan dulu semua nilainya dan simpan. Paling banyak ${d.maks} kolom per kelas dan mapel. Catatan: STS di rapor mid memakai kolom <b>UTS</b> (nilainya sama).</small></p>`:'<div class="empty">Belum ada siswa di kelas ini.</div>')}
+   <p class="row nbar" style="gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="nsv" onclick="nSimpan()">Simpan semua</button><span class="nstat" id="nstat" role="status"></span>
+   </p><p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><span><label for="ntg" class="sr-only" style="position:absolute;left:-9999px">Kolom tujuan</label><select id="ntg" style="max-width:190px">${tgList.map(c=>`<option value="${esc(c.nama)}">${esc(c.nama)}</option>`).join('')}</select> <button class="btn ghost" onclick="nTarik()">Isi dari rata-rata nilai tugas</button></span></p>
+   <p><small>Nilai 0-100. Kosongkan kotak jika belum ada nilai. Kolom baru langsung tersimpan; isi nilainya lalu tekan "Simpan semua". Untuk menghapus kolom (tanda &times;), kosongkan dulu semua nilainya dan simpan. Paling banyak ${d.maks} kolom per kelas dan mapel. Catatan: STS di rapor mid memakai kolom <b>UTS</b> (nilainya sama).</small></p>`:'<div class="empty">Belum ada siswa di kelas ini.</div>');nStatus()}
 const nSama=(l,k)=>l.length===k.length&&l.every((c,i)=>c.nama===k[i].nama);
 function nTujuan(){const e=$('#ntg'),d=NS.nd;if(!e||!d)return;const v=e.value,tg=d.kol.filter(c=>c.kelompok==='Tugas'),l=tg.length?tg:d.kol;
   e.innerHTML=l.map(c=>`<option value="${esc(c.nama)}">${esc(c.nama)}</option>`).join('');if(l.some(c=>c.nama===v))e.value=v}
@@ -2081,7 +2082,7 @@ async function nSimpan(){const d=NS.nd,[k,m]=GS.pair.split('|'),b=$('#nsv'),item
   d.siswa.forEach((x,i)=>d.kol.forEach((c,j)=>items.push({Siswa_ID:x.Siswa_ID,Jenis:c.nama,Skor:$('#nv_'+i+'_'+j).value})));
   nAmbil();const v=NS.ver;b.disabled=true;b.textContent='Menyimpan...';
   try{const r=await api('n.save',{Kelas_ID:k,Mapel_ID:m,Semester:NS.sem,items});toast(r.diubah?r.diubah+' nilai tersimpan':'Tidak ada perubahan');
-    NS.cache[key]={d:d};if(NS.key===key&&NS.ver===v)NS.dirty=false;   // tabel sudah sama dengan server: tidak perlu muat ulang
+    NS.cache[key]={d:d};if(NS.key===key&&NS.ver===v){NS.dirty=false;nStatus()}   // tabel sudah sama dengan server: tidak perlu muat ulang
     const b2=$('#nsv');if(b2){b2.disabled=false;b2.textContent='Simpan semua'}}
   catch(e){fail(e);const b2=$('#nsv');if(b2){b2.disabled=false;b2.textContent='Simpan semua'}}}
 async function nTarik(){const s=$('#ntg'),tujuan=s?s.value:'';if(!tujuan)return toast('Pilih kolom tujuan dulu');
@@ -2639,7 +2640,7 @@ function vGUjian(){UJ.req=0;UJ.pair='';
     if(!d.ampu.length){$('#ubt').style.display='none';$('#ub').innerHTML=NOAMPU;return}
     $('#ubt').style.display='';uLoad()})}
 function uLoad(){if(UJ.req)return;UJ.req=1;if(MEM.ug)uDraw();
-  api('u.data').then(l=>{MEM.ug=l;uDraw()}).catch(e=>{if(e.message==='SESI_HABIS')return fail(e);if($('#ub')&&!MEM.ug)$('#ub').innerHTML=`<div class="empty">${esc(e.message)}</div>`;else toast(e.message,1)})}
+  api('u.data').then(l=>{MEM.ug=l;uDraw()}).catch(e=>{if(e.message==='SESI_HABIS')return fail(e);if($('#ub')&&!MEM.ug&&typeof dsGagal==='function')dsGagal('#ub',()=>{UJ.req=0;$('#ub').innerHTML=uSkel;uLoad()},e);else if($('#ub')&&!MEM.ug)$('#ub').innerHTML=`<div class="empty">${esc(e.message)}</div>`;else toast(e.message,1)})}
 function uDraw(){const l=MEM.ug&&MEM.ug.filter(u=>!UJ.pair||u.Kelas_ID+'|'+u.Mapel_ID===UJ.pair);if(!MEM.ug||!$('#ub'))return;
   $('#ub').innerHTML=l.length?`<table><tr><th>Ujian</th><th>Kelas &amp; mapel</th><th>Jadwal</th><th>Soal</th><th>Selesai</th><th></th></tr>`+l.map(u=>`<tr><td><b>${esc(u.Judul)}</b><br>${uTag(u.Status)}${u.Tinjau?' <span class="tag" style="color:var(--teal)">Tinjauan terbuka</span>':''}${u.Seb?' <span class="tag" style="color:var(--teal)">Wajib SEB</span>':''} ${ujSbTag(u)} <small>${esc(u.Jenis)} &middot; ${u.Durasi} menit</small></td><td>${esc(u.Kelas)}<br><small>${esc(u.Mapel)}</small></td><td><small>${esc(u.Mulai_Teks)}<br>s.d. ${esc(u.Selesai_Teks)}</small></td><td>${u.Soal}</td><td>${u.Selesai_N}/${u.Siswa}<br><small>${u.Mulai_N} sudah mulai</small></td><td class="row"><button class="btn sm" onclick="uSoal('${esc(u.Ujian_ID)}')">Soal</button><button class="btn ghost sm" onclick="uHasil('${esc(u.Ujian_ID)}')">Hasil</button><button class="btn ghost sm" onclick="uTinjau('${esc(u.Ujian_ID)}')">${u.Tinjau?'Tutup tinjauan':'Buka tinjauan'}</button><button class="btn ghost sm" onclick="uSeb('${esc(u.Ujian_ID)}')">${u.Seb?'Lepas wajib SEB':'Wajib SEB'}</button><button class="btn ghost sm" onclick="uForm('${esc(u.Ujian_ID)}')">Edit</button><button class="btn bad sm" onclick="uDel('${esc(u.Ujian_ID)}')">Hapus</button></td></tr>`).join('')+'</table>':'<div class="empty">Belum ada ujian. Klik "Buat ujian".</div>'}
 
@@ -3092,7 +3093,8 @@ async function uSeb(id){const u=(MEM.ug||[]).find(x=>x.Ujian_ID===id);if(!u)retu
 const EXK={on:0,n:0,d:0,out:0,t0:0,sent:'',iv:0};
 function exkKirim(){const u=EX.u;if(!u||!EXK.on||EX.tk!==exTok())return;const k=EXK.n+'|'+EXK.d;if(k===EXK.sent)return;EXK.sent=k;
   api('um.catat',{id:u.Ujian_ID,n:EXK.n,d:EXK.d}).catch(()=>{if(EXK.sent===k)EXK.sent=''})}
-function exkKeluar(){if(!EXK.on||EXK.out)return;EXK.out=1;EXK.t0=Date.now()}
+function exkKeluar(){if(!EXK.on||EXK.out)return;EXK.out=1;EXK.t0=Date.now();try{exSave(true)}catch(e){}}   // simpan segera saat meninggalkan halaman, jangan menunggu 20 detik
+window.addEventListener('pagehide',()=>{try{if(EX.u&&!EX.done)exSave(true)}catch(e){}})
 function exkKembali(){if(!EXK.on||!EXK.out)return;EXK.out=0;const s=Math.round((Date.now()-EXK.t0)/1000);
   if(s>=3){EXK.n++;EXK.d+=s;toast('Anda meninggalkan halaman ujian ('+EXK.n+' kali). Ini tercatat dan dapat dilihat guru.',1);exkKirim()}}
 function exkEv(){document.hidden||!document.hasFocus()?exkKeluar():exkKembali()}
@@ -3113,8 +3115,8 @@ if(!EX.u||EX.done)return;const s=Math.max(0,Math.ceil((EX.end-performance.now())
   if(el){el.textContent=fmtT(s);el.style.color=s<=60?'var(--bad)':''}
   exKumpulCek(s);exTrCek();
   if(s<=0&&Date.now()>=EX.hold)exFinish(true)}
-async function exSave(){if(EX.u&&EX.tk!==(exTok()))return;if(!EX.u||EX.done||!EX.dirty||EX.busy)return;EX.busy=1;EX.dirty=0;
-  try{const r=await api('um.simpan',{id:EX.u.Ujian_ID,jawaban:EX.jw});if(r&&typeof r.sisa==='number')EX.end=performance.now()+r.sisa*1000}
+async function exSave(bilas){bilas=bilas===true;if(EX.u&&EX.tk!==(exTok()))return;if(!EX.u||EX.done||(!EX.dirty&&!bilas)||EX.busy)return;EX.busy=1;EX.dirty=0;   // bilas: murid meninggalkan halaman, minta server menulis jawaban ke Sheet sekarang
+  try{const r=await api('um.simpan',bilas?{id:EX.u.Ujian_ID,jawaban:EX.jw,bilas:1}:{id:EX.u.Ujian_ID,jawaban:EX.jw});if(r&&typeof r.sisa==='number')EX.end=performance.now()+r.sisa*1000}
   catch(e){EX.dirty=1;if(e.message==='SESI_HABIS')fail(e)}
   EX.busy=0}
 function exDraw(){const u=EX.u;
@@ -6276,7 +6278,8 @@ function mpSig(d){return d.ampu.length+'|'+d.materi.map(x=>x.Materi_ID+x.Judul+x
 function mpTabs(){const e=$('#mp-t');if(!e)return;const d=MEM.gd,a=d&&d.ampu.find(x=>mpP(x)===MP.pair),s=a?mpStat(d,a):null;
   e.innerHTML=MP_TABS.map(([k,l])=>`<a href="javascript:void 0" role="tab" aria-selected="${k===MP.tab}" onclick="mpTab('${k}')" class="${k===MP.tab?'on':''}">${l}${k==='tugas'&&s&&s.belum?`<span class="mkbadge">${s.belum}</span>`:''}</a>`).join('');gmBadgeDraw()}
 function mpTab(t){MP.tab=t;mpTabs();mpBody()}
-function mpBody(){const b=$('#mp-body');if(!b||!MP.pair||!MEM.gd)return;
+function mpBody(){try{mpBodyIsi()}catch(e){if(typeof dsGagal==='function')dsGagal('#mp-body',mpBody,e);else fail(e)}}
+function mpBodyIsi(){const b=$('#mp-body');if(!b||!MP.pair||!MEM.gd)return;
   if(MP.tab==='siswa'){mpSiswa();return}
   if(MP.tab==='ujian'){mpUjian();return}
   if(MP.tab==='nilai'){mpNilai();return}
@@ -6294,7 +6297,7 @@ function mpNilai(){const b=$('#mp-body');GS.pair=MP.pair;NS.key='';
 async function mpSiswa(){const b=$('#mp-body'),p=MP.pair,[k,m]=p.split('|');b.innerHTML='<div class="skel"></div>';
   try{const l=await api('g.siswa',{Kelas_ID:k,Mapel_ID:m});if(MP.pair!==p||MP.tab!=='siswa'||!$('#mp-body'))return;
     $('#mp-body').innerHTML=l.length?`<div class="tw"><table><tr><th>NIS</th><th>Nama</th></tr>`+l.map(x=>`<tr><td>${esc(x.NIS)}</td><td>${esc(x.Nama_Siswa)}</td></tr>`).join('')+'</table></div>':'<div class="empty">Belum ada siswa di kelas ini.</div>'}
-  catch(e){if($('#mp-body'))$('#mp-body').innerHTML='';fail(e)}}
+  catch(e){if(MP.pair!==p||MP.tab!=='siswa')return;if(typeof dsGagal==='function')dsGagal('#mp-body',mpSiswa,e);fail(e)}}
 /* dipanggil Fase3UI setelah simpan/batal/kembali: di halaman ini cukup gambar ulang isi tab (kartu dan lencana ikut segar) */
 function gHome(){if($('#mp-body')){mpTabs();mpBody()}else vGTugas()}
 function uHome(){if($('#mp-body')){mpTabs();mpBody()}else vGUjian()}
@@ -6374,11 +6377,12 @@ function bkList(){const r=BK.list,el=$('#bk-l');if(!el)return;
   if(BK.st==='sampah'){bkSampahList();return}
   if(!r.items.length){el.innerHTML='<p style="padding:18px 0;opacity:.8">Tidak ada soal yang cocok.</p>';bkBar();return}
   el.innerHTML=r.items.map(x=>`<div class="bk-k ${x.Status==='Draft'?'dr':x.Status==='Arsip'?'ar':''}"><input type="checkbox" data-i="${esc(x.Bank_ID)}" ${BK.sel[x.Bank_ID]?'checked':''} aria-label="Pilih soal">
-    <div class="bk-q"><div><span class="bk-c">${esc(x.Bab)}</span><span class="bk-c">${BK_JN[x.Jenis_Soal]||esc(x.Jenis_Soal)}</span><span class="bk-c">${esc(x.Tingkat)}</span><span class="bk-c ${x.Status==='Aktif'?'ok':x.Status==='Draft'?'dr':''}">${esc(x.Status)}</span>${x.Gambar?'<span class="bk-c ok">Gambar</span>':''}${x.Bagikan==='Bersama'?'<span class="bk-c ok">Dibagikan</span>':''}${x.Jenis_Soal==='URA'?`<span class="bk-c">Bobot ${esc(x.Bobot)}</span>`:''}${x.Pemb?'<span class="bk-c">Ada pembahasan</span>':''}${x.Tag?`<span class="bk-c">${esc(x.Tag)}</span>`:''}</div><div class="bk-t">${esc(x.Ringkas)||'<i>(tanpa teks)</i>'}</div><div class="bk-gv"></div>
-    <div class="bk-a">${x.Gambar?`<button class="btn ghost sm" data-g="${esc(x.Bank_ID)}">Lihat gambar</button>`:''}${BK.d.admin?'':`<button class="btn ghost sm" data-e="${esc(x.Bank_ID)}">Ubah</button>`}${x.Status==='Arsip'?`<button class="btn ghost sm" data-s="Aktif" data-i1="${esc(x.Bank_ID)}">Pulihkan</button>`:`<button class="btn ghost sm" data-s="Arsip" data-i1="${esc(x.Bank_ID)}">Arsipkan</button>`}<button class="btn ghost sm" data-h="${esc(x.Bank_ID)}">Hapus</button></div></div></div>`).join('')+
+    <div class="bk-q"><div><span class="bk-c">${esc(x.Bab)}</span><span class="bk-c">${BK_JN[x.Jenis_Soal]||esc(x.Jenis_Soal)}</span><span class="bk-c">${esc(x.Tingkat)}</span><span class="bk-c ${x.Status==='Aktif'?'ok':x.Status==='Draft'?'dr':''}">${esc(x.Status)}</span>${x.Gambar?'<span class="bk-c ok">Gambar</span>':''}${x.Audio?'<span class="bk-c ok">Audio</span>':''}${x.Bagikan==='Bersama'?'<span class="bk-c ok">Dibagikan</span>':''}${x.Jenis_Soal==='URA'?`<span class="bk-c">Bobot ${esc(x.Bobot)}</span>`:''}${x.Pemb?'<span class="bk-c">Ada pembahasan</span>':''}${x.Tag?`<span class="bk-c">${esc(x.Tag)}</span>`:''}</div><div class="bk-t">${esc(x.Ringkas)||'<i>(tanpa teks)</i>'}</div><div class="bk-gv"></div>
+    <div class="bk-a">${x.Gambar?`<button class="btn ghost sm" data-g="${esc(x.Bank_ID)}">Lihat gambar</button>`:''}${x.Audio?`<button class="btn ghost sm" data-au="${esc(x.Bank_ID)}">Putar audio</button>`:''}${BK.d.admin?'':`<button class="btn ghost sm" data-e="${esc(x.Bank_ID)}">Ubah</button>`}${x.Status==='Arsip'?`<button class="btn ghost sm" data-s="Aktif" data-i1="${esc(x.Bank_ID)}">Pulihkan</button>`:`<button class="btn ghost sm" data-s="Arsip" data-i1="${esc(x.Bank_ID)}">Arsipkan</button>`}<button class="btn ghost sm" data-h="${esc(x.Bank_ID)}">Hapus</button></div></div></div>`).join('')+
     `<div class="bk-p"><button class="btn ghost sm" id="bk-pv" ${r.hal<=1?'disabled':''}>Sebelumnya</button><span>Halaman ${r.hal} dari ${r.halMaks} <small>(${r.total} soal)</small></span><button class="btn ghost sm" id="bk-nx" ${r.hal>=r.halMaks?'disabled':''}>Berikutnya</button></div>`;
   el.onclick=e=>{const t=e.target;
     if(t.dataset&&t.dataset.g){bkGambar(t.dataset.g,t)}
+    else if(t.dataset&&t.dataset.au){bkAudio(t.dataset.au,t)}
     else if(t.dataset&&t.dataset.e){bkForm(t.dataset.e)}
     else if(t.dataset&&t.dataset.s){bkStatus([t.dataset.i1],t.dataset.s)}
     else if(t.dataset&&t.dataset.h){bkHapus([t.dataset.h])}
@@ -6399,7 +6403,7 @@ async function bkHapus(ids){const hr=(BK.d&&BK.d.hari)||30;if(!await ask('Pindah
 /* ---------- Sampah Bank Soal (rute bank.sampah / bank.pulihkan / bank.hapusPermanen) ---------- */
 function bkSampahList(){const r=BK.list,el=$('#bk-l');if(!el)return;
   if(!r.items.length){el.innerHTML=`<p style="padding:18px 0;opacity:.8">Sampah kosong. Soal yang dihapus masuk ke sini dan bisa dipulihkan selama ${r.hari} hari.</p>`;bkBar();return}
-  el.innerHTML=`<p><small>Soal di Sampah disimpan ${r.hari} hari, lalu dihapus permanen beserta gambarnya.</small></p>`+r.items.map(x=>`<div class="bk-k ar"><input type="checkbox" data-i="${esc(x.Bank_ID)}" ${BK.sel[x.Bank_ID]?'checked':''} aria-label="Pilih soal">
+  el.innerHTML=`<p><small>Soal di Sampah disimpan ${r.hari} hari, lalu dihapus permanen beserta gambar dan audionya.</small></p>`+r.items.map(x=>`<div class="bk-k ar"><input type="checkbox" data-i="${esc(x.Bank_ID)}" ${BK.sel[x.Bank_ID]?'checked':''} aria-label="Pilih soal">
     <div class="bk-q"><div><span class="bk-c">${esc(x.Bab)}</span><span class="bk-c">${BK_JN[x.Jenis_Soal]||esc(x.Jenis_Soal)}</span><span class="bk-c">${esc(x.Tingkat)}</span>${x.Gambar?'<span class="bk-c ok">Gambar</span>':''}<span class="bk-c ${x.Sisa<=3?'dr':''}">Sisa ${x.Sisa} hari</span></div><div class="bk-t">${esc(x.Ringkas)||'<i>(tanpa teks)</i>'}</div>
     <div class="bk-a"><button class="btn ghost sm" data-pl="${esc(x.Bank_ID)}">Pulihkan</button><button class="btn ghost sm" data-pm="${esc(x.Bank_ID)}">Hapus permanen</button></div></div></div>`).join('')+
     `<div class="bk-p"><button class="btn ghost sm" id="bk-pv" ${r.hal<=1?'disabled':''}>Sebelumnya</button><span>Halaman ${r.hal} dari ${r.halMaks} <small>(${r.total} soal)</small></span><button class="btn ghost sm" id="bk-nx" ${r.hal>=r.halMaks?'disabled':''}>Berikutnya</button></div>`;
@@ -6410,8 +6414,14 @@ function bkSampahList(){const r=BK.list,el=$('#bk-l');if(!el)return;
   bkBar()}
 async function bkPulih(ids){try{const r=await api('bank.pulihkan',{ids});toast(r.jumlah+' soal dipulihkan');bkSegar()}catch(e){fail(e)}}
 async function bkPermanen(ids,semua){
-  if(!await ask(semua?'Kosongkan Sampah? Semua soal di Sampah mapel ini dihapus permanen, gambarnya ikut hilang, dan tidak bisa dikembalikan.':'Hapus permanen '+ids.length+' soal? Gambarnya ikut hilang dan tidak bisa dikembalikan. Soal yang sudah disalin ke ujian tetap aman di ujian itu.',{title:semua?'Kosongkan Sampah':'Hapus permanen',ok:'Hapus permanen',bad:true}))return;
+  if(!await ask(semua?'Kosongkan Sampah? Semua soal di Sampah mapel ini dihapus permanen, gambar dan audionya ikut hilang, dan tidak bisa dikembalikan.':'Hapus permanen '+ids.length+' soal? Gambarnya ikut hilang dan tidak bisa dikembalikan. Soal yang sudah disalin ke ujian tetap aman di ujian itu.',{title:semua?'Kosongkan Sampah':'Hapus permanen',ok:'Hapus permanen',bad:true}))return;
   try{const r=await api('bank.hapusPermanen',semua?{Mapel_ID:BK.mapel,semua:true}:{Mapel_ID:BK.mapel,ids});toast(r.jumlah+' soal dihapus permanen');bkSegar()}catch(e){fail(e)}}
+async function bkAudio(id,b){const v=b.closest('.bk-q').querySelector('.bk-gv');if(!v)return;
+  const ada=v.querySelector('audio');if(ada){ada.remove();b.textContent='Putar audio';return}
+  const t=b.textContent;b.disabled=true;b.textContent='Memuat...';
+  try{const r=await api('bank.audio',{id});const a=document.createElement('audio');a.controls=true;a.autoplay=true;a.src=blobUrl(r);a.style.cssText='width:100%;margin-top:8px';v.appendChild(a);b.textContent='Tutup audio'}
+  catch(e){fail(e);b.textContent=t}
+  b.disabled=false}
 async function bkGambar(id,b){const v=b.closest('.bk-q').querySelector('.bk-gv');if(!v)return;
   if(v.firstChild){v.innerHTML='';b.textContent='Lihat gambar';return}
   const t=b.textContent;b.disabled=true;b.textContent='Memuat...';
@@ -6444,29 +6454,15 @@ async function bkForm(id){let r={Jenis_Soal:'PG',Tingkat:'Sedang',Status:'Draft'
   <label>Gambar soal (opsional; otomatis diperkecil)</label>
   ${r.Gambar?`<p class="row"><small>Soal ini sudah punya gambar.</small><button class="btn ghost sm" type="button" id="bkf-lg">Lihat</button><label style="margin:0;font-weight:400"><input type="checkbox" id="bkf-hg" style="width:auto"> Hapus gambar</label></p><div id="bkf-gc"></div>`:''}
   <input id="bkf-gf" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><div id="bkf-gp"></div>
-  <div id="bkf-ob"><label>Pilihan jawaban dan kunci <small>(tombol kamera: gambar untuk pilihan itu)</small></label><div id="bkf-o"></div><p id="bkf-ad"></p></div>
-  <div id="bkf-ur" style="display:none"><p><small>Soal uraian: murid mengetik jawabannya, dinilai guru. Hanya bisa dipakai di ujian berjenis Uraian.</small></p>
-  <label for="bkf-bw">Bobot (nilai maksimal soal ini)</label><input id="bkf-bw" type="number" min="1" max="1000" step="any" value="${esc(r.Bobot||10)}" style="max-width:140px">
-  <label for="bkf-pk">Pedoman penilaian (opsional, hanya dilihat guru)</label><textarea id="bkf-pk" style="min-height:90px">${esc(r.Pedoman||'')}</textarea></div>
-  <div id="bkf-pb"><label for="bkf-ph">Pembahasan (opsional; murid melihatnya bila guru membuka tinjauan)</label><textarea id="bkf-ph" dir="auto" style="min-height:70px">${esc(r.Pembahasan||'')}</textarea></div>
-  <label>Pratinjau (tampilan untuk murid)</label><div class="mxprev" id="bkf-pv"></div>
-  <label for="bkf-g">Tag (opsional)</label><input id="bkf-g" maxlength="120" value="${esc(r.Tag)}" placeholder="Contoh: UTS, 2026">
-  <label for="bkf-s">Status</label><select id="bkf-s">${['Draft','Aktif','Arsip'].map(k=>`<option ${k===r.Status?'selected':''}>${k}</option>`).join('')}</select>
-  <small>Draft = masih disusun. Aktif = siap dipakai ke ujian. Arsip = disimpan sebagai referensi.</small>
-  <label for="bkf-bg">Bagikan ke guru lain</label><select id="bkf-bg"><option value="Pribadi" ${r.Bagikan!=='Bersama'?'selected':''}>Pribadi (hanya saya)</option><option value="Bersama" ${r.Bagikan==='Bersama'?'selected':''}>Bersama (guru pengampu mapel ini bisa menyalin)</option></select>
-  <small>Guru lain hanya bisa menyalin, tidak bisa mengubah atau menghapus soal Anda. Soal baru tampil di Bank Bersama setelah berstatus Aktif.</small>
-  <p class="row"><button class="btn" id="bkf-sv">Simpan</button><button class="btn ghost" id="bkf-bt">Batal</button></p></div>`);
-  $('#bkf-j').onchange=e=>{bkOpsiBaca();BK.f.jn=e.target.value;BK.f.kn=[];if(BK.f.jn!=='BS'&&BK.f.jn!=='URA'&&BK.f.op.length<2)BK.f.op=['','','',''];bkJenisTampil();bkOpsi()};
-  const lg=$('#bkf-lg');if(lg)lg.onclick=async()=>{try{const x=await api('bank.gambar',{id:BK.f.id});$('#bkf-gc').innerHTML=`<img src="${blobUrl(x)}" alt="Gambar soal" style="max-width:100%;max-height:260px;border-radius:8px;border:1px solid var(--line)">`}catch(e){fail(e)}};
-  $('#bkf-gf').onchange=e=>{const f=e.target.files[0];$('#bkf-gp').innerHTML=f?`<img src="${URL.createObjectURL(f)}" alt="Pratinjau" style="max-width:100%;max-height:260px;margin-top:8px;border-radius:8px;border:1px solid var(--line)">`:''};
-  $('#bkf-sv').onclick=bkSimpan;$('#bkf-bt').onclick=()=>bkDraw();bkJenisTampil();bkOpsi();if(typeof gEditor==='function'){gEditor('bkf-q',false,bkPrev);gEditor('bkf-ph',false,bkPrev)}if(typeof mxLoad==='function')mxLoad()}   // editor teks untuk Pertanyaan dan Pembahasan; bilah rumus bekerja di keduanya
-/* pratinjau soal persis seperti layar murid (rumus, format, huruf Arab); pilihan dan kunci dibaca langsung dari isian */
+  ${r.Audio?`<p class="row"><small>Soal ini sudah punya audio.</small><button class="btn ghost sm" type="button" id="bkf-la">Putar</button><label style="margin:0;font-weight:400"><input type="checkbox" id="bkf-ha" style="width:auto"> Hapus audio</label></p><div id="bkf-ac"></div>`:''}
+  <label for="bkf-af">Audio soal (opsional, untuk soal simak; maksimal 8 MB)</label><input id="bkf-af" type="file" accept="audio
+
 function bkPrev(){const el=$('#bkf-pv'),f=BK.f;if(!el||!f)return;
   const q=($('#bkf-q')||{}).value||'',j=f.jn,ph=j==='URA'?'':(($('#bkf-ph')||{}).value||''),bs=j==='BS',ura=j==='URA',mul=j==='PGK';
   const kn=[...document.querySelectorAll('#bkf-o input[name=bkk]:checked')].map(i=>i.value);
   let list=[];
   if(bs)list=['Benar','Salah'];
-  else if(!ura){bkOpsiBaca();list=f.op.filter(x=>String(x).trim())}   // pilihan lengkap dengan penanda gambar
+  else if(!ura){bkOpsiBaca();list=f.op.filter(x=>String(x).trim())}   
   const ar=!bs&&!ura&&typeof ujArab==='function'&&ujArab(list),ih=typeof ujHuruf==='function'?ujHuruf:(k=>'ABCDE'[k]),inl=typeof ujIn==='function'?ujIn:esc;
   const body=ura?`<p><small>Murid menjawab dengan mengetik (uraian). Bobot ${esc(($('#bkf-bw')||{}).value||'')}.</small></p>`
     :bs?`<div class="bst" style="margin-bottom:8px">Murid memilih salah satu:</div>`+list.map((o,k)=>`<div class="opt${kn.indexOf('AB'[k])>=0?' on':''}"><b>${'AB'[k]}</b><span>${esc(o)}</span></div>`).join('')
@@ -6501,8 +6497,9 @@ function bkOpsi(){const f=BK.f,el=$('#bkf-o');if(!el)return;if(!el._pv){el._pv=1
   const pl=$('#bkf-pl');if(pl)pl.onclick=()=>{bkOpsiBaca();f.op.push('');bkOpsi()}}
 async function bkSimpan(){const f=BK.f,b=$('#bkf-sv'),ura=f.jn==='URA';bkOpsiBaca();b.disabled=true;b.textContent='Menyimpan...';
   let op=f.op,kn=f.kn;if(f.jn!=='BS'&&!ura){const pet=[];op=[];f.op.forEach((t,i)=>{if(String(t).trim()){pet[i]=op.length;op.push(t)}});kn=f.kn.map(k=>pet['ABCDE'.indexOf(k)]).filter(k=>k!==undefined).map(k=>'ABCDE'[k])}   // pilihan kosong dibuang, kunci disesuaikan
-  try{const gf=$('#bkf-gf').files[0],gm=gf?await imgShrink(gf,1400):undefined,hg=!!($('#bkf-hg')&&$('#bkf-hg').checked);
-    await api('bank.save',{id:f.id,Mapel_ID:BK.mapel,Bab:$('#bkf-b').value,Jenis_Soal:f.jn,Tingkat:$('#bkf-t').value,Waktu:$('#bkf-w').value,Pertanyaan:$('#bkf-q').value,Pembahasan:$('#bkf-ph').value,Opsi:(f.jn==='BS'||ura)?[]:op,Kunci:ura?'':kn.join(','),Bobot:ura?$('#bkf-bw').value:undefined,Pedoman:ura?$('#bkf-pk').value:undefined,Tag:$('#bkf-g').value,Status:$('#bkf-s').value,Bagikan:$('#bkf-bg').value,gambar:gm,hapusGambar:hg});
+  try{const gf=$('#bkf-gf').files[0],gm=gf?await imgShrink(gf,1400):undefined,hg=!!($('#bkf-hg')&&$('#bkf-hg').checked),af=$('#bkf-af').files[0],ha=!!($('#bkf-ha')&&$('#bkf-ha').checked);
+    if(af&&af.size>8*1024*1024)throw new Error('Audio maksimal 8 MB');const au=af?{data:await fileB64(af),type:af.type}:undefined;
+    await api('bank.save',{id:f.id,Mapel_ID:BK.mapel,Bab:$('#bkf-b').value,Jenis_Soal:f.jn,Tingkat:$('#bkf-t').value,Waktu:$('#bkf-w').value,Pertanyaan:$('#bkf-q').value,Pembahasan:$('#bkf-ph').value,Opsi:(f.jn==='BS'||ura)?[]:op,Kunci:ura?'':kn.join(','),Bobot:ura?$('#bkf-bw').value:undefined,Pedoman:ura?$('#bkf-pk').value:undefined,Tag:$('#bkf-g').value,Status:$('#bkf-s').value,Bagikan:$('#bkf-bg').value,gambar:gm,hapusGambar:hg,audio:au,hapusAudio:ha});
     toast('Soal tersimpan');BK.sel={};BK.d=await api('bank.mapel');BK.bab='';bkDraw()}
   catch(e){fail(e);b.disabled=false;b.textContent='Simpan'}}
 /* ===== BANK SOAL - Tahap 2: IMPOR dan UNDUH (template model Kahoot; tanpa pustaka luar) =====
@@ -6668,7 +6665,7 @@ window.bdBuka=async function(){const u=UJ.cur&&UJ.cur.ujian,box=$('#bd-form');if
   $('#bd-go').onclick=async()=>{const bab=$('#bd-b').value.trim(),b=$('#bd-go');if(!bab){toast('Isi bab atau topik soal.',1);$('#bd-b').focus();return}
     b.disabled=true;b.textContent='Menyimpan...';
     try{const r=await api('bank.dariUjian',{Ujian_ID:u.Ujian_ID,ids,Bab:bab,Tingkat:$('#bd-t').value,Status:$('#bd-s').value,Bagikan:$('#bd-bg').value,Tag:$('#bd-g').value});
-      const w=r.dilewati||{},ls=[];if(w.sesi)ls.push(w.sesi+' sesi');if(w.bs)ls.push(w.bs+' soal Benar/Salah');if(w.lampiran)ls.push(w.lampiran+' soal beraudio');if(w.duplikat)ls.push(w.duplikat+' sudah ada di bank');if(w.batas)ls.push(w.batas+' tidak muat (bab penuh, maksimal '+r.batasBab+')');
+      const w=r.dilewati||{},ls=[];if(w.sesi)ls.push(w.sesi+' sesi');if(w.bs)ls.push(w.bs+' soal Benar/Salah');if(w.lampiran)ls.push(w.lampiran+' soal bergambar/beraudio (kolom Media_URL belum ada)');if(w.audio)ls.push(w.audio+' soal beraudio (batas audio per guru penuh)');if(w.duplikat)ls.push(w.duplikat+' sudah ada di bank');if(w.batas)ls.push(w.batas+' tidak muat (bab penuh, maksimal '+r.batasBab+')');
       const tv=(w.tidakValid||[]).slice(0,10).map(x=>'No. '+x.no+': '+esc(x.alasan)).join('<br>');
       toast(r.ditambah+' soal disimpan ke Bank Soal');
       $('#bd-r').innerHTML=`<p><b>${r.ditambah} dari ${r.dipilih} soal disimpan</b> ke bab "${esc(r.bab)}" (${esc(r.status)}${r.bagikan==='Bersama'?', dibagikan':''}).</p>${ls.length?'<p><small>Dilewati: '+ls.join(', ')+'.</small></p>':''}${tv?'<p><small>Tidak valid:<br>'+tv+'</small></p>':''}`;
@@ -6727,7 +6724,7 @@ function baAcak(){const i=BA.info,el=$('#ba-isi'),tg=BA.tg,ada=b=>tg?b[tg]:b.tot
   el.oninput=hit;$('#ba-go').onclick=()=>{const [t,a]=hit();if(t)baKirim({acak:a,Tingkat:BA.tg},t)}}
 async function baKirim(p,n){const b=$('#ba-go');if(b){b.disabled=true;b.textContent='Menyalin...'}
   try{const r=await api('bank.ambil',Object.assign({Ujian_ID:UJ.cur.ujian.Ujian_ID},p));UJ.cur.soal=r.soal;uSyncCount();
-    toast(r.n+' soal disalin ke ujian'+(r.lewat?'; '+r.lewat+' dilewati karena sudah ada':''));uSoalDraw()}
+    toast(r.n+' soal disalin ke ujian'+(r.lewat?'; '+r.lewat+' dilewati'+(r.audioGagal?' ('+r.audioGagal+' karena audionya gagal disalin, coba lagi)':' karena sudah ada'):''));uSoalDraw()}
   catch(e){fail(e);if(b){b.disabled=false;b.textContent='Coba lagi'}}}
 /* ---------- simpan materi kelas ke Bank Materi (rute bm.arsip) ---------- */
 async function mpArsip(pre){const d=MEM.gd,a=d&&d.ampu.find(x=>mpP(x)===MP.pair);if(!a)return;
@@ -6986,13 +6983,14 @@ function bsList(){const r=BS.list,el=$('#bs-l');if(!el)return;
   const bb=$('#bs-bab');if(bb)bb.innerHTML=r.babList.length?`<button type="button" class="${BS.bab?'':'on'}" data-b="">Semua bab</button>`+r.babList.map(b=>`<button type="button" class="${BS.bab.toLowerCase()===b.Bab.toLowerCase()?'on':''}" data-b="${esc(b.Bab)}">${esc(b.Bab)} <small>${b.n}</small></button>`).join(''):'';
   if(!r.items.length){el.innerHTML='<p style="padding:18px 0;opacity:.8">Belum ada soal bersama untuk mapel ini. Soal muncul di sini setelah guru lain membagikannya dan berstatus Aktif.</p>';bsBar();return}
   el.innerHTML=r.items.map(x=>{const ks=String(x.Kunci||'').split(',');return `<div class="bk-k"><input type="checkbox" data-i="${esc(x.Bank_ID)}" ${BS.sel[x.Bank_ID]?'checked':''} aria-label="Pilih soal">
-    <div class="bk-q"><div><span class="bk-c">${esc(x.Bab)}</span><span class="bk-c">${BK_JN[x.Jenis_Soal]||esc(x.Jenis_Soal)}</span><span class="bk-c">${esc(x.Tingkat)}</span>${x.Gambar?'<span class="bk-c ok">Gambar</span>':''}<span class="bk-c">Oleh ${esc(x.Pemilik)}</span>${x.Tag?`<span class="bk-c">${esc(x.Tag)}</span>`:''}</div>
+    <div class="bk-q"><div><span class="bk-c">${esc(x.Bab)}</span><span class="bk-c">${BK_JN[x.Jenis_Soal]||esc(x.Jenis_Soal)}</span><span class="bk-c">${esc(x.Tingkat)}</span>${x.Gambar?'<span class="bk-c ok">Gambar</span>':''}${x.Audio?'<span class="bk-c ok">Audio</span>':''}<span class="bk-c">Oleh ${esc(x.Pemilik)}</span>${x.Tag?`<span class="bk-c">${esc(x.Tag)}</span>`:''}</div>
     <div class="bk-t">${bkTeks(x.Pertanyaan)}</div><div class="bk-gv"></div><div class="bk-pv"></div>
-    <div class="bk-t" style="opacity:.85"><small>${x.Opsi.map((t,i)=>`${ks.indexOf('ABCDE'[i])>=0?'<b>':''}${'ABCDE'[i]}. ${esc(t)}${ks.indexOf('ABCDE'[i])>=0?' (benar)</b>':''}`).join(' &nbsp;|&nbsp; ')}</small></div><div class="bk-a"><button class="btn ghost sm" data-pv="${esc(x.Bank_ID)}">Pratinjau</button>${x.Gambar?`<button class="btn ghost sm" data-g="${esc(x.Bank_ID)}">Lihat gambar</button>`:''}</div></div></div>`}).join('')+
+    <div class="bk-t" style="opacity:.85"><small>${x.Opsi.map((t,i)=>`${ks.indexOf('ABCDE'[i])>=0?'<b>':''}${'ABCDE'[i]}. ${esc(t)}${ks.indexOf('ABCDE'[i])>=0?' (benar)</b>':''}`).join(' &nbsp;|&nbsp; ')}</small></div><div class="bk-a"><button class="btn ghost sm" data-pv="${esc(x.Bank_ID)}">Pratinjau</button>${x.Gambar?`<button class="btn ghost sm" data-g="${esc(x.Bank_ID)}">Lihat gambar</button>`:''}${x.Audio?`<button class="btn ghost sm" data-au="${esc(x.Bank_ID)}">Putar audio</button>`:''}</div></div></div>`}).join('')+
     `<div class="bk-p"><button class="btn ghost sm" id="bs-pv" ${r.hal<=1?'disabled':''}>Sebelumnya</button><span>Halaman ${r.hal} dari ${r.halMaks} <small>(${r.total} soal)</small></span><button class="btn ghost sm" id="bs-nx" ${r.hal>=r.halMaks?'disabled':''}>Berikutnya</button></div>`;
   el.onclick=e=>{const t=e.target;
     if(t.dataset&&t.dataset.pv){bsPrev(t.dataset.pv,t)}
     else if(t.dataset&&t.dataset.g){bkGambar(t.dataset.g,t)}
+    else if(t.dataset&&t.dataset.au){bkAudio(t.dataset.au,t)}
     else if(t.id==='bs-pv'){BS.hal--;bsLoad()}else if(t.id==='bs-nx'){BS.hal++;bsLoad()}
     else if(t.type==='checkbox'&&t.dataset.i){if(t.checked)BS.sel[t.dataset.i]=1;else delete BS.sel[t.dataset.i];bsBar()}};
   bsBar()}
@@ -7002,6 +7000,7 @@ function bsBar(){const n=Object.keys(BS.sel).length,el=$('#bs-bar');if(!el)retur
 async function bsSalin(){const ids=Object.keys(BS.sel),b=$('#bs-sl');if(b){b.disabled=true;b.textContent='Menyalin...'}
   try{const r=await api('bank.salin',{Mapel_ID:BS.mapel,ids});let t=r.n+' soal disalin sebagai Draft';if(r.lewat)t+=', '+r.lewat+' dilewati (sudah ada atau bab penuh)';toast(t);
     if(r.babPenuh&&r.babPenuh.length)toast('Bab penuh: '+r.babPenuh.join(', ')+'. Arsipkan soal lama dulu.');
+    if(r.audioPenuh)toast(r.audioPenuh+' soal beraudio tidak disalin: batas audio per guru sudah penuh. Hapus audio soal lama dulu.');
     BS.sel={};BK.d=await api('bank.mapel');bsLoad();bsBar()}
   catch(e){fail(e);if(b){b.disabled=false;b.textContent='Salin ke bank saya'}}}
 
@@ -7546,10 +7545,27 @@ body>footer{flex:none}
  #side .pmenu{padding-top:0;padding-bottom:0}
  #side .pmenu a{border-radius:99px!important}
 }
+ 
+#dmain #nb .tw{overflow:auto;max-height:70vh;padding:0}
+#dmain #nb .tw th{position:sticky;top:0;z-index:2;background:#f1f8f8}
+#dmain #nb .tw td:nth-child(2),#dmain #nb .tw th:nth-child(2){position:sticky;left:0;box-shadow:6px 0 8px -8px rgba(6,66,72,.45)}
+#dmain #nb .tw td:nth-child(2){z-index:1;background:#fff;min-width:130px}
+#dmain #nb .tw th:nth-child(2){z-index:3}
+#dmain #nb .tw tr:hover td:nth-child(2){background:#f5fafb}
+ 
+#dmain .nbar{position:sticky;bottom:8px;z-index:5;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px 14px;box-shadow:0 10px 26px -14px rgba(6,66,72,.5)}
+#dmain .nstat{font-size:13px;font-weight:700;color:var(--teal)}
+#dmain .nstat.belum{color:#9a5b00}
+#dmain .gagal{background:#fff;border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:14px;padding:16px 18px;margin:8px 0}
+#dmain .gagal p{margin:4px 0 12px}
 </style>
 <script>
 
 
+ 
+function dsGagal(sel,ulang,err){const e=$(sel);if(!e)return;if(err)console.error(err);
+  e.innerHTML='<div class="gagal" role="alert"><b>Halaman ini gagal dimuat</b><p>Periksa koneksi internet, lalu coba lagi. Bila tetap gagal, muat ulang halaman atau hubungi admin.</p><button type="button" class="btn sm">Coba lagi</button></div>';
+  e.querySelector('button').onclick=ulang||(()=>location.reload())}
 const DS={cur:''};
 const DS_P={
  sparkle:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>',
@@ -7657,7 +7673,7 @@ function openDash(m){
   const sd=$('#side');if(sd)sd.classList.toggle('dsone',groups.length<2);
   const dt=$('#dtop');if(dt)dt.classList.remove('sopen');
   if(typeof mrBadgeDraw==='function')mrBadgeDraw();
-  show('v-dash');(VIEWS[m]||vSoon)();
+  show('v-dash');try{(VIEWS[m]||vSoon)()}catch(e){dsGagal('#dmain',()=>openDash(m),e)}
   try{const pm=document.querySelector('#side .pmenu'),on=pm&&pm.querySelector('a.on');if(on&&pm.scrollWidth>pm.clientWidth)pm.scrollLeft=Math.max(0,on.offsetLeft-(pm.clientWidth-on.offsetWidth)/2)}catch(e){}}
 
 /* ---------- Ringkasan Admin ---------- */
@@ -10665,7 +10681,7 @@ ol.mmal b{display:block;color:var(--teal)}
 @media(max-width:720px){.tp-hd .nav{background:var(--deep,#085c64)}.tp-hd .nav a,.tp-hd .nav button{color:#fff}.tp-hd .nav .nd-m a{color:var(--ink,#17343b)}}
 /* ===== MENU AKTIF MODEL TAB MENYATU (top bar dan sidebar) ===== */
 @media(min-width:721px){
- body.tp-hd .top,body .top{border-bottom:6px solid var(--paper)}
+ body.tp-hd .top,body .top{border-bottom:0}
  body .top .wrap,body .top .nav{height:64px}
  body .top .nav{align-self:stretch;align-items:flex-end}
  body .top .nav>*{margin-bottom:12px}
@@ -10700,6 +10716,12 @@ body .dtile:hover{box-shadow:inset 0 1px 0 #fff,0 16px 28px -18px rgba(6,66,72,.
 /* header: garis kilap, blur diringankan di ponsel */
 body .top{box-shadow:inset 0 1px 0 #ffffff40}
 @media(max-width:720px){body .top,body.tp-scrl .top{backdrop-filter:blur(8px) saturate(150%);-webkit-backdrop-filter:blur(8px) saturate(150%)}}
+/* menu di dalam #navAuth tetap sejajar saat salah satunya aktif */
+@media(min-width:721px){body .top .nav>#navAuth{margin-bottom:0;align-items:flex-end}body .top .nav>#navAuth>:not(.on){margin-bottom:12px}}
+/* menu tidak terlipat dua baris di layar sedang */
+@media(min-width:721px){body .top .nav :is(a,button){white-space:nowrap}}
+@media(min-width:721px) and (max-width:1120px){body .top .brand img{max-width:104px;height:auto}body .top .wrap{gap:8px}body .top .nav{gap:0}body .top .nav :is(a,button),body.tp-hd .top .nav :is(a,button).on:not(.cta,.nd-m *){font-size:13px;padding-left:7px;padding-right:7px}}
+@media(min-width:721px) and (max-width:820px){body .top .brand img{max-width:76px}body .top .wrap{padding-left:8px;padding-right:8px;gap:4px}body .top .nav :is(a,button),body.tp-hd .top .nav :is(a,button).on:not(.cta,.nd-m *){font-size:12px;padding-left:4px;padding-right:4px}}
 </style>
 <script id="tp-js">
 /* Saklar: ubah true menjadi false untuk mematikan bagian ini. Menghapus baris include_('TemaPublikUI') di Index.html mengembalikan tampilan lama sepenuhnya. */
