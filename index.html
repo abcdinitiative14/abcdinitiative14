@@ -6455,14 +6455,32 @@ async function bkForm(id){let r={Jenis_Soal:'PG',Tingkat:'Sedang',Status:'Draft'
   ${r.Gambar?`<p class="row"><small>Soal ini sudah punya gambar.</small><button class="btn ghost sm" type="button" id="bkf-lg">Lihat</button><label style="margin:0;font-weight:400"><input type="checkbox" id="bkf-hg" style="width:auto"> Hapus gambar</label></p><div id="bkf-gc"></div>`:''}
   <input id="bkf-gf" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><div id="bkf-gp"></div>
   ${r.Audio?`<p class="row"><small>Soal ini sudah punya audio.</small><button class="btn ghost sm" type="button" id="bkf-la">Putar</button><label style="margin:0;font-weight:400"><input type="checkbox" id="bkf-ha" style="width:auto"> Hapus audio</label></p><div id="bkf-ac"></div>`:''}
-  <label for="bkf-af">Audio soal (opsional, untuk soal simak; maksimal 8 MB)</label><input id="bkf-af" type="file" accept="audio
-
+  <label for="bkf-af">Audio soal (opsional, untuk soal simak; maksimal 8 MB)</label><input id="bkf-af" type="file" accept="audio/${'*'}"><div id="bkf-ap"></div>
+  <div id="bkf-ob"><label>Pilihan jawaban dan kunci <small>(tombol kamera: gambar untuk pilihan itu)</small></label><div id="bkf-o"></div><p id="bkf-ad"></p></div>
+  <div id="bkf-ur" style="display:none"><p><small>Soal uraian: murid mengetik jawabannya, dinilai guru. Hanya bisa dipakai di ujian berjenis Uraian.</small></p>
+  <label for="bkf-bw">Bobot (nilai maksimal soal ini)</label><input id="bkf-bw" type="number" min="1" max="1000" step="any" value="${esc(r.Bobot||10)}" style="max-width:140px">
+  <label for="bkf-pk">Pedoman penilaian (opsional, hanya dilihat guru)</label><textarea id="bkf-pk" style="min-height:90px">${esc(r.Pedoman||'')}</textarea></div>
+  <div id="bkf-pb"><label for="bkf-ph">Pembahasan (opsional; murid melihatnya bila guru membuka tinjauan)</label><textarea id="bkf-ph" dir="auto" style="min-height:70px">${esc(r.Pembahasan||'')}</textarea></div>
+  <label>Pratinjau (tampilan untuk murid)</label><div class="mxprev" id="bkf-pv"></div>
+  <label for="bkf-g">Tag (opsional)</label><input id="bkf-g" maxlength="120" value="${esc(r.Tag)}" placeholder="Contoh: UTS, 2026">
+  <label for="bkf-s">Status</label><select id="bkf-s">${['Draft','Aktif','Arsip'].map(k=>`<option ${k===r.Status?'selected':''}>${k}</option>`).join('')}</select>
+  <small>Draft = masih disusun. Aktif = siap dipakai ke ujian. Arsip = disimpan sebagai referensi.</small>
+  <label for="bkf-bg">Bagikan ke guru lain</label><select id="bkf-bg"><option value="Pribadi" ${r.Bagikan!=='Bersama'?'selected':''}>Pribadi (hanya saya)</option><option value="Bersama" ${r.Bagikan==='Bersama'?'selected':''}>Bersama (guru pengampu mapel ini bisa menyalin)</option></select>
+  <small>Guru lain hanya bisa menyalin, tidak bisa mengubah atau menghapus soal Anda. Soal baru tampil di Bank Bersama setelah berstatus Aktif.</small>
+  <p class="row"><button class="btn" id="bkf-sv">Simpan</button><button class="btn ghost" id="bkf-bt">Batal</button></p></div>`);
+  $('#bkf-j').onchange=e=>{bkOpsiBaca();BK.f.jn=e.target.value;BK.f.kn=[];if(BK.f.jn!=='BS'&&BK.f.jn!=='URA'&&BK.f.op.length<2)BK.f.op=['','','',''];bkJenisTampil();bkOpsi()};
+  const lg=$('#bkf-lg');if(lg)lg.onclick=async()=>{try{const x=await api('bank.gambar',{id:BK.f.id});$('#bkf-gc').innerHTML=`<img src="${blobUrl(x)}" alt="Gambar soal" style="max-width:100%;max-height:260px;border-radius:8px;border:1px solid var(--line)">`}catch(e){fail(e)}};
+  const la=$('#bkf-la');if(la)la.onclick=async()=>{la.disabled=true;try{const x=await api('bank.audio',{id:BK.f.id});$('#bkf-ac').innerHTML=`<audio controls src="${blobUrl(x)}" style="width:100%;margin-top:6px"></audio>`}catch(e){fail(e)}la.disabled=false};
+  $('#bkf-af').onchange=e=>{const f=e.target.files[0];if(f&&f.size>8*1024*1024){toast('Audio maksimal 8 MB',1);e.target.value='';$('#bkf-ap').innerHTML='';return}$('#bkf-ap').innerHTML=f?`<audio controls src="${URL.createObjectURL(f)}" style="width:100%;margin-top:6px"></audio>`:''};
+  $('#bkf-gf').onchange=e=>{const f=e.target.files[0];$('#bkf-gp').innerHTML=f?`<img src="${URL.createObjectURL(f)}" alt="Pratinjau" style="max-width:100%;max-height:260px;margin-top:8px;border-radius:8px;border:1px solid var(--line)">`:''};
+  $('#bkf-sv').onclick=bkSimpan;$('#bkf-bt').onclick=()=>bkDraw();bkJenisTampil();bkOpsi();if(typeof gEditor==='function'){gEditor('bkf-q',false,bkPrev);gEditor('bkf-ph',false,bkPrev)}if(typeof mxLoad==='function')mxLoad()}   // editor teks untuk Pertanyaan dan Pembahasan; bilah rumus bekerja di keduanya
+/* pratinjau soal persis seperti layar murid (rumus, format, huruf Arab); pilihan dan kunci dibaca langsung dari isian */
 function bkPrev(){const el=$('#bkf-pv'),f=BK.f;if(!el||!f)return;
   const q=($('#bkf-q')||{}).value||'',j=f.jn,ph=j==='URA'?'':(($('#bkf-ph')||{}).value||''),bs=j==='BS',ura=j==='URA',mul=j==='PGK';
   const kn=[...document.querySelectorAll('#bkf-o input[name=bkk]:checked')].map(i=>i.value);
   let list=[];
   if(bs)list=['Benar','Salah'];
-  else if(!ura){bkOpsiBaca();list=f.op.filter(x=>String(x).trim())}   
+  else if(!ura){bkOpsiBaca();list=f.op.filter(x=>String(x).trim())}   // pilihan lengkap dengan penanda gambar
   const ar=!bs&&!ura&&typeof ujArab==='function'&&ujArab(list),ih=typeof ujHuruf==='function'?ujHuruf:(k=>'ABCDE'[k]),inl=typeof ujIn==='function'?ujIn:esc;
   const body=ura?`<p><small>Murid menjawab dengan mengetik (uraian). Bobot ${esc(($('#bkf-bw')||{}).value||'')}.</small></p>`
     :bs?`<div class="bst" style="margin-bottom:8px">Murid memilih salah satu:</div>`+list.map((o,k)=>`<div class="opt${kn.indexOf('AB'[k])>=0?' on':''}"><b>${'AB'[k]}</b><span>${esc(o)}</span></div>`).join('')
