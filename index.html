@@ -9435,6 +9435,7 @@ function srrGambar(cv,f,html){
 .mmcb{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:900px;margin:0 0 16px;padding:10px 14px;border-radius:var(--r);background:#0a2540;color:#fff;box-shadow:0 8px 24px -12px rgba(10,37,64,.6)}
 .mmcb .btn.ghost{color:#fff;border-color:#fff}
 .mmcb[hidden]{display:none}
+.mmico{display:inline-flex;vertical-align:-3px;margin-right:8px;flex:none}.mmico svg{display:block}
 .mmbf{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 12px;margin:8px 0}.mmbf label{margin:0 0 2px;font-size:13px}.mmbea .mmul{margin:6px 0 0}
 .mmcalc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 12px;margin:8px 0}.mmcalc label{margin:0 0 2px;font-size:13px}
 .mmcres{border:1px solid var(--line);border-radius:var(--r);background:var(--mist);padding:10px 12px;margin:8px 0}.mmcres dl{margin:0}.mmcres .mmtot{font-size:20px;font-weight:700}
@@ -9636,7 +9637,7 @@ ol.mmal b{display:block;color:var(--teal)}
       (mmRole() === 'Murid' ? '<p style="margin:12px 0 0"><button type="button" class="btn" data-mmk="' + esc(h.i) + '">Simpan ke pelacak pendaftaran</button></p>' : '') +
       '<p class="note">Ini gambaran awal. Biaya, syarat, dan jadwal beasiswa dapat berubah, selalu cek situs resmi kampus.</p>',
       h.kampus);
-    mmKalkHitung();
+    mmKalkHitung(); mmKursMuat();
   }
   function mmNegara(id) {
     var h = MM.h || { program: [], negara: [] };
@@ -9685,7 +9686,8 @@ ol.mmal b{display:block;color:var(--teal)}
       var k = t.closest('[data-mmk]'); if (k) { mmSimpanLacak(k.getAttribute('data-mmk'), k); return; }
       var n = t.closest('[data-mmn]'); if (n) { window.mmBukaNeg(n.getAttribute('data-mmn')); }
     });
-    document.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('#mmcalc')) mmKalkHitung(); });
+    document.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('#mmcalc')) { if (e.target.id === 'kkr') { e.target.setAttribute('data-oto', '0'); mmKursInfo(); } mmKalkHitung(); } });
+    document.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('[data-kursoto]'); if (b) { try { localStorage.removeItem('mmkurs'); } catch (x) { } var k = document.getElementById('kkr'); if (k) { k.setAttribute('data-oto', '1'); mmKursIsi(); } } });
     document.addEventListener('change', function (e) {
       var c = e.target && e.target.closest ? e.target.closest('input[data-mmc]') : null; if (!c) return;
       var id = c.getAttribute('data-mmc'), i = MM.cmp.indexOf(id);
@@ -10139,19 +10141,47 @@ ol.mmal b{display:block;color:var(--teal)}
   function mmKalkHtml(h) {
     var n = ((MM.h && MM.h.negara) || []).filter(function (x) { return x.id === h.negaraId; })[0], pr = (n && n.profil) || {};
     var kurs = ''; try { kurs = localStorage.getItem('mmkurs') || ''; } catch (e) { }
-    var f = function (id, lab, v, step, mx, ph) { return '<div><label for="' + id + '">' + lab + '</label><input id="' + id + '" type="number" inputmode="decimal" min="0"' + (mx ? ' max="' + mx + '"' : '') + ' step="' + step + '" value="' + esc(v == null ? '' : v) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></div>'; };
+    var f = function (id, lab, v, step, mx, ph) { return '<div><label for="' + id + '">' + lab + '</label><input id="' + id + '" type="number" inputmode="decimal" min="0"' + (mx ? ' max="' + mx + '"' : '') + (id === 'kkr' ? (v ? ' data-oto="s"' : ' data-oto="1"') : '') + ' step="' + step + '" value="' + esc(v == null ? '' : v) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></div>'; };
     return '<details style="margin:14px 0 0"><summary style="cursor:pointer;font-weight:700;color:var(--teal)">Hitung perkiraan biaya total</summary><div id="mmcalc" data-b="' + esc(h.i) + '">' +
-      '<p class="note" style="margin:6px 0 0">Angka kuliah dan biaya hidup diambil dari data sekolah bila ada, dan bisa kamu ubah. Biaya sekali bayar (visa, tes, pendaftaran, tiket) dan kurs isi sendiri.</p>' +
+      '<p class="note" style="margin:6px 0 0">Angka kuliah dan biaya hidup diambil dari data sekolah bila ada, dan bisa kamu ubah. Biaya sekali bayar (visa, tes, pendaftaran, tiket) isi sendiri. Kurs terisi otomatis dari kurs terbaru dan bisa kamu ubah.</p>' +
       '<div class="mmcalc">' + f('kkb', 'Biaya kuliah per tahun (USD)', h.biaya, 100, 0, h.biaya == null ? 'isi sendiri' : '') + f('kkp', 'Potongan beasiswa (%)', 0, 5, 100) + f('kkl', 'Lama studi (tahun)', 4, 0.5, 10) +
-      f('kkh', 'Biaya hidup per bulan (USD)', pr.bu, 50, 0, pr.bu == null ? 'isi sendiri' : '') + f('kks', 'Biaya sekali bayar (USD)', '', 100, 0, 'mis. visa, tes, tiket') + f('kkr', 'Kurs (Rp per 1 USD, boleh kosong)', kurs, 100, 0, 'mis. isi kurs hari ini') + '</div>' +
+      f('kkh', 'Biaya hidup per bulan (USD)', pr.bu, 50, 0, pr.bu == null ? 'isi sendiri' : '') + f('kks', 'Biaya sekali bayar (USD)', '', 100, 0, 'mis. visa, tes, tiket') + f('kkr', 'Kurs (Rp per 1 USD, boleh kosong)', kurs, 'any', 0, 'terisi otomatis') + '</div>' +
+      '<p class="note" id="kkinfo" style="margin:0 0 6px"></p>' +
       '<div class="mmcres" id="mmcres" role="status" aria-live="polite"></div></div></details>';
+  }
+   
+  function mmKursMuat() {
+    if (!document.getElementById('kkr')) return;
+    if (MM.kurs !== undefined && MM.kurs !== 'tunggu') { mmKursIsi(); return; }
+    if (MM.kurs === 'tunggu') return;
+    MM.kurs = 'tunggu';
+    api('mm.kurs', {}).then(function (r) { MM.kurs = (r && r.ada) ? r : null; }, function () { MM.kurs = null; }).then(mmKursIsi);
+  }
+  function mmKursIsi() {
+    var k = document.getElementById('kkr'); if (!k) return;
+    var d = MM.kurs && MM.kurs !== 'tunggu' ? MM.kurs : null;
+    if (d && k.getAttribute('data-oto') === '1') { k.value = String(d.rate); mmKalkHitung(); }
+    mmKursInfo();
+  }
+  function mmKursInfo() {
+    var k = document.getElementById('kkr'), el = document.getElementById('kkinfo'); if (!k || !el) return;
+    var d = MM.kurs && MM.kurs !== 'tunggu' ? MM.kurs : null, o = k.getAttribute('data-oto'), t = '';
+    var attr = ' <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Rates By Exchange Rate API</a>';
+    if (MM.kurs === 'tunggu') t = 'Mengambil kurs terbaru...';
+    else if (!d) t = 'Kurs terbaru belum bisa diambil. Isi sendiri bila ingin melihat total dalam rupiah.';
+    else {
+      var w = new Date(d.waktu), tg = isFinite(w) ? w.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      if (o === '1') t = '1 USD = Rp ' + Number(d.rate).toLocaleString('id-ID') + ' (kurs terbaru' + (tg ? ', ' + tg : '') + ').' + (d.lama ? ' Data ini mungkin belum yang terbaru.' : '');
+      else t = 'Kamu memakai kurs sendiri. <button type="button" class="btn" data-kursoto="1" style="padding:2px 8px;font-size:12px">Pakai kurs terbaru (Rp ' + Number(d.rate).toLocaleString('id-ID') + ')</button>';
+    }
+    el.innerHTML = t + (d ? attr : '');
   }
   var MMFM = function (n) { return '$' + Math.round(n).toLocaleString('id-ID'); };
   function mmKalkHitung() {
     var box = document.getElementById('mmcres'); if (!box) return;
     var i = { kuliah: mmAngka('kkb', 0, 1e7), pot: mmAngka('kkp', 0, 100), lama: mmAngka('kkl', 0.5, 10), hidup: mmAngka('kkh', 0, 1e6), sekali: mmAngka('kks', 0, 1e7), kurs: mmAngka('kkr', 0, 1e6) };
     var r = mmKalk(i);
-    try { localStorage.setItem('mmkurs', i.kurs ? String(i.kurs) : ''); } catch (e) { }
+    var ek = document.getElementById('kkr'); if (ek && ek.getAttribute('data-oto') === '0') { try { localStorage.setItem('mmkurs', i.kurs ? String(i.kurs) : ''); } catch (e) { } }
     var kosong = [!i.kuliah ? 'biaya kuliah' : '', !i.hidup ? 'biaya hidup' : ''].filter(Boolean);
     box.innerHTML = '<dl class="mmdl"><dt>Kuliah (' + i.lama + ' tahun' + (i.pot ? ', potongan ' + i.pot + '%' : '') + ')</dt><dd>' + MMFM(r.kuliah) + '</dd><dt>Biaya hidup</dt><dd>' + MMFM(r.hidup) + '</dd><dt>Biaya sekali bayar</dt><dd>' + MMFM(r.sekali) + '</dd></dl>' +
       '<p class="mmtot" style="margin:6px 0 0">Total: ' + MMFM(r.total) + (r.rp ? ' <small style="font-weight:400">(&asymp; Rp ' + Math.round(r.rp).toLocaleString('id-ID') + ')</small>' : '') + '</p>' +
@@ -10497,6 +10527,64 @@ ol.mmal b{display:block;color:var(--teal)}
   };
   VIEWS['mm-bea'] = vMMBea;
   VIEWS['mm-bea-admin'] = vMMBeaAdmin;
+
+  
+
+  var MM_KEL_ADMIN = ['mm-pelacak', 'mm-bea-admin'], MM_KEL_MURID = ['mm', 'mm-bea', 'mm-lacak'];
+  function mmPindahKel(g, kunci, tujuan) {
+    var ambil = [];
+    g.forEach(function (k) { if (k !== tujuan) k.items = k.items.filter(function (x) { if (kunci.indexOf(x[0]) >= 0) { ambil.push(x); return false; } return true; }); });
+    ambil.forEach(function (x) { if (!tujuan.items.some(function (y) { return y[0] === x[0]; })) tujuan.items.push(x); });
+    if (kunci === MM_KEL_MURID) tujuan.items.sort(function (a, b) { return kunci.indexOf(a[0]) - kunci.indexOf(b[0]); });
+    return g.filter(function (k) { return k === tujuan || k.items.length; });
+  }
+  function mmPasangKel() {
+    if (typeof dsGroups !== 'function' || dsGroups.__mm) return;
+    var asli = dsGroups;
+    dsGroups = function (role, menus) {
+      var g = asli(role, menus);
+      try {
+        if (role === 'Admin') {
+          var t = g.filter(function (k) { return k.items.some(function (x) { return x[0] === 'mm-admin' || x[0] === 'mm-masuk' || x[0] === 'kampus'; }); })[0] || g.filter(function (k) { return k.i === 'globe'; })[0];
+          if (t) g = mmPindahKel(g, MM_KEL_ADMIN, t);
+        } else if (role === 'Murid') {
+          var m = g.filter(function (k) { return k.id === 'mm'; })[0];
+          if (!m && g.some(function (k) { return k.items.some(function (x) { return MM_KEL_MURID.indexOf(x[0]) >= 0; }); })) { m = { id: 'mm', l: 'Mix & Match', i: 'globe', items: [] }; g.push(m); }
+          if (m) g = mmPindahKel(g, MM_KEL_MURID, m);
+        }
+      } catch (e) { }
+      return g;
+    };
+    dsGroups.__mm = true;
+  }
+  mmPasangKel();
+  if (typeof dsGroups !== 'function' || !dsGroups.__mm) { document.addEventListener('DOMContentLoaded', mmPasangKel); window.addEventListener('load', mmPasangKel); }
+
+  
+
+  var MM_IKON = {
+    'mm-bea': 'beasiswa', 'mm-bea-admin': 'beasiswa', 'mm-lacak': 'pelacak', 'mm-pelacak': 'pelacak'
+  };
+  var MM_SVG = {
+    beasiswa: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9v6"/>',
+    pelacak: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2 2 4-4.5"/><path d="M9 18h6"/>'
+  };
+  function mmIkonSvg(n) { return '<span class="mmico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + MM_SVG[n] + '</svg></span>'; }
+  function mmPasangIkon() {
+    try {
+      document.querySelectorAll('a[href*="/dashboard/"]').forEach(function (a) {
+        if (a.getAttribute('data-mmico')) return;
+        var m = /\/dashboard\/([^\/?#]+)$/.exec(a.getAttribute('href') || ''), n = m && MM_IKON[decodeURIComponent(m[1])];
+        if (!n || a.querySelector('svg')) return;
+        a.setAttribute('data-mmico', '1'); a.insertAdjacentHTML('afterbegin', mmIkonSvg(n));
+      });
+    } catch (e) { }
+  }
+  (function () {
+    var tunda = null, ulang = function () { if (tunda) return; tunda = setTimeout(function () { tunda = null; mmPasangIkon(); }, 60); };
+    try { new MutationObserver(ulang).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { }
+    ulang();
+  })();
 
   VIEWS.mm = vMM;
   VIEWS['mm-masuk'] = vMMMasuk;
