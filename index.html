@@ -10570,13 +10570,24 @@ ol.mmal b{display:block;color:var(--teal)}
     pelacak: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2 2 4-4.5"/><path d="M9 18h6"/>'
   };
   function mmIkonSvg(n) { return '<span class="mmico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + MM_SVG[n] + '</svg></span>'; }
+   
+  function mmCocokKunci(el, k) {
+    var re = new RegExp('(^|[\\/\'"#=:,\\s(])' + k.replace(/[-]/g, '\\-') + '($|[\\/\'")\\s,?#])'), at = el.attributes, a;
+    for (a = 0; a < at.length; a++) { if (/^(href|onclick|data-k|data-key|data-v|data-view|data-menu|data-go|id)$/i.test(at[a].name) && re.test(at[a].value)) return true; }
+    return false;
+  }
   function mmPasangIkon() {
     try {
-      document.querySelectorAll('a[href*="/dashboard/"]').forEach(function (a) {
-        if (a.getAttribute('data-mmico')) return;
-        var m = /\/dashboard\/([^\/?#]+)$/.exec(a.getAttribute('href') || ''), n = m && MM_IKON[decodeURIComponent(m[1])];
-        if (!n || a.querySelector('svg')) return;
-        a.setAttribute('data-mmico', '1'); a.insertAdjacentHTML('afterbegin', mmIkonSvg(n));
+      var kunci = Object.keys(MM_IKON), semua = document.querySelectorAll('a, button, li, [role="menuitem"], [onclick]');
+      Array.prototype.forEach.call(semua, function (el) {
+        if (el.getAttribute('data-mmico') || el.closest('#mmov')) return;
+        var k = kunci.filter(function (x) { return mmCocokKunci(el, x); })[0]; if (!k) return;
+        if (el.querySelector('a, button, li') && el.tagName !== 'A' && el.tagName !== 'BUTTON') return;   
+        var lama = el.querySelector('svg, img, i, .dot, .ico, .dsi'), html = mmIkonSvg(MM_IKON[k]);
+        
+        if (lama && lama.textContent.trim().length < 3) { lama.insertAdjacentHTML('beforebegin', html); lama.remove(); }
+        else el.insertAdjacentHTML('afterbegin', html);
+        el.setAttribute('data-mmico', '1');
       });
     } catch (e) { }
   }
