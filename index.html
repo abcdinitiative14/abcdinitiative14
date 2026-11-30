@@ -3511,7 +3511,14 @@ async function uUraFoto(){const x=UJ.res.siswa[UJX_URA.i],hid=UJ.hid;UJX_URA.fi=
 async function uUraSimpan(){const b=$('#uura-sv'),nilai={},x=UJ.res.siswa[UJX_URA.i];document.querySelectorAll('.uura-n').forEach(e=>{nilai[e.dataset.id]=e.value});
   b.disabled=true;b.textContent='Menyimpan...';
   try{const r=await api('u.nilaiUraian',{id:UJ.hid,Siswa_ID:x.Siswa_ID,nilai});
-    toast(r.lengkap?'Nilai tersimpan. Skor: '+r.skor:'Nilai tersimpan. Masih ada soal yang belum dinilai.');uHasil(UJ.hid)}
+    if(r.lengkap){toast('Nilai tersimpan. Skor: '+r.skor);uHasil(UJ.hid);return}
+    // belum lengkap: tetap di halaman ini, tandai kotak yang kosong supaya tidak terlewat (skor murid baru muncul setelah SEMUA soal bernilai)
+    const kosong=[];document.querySelectorAll('.uura-n').forEach(e=>{const k=String(e.value).trim()==='';e.style.borderColor=k?'var(--bad)':'';if(k)kosong.push(e)});
+    api('u.hasil',{id:UJ.hid,Semester:UJ.sem}).then(h=>{UJ.res=h}).catch(()=>{});
+    const info='Tersimpan '+r.dinilai+' dari '+r.jumlah+' soal. Soal belum dinilai: no. '+r.belum.join(', ')+'. Skor murid baru muncul setelah semua soal dinilai (nilai 0 harus diketik 0).';
+    b.disabled=false;b.textContent='Simpan nilai';
+    let w=$('#uura-warn');if(!w){w=document.createElement('p');w.id='uura-warn';w.style.cssText='color:var(--bad);font-weight:600';b.parentNode.insertAdjacentElement('beforebegin',w)}
+    w.textContent=info;toast(info,1);if(kosong[0])kosong[0].focus()}
   catch(e){fail(e);b.disabled=false;b.textContent='Simpan nilai'}}
 function exResult(){const r=EX.res;if(!$('#ex-root')){if($('#dmain'))toast('Waktu ujian habis. Jawaban Anda sudah dikumpulkan.');return}   // jangan menimpa halaman lain
   M(`<div class="exwrap"><h2>Ujian selesai</h2>${r.menunggu?'<div class="stat" style="max-width:420px"><b>Terkirim</b>Jawaban uraian Anda sudah dikumpulkan dan menunggu penilaian guru.</div>':`<div class="stat" style="max-width:320px"><b>${esc(r.skor)}</b>Skor Anda (perolehan ${esc(r.benar)} dari ${esc(r.total)} soal)</div>`}`)}
@@ -10141,7 +10148,7 @@ ol.mmal b{display:block;color:var(--teal)}
     }).join('') + '</select>';
   }
   async function vMMAdmin() {
-    MM.edit = null;
+    MM.edit = null; MM.sel = {};
     M('<h2>Data Mix &amp; Match</h2><div class="empty">Memuat...</div>');
     try { var d = await api('mm.list'); MM.rows = d.rows; MM.kampus = d.kampus; } catch (e) { fail(e); return; }
     mmDaftar();
@@ -10151,7 +10158,7 @@ ol.mmal b{display:block;color:var(--teal)}
       '<p><small>Satu baris = satu jurusan di satu kampus. Kampus dan negara diambil dari menu <b>Kampus Tujuan</b>, jadi isi dulu di sana. Isi biaya dan syarat dari situs resmi kampus, lalu perbarui tiap tahun. Kondisi negara (kerja part-time, beasiswa pemerintah, biaya hidup, halal) diisi di <b>Data Negara</b>. Kolom yang kosong dinilai netral.</small></p>' +
       '<div class="row" style="margin:10px 0"><label for="mmq" style="margin:0">Cari</label><input id="mmq" type="search" maxlength="80" style="max-width:300px" placeholder="Kampus, negara, jurusan..." value="' + esc(MM.q) + '" oninput="mmFilter(this.value)"></div>' +
       '<p class="row" style="align-items:center;margin:0 0 8px"><input id="mmus" type="checkbox" style="width:auto"' + (MM.usang ? ' checked' : '') + ' onchange="mmUsang(this.checked)"><label for="mmus" style="margin:0">Hanya tampilkan yang perlu diperiksa ulang (<b>' + MM.rows.filter(function (r) { return mmVer(r.Diverifikasi).usang; }).length + '</b> dari ' + MM.rows.length + ')</label></p>' +
-      '<div id="mmIsi"></div>');
+      '<div id="mmvb"></div><div id="mmIsi"></div>');
     mmIsi();
   }
   function mmAtribut(r) {
@@ -10165,13 +10172,54 @@ ol.mmal b{display:block;color:var(--teal)}
       var t = [r.Kampus, r.Negara, r.Jurusan, r.Kata_Kunci].join(' ').toLowerCase();
       return kata.every(function (k) { return t.indexOf(k) >= 0; }) && (!MM.usang || mmVer(r.Diverifikasi).usang);
     });
+    mmVerBar(list);
     if (!list.length) { el.innerHTML = '<div class="empty">' + (MM.rows.length ? 'Tidak ada yang cocok.' : 'Belum ada data. Klik "Tambah program" atau "Impor CSV".') + '</div>'; return; }
-    el.innerHTML = '<div class="tw"><table><thead><tr><th>Kampus</th><th>Jurusan</th><th>Biaya (USD/thn)</th><th>IELTS</th><th>Nilai</th><th>Beasiswa</th><th>Rank</th><th>Atribut</th><th>Diperiksa</th><th>Status</th><th></th></tr></thead><tbody>' +
+    el.innerHTML = '<div class="tw"><table><thead><tr><th style="width:1%"><input type="checkbox" data-mmsa="1" aria-label="Pilih semua baris yang tampil" style="width:auto"></th><th>Kampus</th><th>Jurusan</th><th>Biaya (USD/thn)</th><th>IELTS</th><th>Nilai</th><th>Beasiswa</th><th>Rank</th><th>Atribut</th><th>Diperiksa</th><th>Status</th><th></th></tr></thead><tbody>' +
       list.slice(0, 300).map(function (r) {
         var id = esc(r.Program_ID);
-        return '<tr><td><b>' + esc(r.Kampus) + '</b><br><small>' + esc(r.Negara) + '</small></td><td>' + esc(r.Jurusan) + '</td><td>' + esc(r.Biaya_USD) + '</td><td>' + esc(r.IELTS_Min) + '</td><td>' + esc(r.Nilai_Min) + '</td><td>' + esc(r.Beasiswa) + '</td><td>' + esc(r.Ranking) + '</td><td>' + mmAtribut(r) + '</td><td>' + mmVerSel(r.Diverifikasi) + (r.Tenggat ? '<br><small>Tenggat: ' + esc(mmTgIndo(r.Tenggat)) + '</small>' : '') + '</td><td>' + (r.Status === false ? 'Nonaktif' : 'Aktif') +
+        return '<tr><td><input type="checkbox" data-mms="' + id + '" aria-label="Pilih ' + esc(r.Kampus) + ' ' + esc(r.Jurusan) + '" style="width:auto"' + (MM.sel[r.Program_ID] ? ' checked' : '') + '></td><td><b>' + esc(r.Kampus) + '</b><br><small>' + esc(r.Negara) + '</small></td><td>' + esc(r.Jurusan) + '</td><td>' + esc(r.Biaya_USD) + '</td><td>' + esc(r.IELTS_Min) + '</td><td>' + esc(r.Nilai_Min) + '</td><td>' + esc(r.Beasiswa) + '</td><td>' + esc(r.Ranking) + '</td><td>' + mmAtribut(r) + '</td><td>' + mmVerSel(r.Diverifikasi) + (mmVer(r.Diverifikasi).usang ? '<br><button type="button" class="btn ghost sm" data-mmv="' + id + '" style="margin-top:4px">Sudah diperiksa</button>' : '') + (r.Tenggat ? '<br><small>Tenggat: ' + esc(mmTgIndo(r.Tenggat)) + '</small>' : '') + '</td><td>' + (r.Status === false ? 'Nonaktif' : 'Aktif') +
           '</td><td class="row"><button class="btn ghost sm" onclick="mmUbah(\'' + id + '\')">Ubah</button><button class="btn bad sm" onclick="mmHapus(\'' + id + '\')">Hapus</button></td></tr>';
       }).join('') + '</tbody></table></div>' + (list.length > 300 ? '<p><small>Menampilkan 300 dari ' + list.length + '. Gunakan pencarian.</small></p>' : '');
+  }
+   
+  MM.sel = MM.sel || {}; MM.vTampil = [];
+  function mmVerBar(list) {
+    var el = $('#mmvb'); if (!el) return;
+    var perlu = list.filter(function (r) { return mmVer(r.Diverifikasi).usang; }), nSel = Object.keys(MM.sel).filter(function (k) { return MM.rows.some(function (r) { return r.Program_ID === k; }); }).length;
+    MM.vTampil = perlu.map(function (r) { return r.Program_ID; });
+    el.innerHTML = '<p class="row" style="align-items:center;margin:0 0 8px"><button type="button" class="btn sm" data-mmvs="1"' + (nSel ? '' : ' disabled') + '>Tandai ' + nSel + ' terpilih sudah diperiksa</button>' +
+      '<button type="button" class="btn ghost sm" data-mmva="1"' + (perlu.length ? '' : ' disabled') + '>Tandai semua yang perlu diperiksa dan tampil (' + perlu.length + ')</button>' +
+      (nSel ? '<button type="button" class="btn ghost sm" data-mmvc="1">Kosongkan pilihan</button>' : '') + '</p>' +
+      '<p class="note" style="margin:0 0 8px">Tanggal pemeriksaan menjadi hari ini. Gunakan setelah kamu mencocokkan datanya dengan situs resmi kampus.</p>';
+  }
+  async function mmVerTandai(ids, ket) {
+    if (!ids.length) return;
+    if (!(await ask('Tandai ' + ket + ' sudah diperiksa? Tanggal pemeriksaan menjadi hari ini. Lakukan hanya bila datanya sudah kamu cocokkan dengan situs resmi kampus.'))) return;
+    var tgl = null, n = 0;
+    try {
+      for (var i = 0; i < ids.length; i += 300) { var r = await api('mm.verifTandai', { ids: ids.slice(i, i + 300) }); tgl = r.tanggal; n += r.n; }
+    } catch (e) { fail(e); return; }
+    if (tgl) { var s = {}; ids.forEach(function (x) { s[x] = 1; }); MM.rows.forEach(function (r) { if (s[r.Program_ID]) r.Diverifikasi = tgl; }); }
+    ids.forEach(function (x) { delete MM.sel[x]; });
+    toast(n + ' program ditandai sudah diperiksa'); mmDaftar();
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t || !t.closest) return; var b = t.closest('[data-mmv],[data-mmvs],[data-mmva],[data-mmvc]'); if (!b) return;
+    var v = b.getAttribute('data-mmv');
+    if (v) { var r = MM.rows.filter(function (x) { return x.Program_ID === v; })[0]; mmVerTandai([v], r ? '"' + r.Kampus + ' - ' + r.Jurusan + '"' : '1 program'); return; }
+    if (b.getAttribute('data-mmvs')) { var ids = Object.keys(MM.sel).filter(function (k) { return MM.rows.some(function (x) { return x.Program_ID === k; }); }); mmVerTandai(ids, ids.length + ' program terpilih'); return; }
+    if (b.getAttribute('data-mmva')) { mmVerTandai(MM.vTampil.slice(), MM.vTampil.length + ' program'); return; }
+    if (b.getAttribute('data-mmvc')) { MM.sel = {}; mmIsi(); }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t || !t.getAttribute) return;
+    var k = t.getAttribute('data-mms'), a = t.getAttribute('data-mmsa');
+    if (k) { if (t.checked) MM.sel[k] = 1; else delete MM.sel[k]; mmVerBar(mmTampilSaatIni()); return; }
+    if (a) { document.querySelectorAll('#mmIsi [data-mms]').forEach(function (c) { c.checked = t.checked; var id = c.getAttribute('data-mms'); if (t.checked) MM.sel[id] = 1; else delete MM.sel[id]; }); mmVerBar(mmTampilSaatIni()); }
+  });
+  function mmTampilSaatIni() {
+    var kata = (MM.q || '').toLowerCase().split(/\s+/).filter(Boolean);
+    return MM.rows.filter(function (r) { var t = [r.Kampus, r.Negara, r.Jurusan, r.Kata_Kunci].join(' ').toLowerCase(); return kata.every(function (k) { return t.indexOf(k) >= 0; }) && (!MM.usang || mmVer(r.Diverifikasi).usang); });
   }
   function mmVerSel(v) { var i = mmVer(v); return i.ada ? esc(i.teks) + (i.usang ? '<br><span class="mmb t3">Perlu dicek ulang</span>' : '') : '<span class="mmb t3">Belum diperiksa</span>'; }
   window.mmUsang = function (on) { MM.usang = !!on; mmIsi(); };
