@@ -3228,6 +3228,21 @@ async function uHasilXlsx(){
       a.push([i+1,x.Nama_Siswa||'',String(x.NIS||''),x.Status||'',num(x.Skor),t?t.Benar:'',t?t.Hampir:'',t?t.Salah:'',t?t.Kosong:'',x.Mulai_Teks||'',x.Selesai_Teks||''])});
     bkxSimpanBerkas(unXlsx('Hasil',a,3,[5,34,16,14,10,9,13,9,17,18,18],{4:2}),'hasil-'+unNama(u.Judul)+'.xlsx');toast('File diunduh')}
   catch(e){fail(e)}}
+/* ---------- MURID: tinjauan ujian uraian ----------
+   mTinjauKartu (kartu soal di layar Tinjauan murid) ada di berkas lain; di sini kartu soal uraian dipasang lewat pembungkus setelah halaman termuat, sehingga soal pilihan ganda/benar-salah tetap memakai kartu bawaan. */
+function mTinjauUra(q){const bw=Number(q.Bobot)||0,np=Number(q.NilaiPoin)||0,r=bw>0?np/bw:0,c=r>=1?'var(--teal)':r>0?'#b7791f':'var(--bad)',
+    pre=t=>`<div style="white-space:pre-wrap;word-break:break-word">${esc(t)}</div>`,
+    kot=(j,h)=>`<div style="margin-top:10px;padding:10px 12px;background:var(--mist);border-radius:8px"><b>${j}</b>${h}</div>`;
+  return `<div class="card" style="margin-bottom:12px"><div class="cb"><p class="row" style="justify-content:space-between"><b>Soal ${q.No}</b><span style="color:${c}"><b>Nilai ${np} dari ${bw}</b></span></p>`+
+    (q.Pertanyaan?`<div style="margin-bottom:10px">${ujPa(q.Pertanyaan)}</div>`:'')+
+    (q.Lampiran?`<p><small>Soal ini memakai ${q.Lampiran==='audio'?'audio':'gambar'} yang tidak ditampilkan di tinjauan.</small></p>`:'')+
+    kot('Jawaban Anda',q.Jawaban?pre(q.Jawaban):'<div><small>Tidak ada jawaban teks.</small></div>')+
+    (q.Foto?`<p><small>Anda juga melampirkan ${q.Foto} foto jawaban (tidak ditampilkan di tinjauan).</small></p>`:'')+
+    (q.Kunci?kot('Pedoman jawaban',pre(q.Kunci)):'')+
+    (q.Pembahasan?`<div style="margin-top:10px;padding:10px 12px;background:var(--mist);border-radius:8px"><b>Pembahasan</b><div>${ujPa(q.Pembahasan)}</div></div>`:'')+'</div></div>'}
+(function(){const pasang=()=>{if(window._uraTj||typeof mTinjauKartu!=='function')return;window._uraTj=1;const o=mTinjauKartu;
+  mTinjauKartu=function(q){return q&&q.Jenis==='URA'?mTinjauUra(q):o.apply(this,arguments)}};
+  if(document.readyState==='complete')pasang();else window.addEventListener('load',pasang)})();
 /* ---------- GURU: tinjau jawaban satu murid dari halaman Hasil (rute u.tinjauSiswa; bukan untuk ujian uraian, yang memakai tombol Nilai) ---------- */
 async function uTinjauSiswa(i){const x=UJ.res.siswa[i];if(!x)return;MT(uSkel);
   try{UJ.tj=await api('u.tinjauSiswa',{id:UJ.hid,Siswa_ID:x.Siswa_ID});UJ.tji=i;uTinjauDraw()}catch(e){fail(e);uHasilDraw()}}
@@ -3320,11 +3335,14 @@ function vMUjian(){EXB.fn=null;EXB.label='Kembali ke daftar ujian';exStop(true);
   M(`<div class="row" style="justify-content:space-between"><h2>Ujian</h2><button class="btn ghost" onclick="vMUjian()">Segarkan</button></div><div id="mu"></div>`);
   if(!MEM.mu)$('#mu').innerHTML='<div class="skel"></div>';
   swr3('mu','um.data','#mu',mDraw)}
+/* teks skor di kartu ujian murid: ujian uraian yang belum dinilai guru (Skor kosong atau 'Belum dinilai') tampil sebagai menunggu penilaian, bukan 'Skor:' kosong; skor 0 tetap tampil */
+function mSkorTeks(u){const k=u.Skor,b=k===''||k==null||k==='Belum dinilai';
+  return b?`<b>Skor:</b> <span class="tag" style="color:#b7791f">Menunggu penilaian guru</span>`:`<b>Skor: ${esc(String(k))}</b>`}
 function mDraw(d){
   $('#mu').innerHTML=d.ujian.length?'<div class="grid">'+d.ujian.map(u=>`<div class="card"><div class="cb"><span class="tag" style="color:${mCol[u.State]||'inherit'}">${esc(u.State)}</span><h3>${esc(u.Judul)}</h3><small>${esc(u.Mapel)} &middot; ${esc(u.Jenis)} &middot; ${u.Durasi} menit &middot; ${u.Soal} soal</small><br><small>${esc(u.Mulai_Teks)} s.d. ${esc(u.Selesai_Teks)}</small>`+
     (u.State==='Siap'?`<p><button class="btn sm" onclick="exStart('${esc(u.Ujian_ID)}',this)">Mulai ujian</button></p>`:
      u.State==='Berjalan'?`<p><button class="btn sm" onclick="exStart('${esc(u.Ujian_ID)}',this)">Lanjutkan</button></p>`:
-     u.State==='Selesai'?`<p><b>Skor: ${esc(u.Skor)}</b>${u.Tinjau?` <button class="btn ghost sm" onclick="mTinjau('${esc(u.Ujian_ID)}')">Tinjau soal</button>`:''}</p>`:
+     u.State==='Selesai'?`<p>${mSkorTeks(u)}${u.Tinjau?` <button class="btn ghost sm" onclick="mTinjau('${esc(u.Ujian_ID)}')">Tinjau soal</button>`:''}</p>`:
      u.State==='Terlewat'?'<p><small>Waktu ujian sudah lewat.</small></p>':'<p><small>Belum dibuka.</small></p>')+'</div></div>').join('')+'</div>':'<div class="empty">Belum ada ujian untuk kelas Anda.</div>'}
 
 /* ---------- MURID: layar ujian ---------- */
@@ -3475,33 +3493,7 @@ async function exFinish(auto){if(!EX.u||EX.done||EX.fin)return;
     if(!EX.u||EX.done||EX.fin)return}   // waktu bisa habis saat dialog terbuka: jangan kumpulkan dua kali
   else askClose(false);
   EX.fin=1;const bt=$('#ex-fin');if(bt){bt.disabled=true;bt.textContent='Mengumpulkan...'}
-  try{const r=await api('um.selesai',{id:EX.u.Ujian_ID,jawaban:EX.jw});EX.done=1;EX.res=r;exStop(false);
-    exMark(EX.u.Ujian_ID,r.menunggu?'Belum dinilai':r.skor);
-    exResult()}
-  catch(e){EX.fin=0;EX.hold=Date.now()+5000;if(bt){bt.disabled=false;bt.textContent='Kumpulkan'}fail(e)}}
-const UJX_URA={i:0,d:null};
-async function uUra(i){const x=UJ.res.siswa[i];MT(uSkel);
-  try{UJX_URA.d=await api('u.uraian',{id:UJ.hid,Siswa_ID:x.Siswa_ID});UJX_URA.i=i;uUraDraw()}catch(e){fail(e);uHasilDraw()}}
-function uUraDraw(){const d=UJX_URA.d,x=UJ.res.siswa[UJX_URA.i],tot=d.soal.reduce((a,q)=>a+q.Bobot,0);
-  MT(`<div class="row" style="justify-content:space-between"><h2>${esc(x.Nama_Siswa)}</h2><button class="btn ghost" onclick="uHasilDraw()">Kembali ke hasil</button></div><p><small>${esc(UJ.res.ujian.Judul)} &middot; total bobot ${tot}. Kosongkan kotak nilai bila belum dinilai; skor akhir muncul setelah semua soal dinilai.</small></p>`+
-  d.soal.map(q=>`<div class="card" style="margin-bottom:12px"><div class="cb"><small>Soal ${q.No} &middot; bobot ${q.Bobot}</small><div style="margin:6px 0">${ujPa(q.Pertanyaan)}</div>${q.Pedoman?`<p><small><b>Pedoman:</b> ${esc(q.Pedoman)}</small></p>`:''}<div class="exau" style="white-space:pre-wrap;overflow-wrap:anywhere">${q.Jawaban?esc(q.Jawaban):((q.Foto&&q.Foto.length)?'<i>(tanpa teks, lihat foto)</i>':'<i>(tidak dijawab)</i>')}</div>${(q.Foto&&q.Foto.length)?`<div class="row" style="flex-wrap:wrap;gap:8px;margin:8px 0">${q.Foto.map((id,k)=>`<img data-gf="${esc(id)}" alt="Foto jawaban ${k+1}" title="Klik untuk memperbesar" onclick="if(this.src)window.open(this.src)" style="height:150px;width:auto;max-width:240px;min-width:80px;object-fit:cover;border-radius:6px;border:1px solid #cfdde3;background:#eef3f5;cursor:zoom-in">`).join('')}</div>`:''}<label>Nilai (0 sampai ${q.Bobot})</label><input class="uura-n" data-id="${esc(q.Soal_ID)}" type="number" min="0" max="${q.Bobot}" step="any" value="${esc(q.Nilai)}" style="max-width:140px"></div></div>`).join('')+
-  `<p class="row"><button class="btn" id="uura-sv" onclick="uUraSimpan()">Simpan nilai</button></p>`);uUraFoto()}
-// foto jawaban dimuat satu per satu setelah halaman tampil (rute u.fotoGet); hasilnya disimpan agar tidak diunduh ulang
-async function uUraFoto(){const x=UJ.res.siswa[UJX_URA.i],hid=UJ.hid;UJX_URA.fi=UJX_URA.fi||{};
-  for(const im of [...document.querySelectorAll('img[data-gf]')]){const id=im.dataset.gf,k=x.Siswa_ID+':'+id;
-    try{if(!UJX_URA.fi[k]){const r=await api('u.fotoGet',{id:hid,Siswa_ID:x.Siswa_ID,fid:id});UJX_URA.fi[k]=blobUrl(r)}im.src=UJX_URA.fi[k]}catch(e){im.alt='Foto gagal dimuat'}}}
-async function uUraSimpan(){const b=$('#uura-sv'),nilai={},x=UJ.res.siswa[UJX_URA.i];document.querySelectorAll('.uura-n').forEach(e=>{nilai[e.dataset.id]=e.value});
-  b.disabled=true;b.textContent='Menyimpan...';
-  try{const r=await api('u.nilaiUraian',{id:UJ.hid,Siswa_ID:x.Siswa_ID,nilai});
-    toast(r.lengkap?'Nilai tersimpan. Skor: '+r.skor:'Nilai tersimpan. Masih ada soal yang belum dinilai.');uHasil(UJ.hid)}
-  catch(e){fail(e);b.disabled=false;b.textContent='Simpan nilai'}}
-function exResult(){const r=EX.res;if(!$('#ex-root')){if($('#dmain'))toast('Waktu ujian habis. Jawaban Anda sudah dikumpulkan.');return}   // jangan menimpa halaman lain
-  M(`<div class="exwrap"><h2>Ujian selesai</h2>${r.menunggu?'<div class="stat" style="max-width:420px"><b>Terkirim</b>Jawaban uraian Anda sudah dikumpulkan dan menunggu penilaian guru.</div>':`<div class="stat" style="max-width:320px"><b>${esc(r.skor)}</b>Skor Anda (perolehan ${esc(r.benar)} dari ${esc(r.total)} soal)</div>`}`)}
-
-Object.assign(VIEWS,{'g-ujian':vGUjian,'m-ujian':vMUjian});
-// keluar atau ganti akun: hentikan timer dan buang state ujian milik akun lama (clearSess di Index memanggil LOGOUT_HOOKS)
-(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{try{exStop(false);EX.u=null;EX.done=0;EX.dirty=0}catch(e){}});
-</script>
+  try{const r=await api('u
 <script>
 
 
