@@ -11530,6 +11530,10 @@ body #profilBox.prose{max-width:880px;margin:0 auto}
 @media(max-width:560px){#profilBox .hl-visi{padding:56px 20px 18px}}
 .hl-pv{border-radius:16px;overflow:hidden;color:#fff;padding:30px 24px;background:var(--grad);background-size:cover;background-position:center;margin:8px 0 14px}
 .hl-pv h3{color:#fff;margin:.2em 0;font-size:24px}
+ 
+body #nav .nd-m a[href$="Beasiswa"]::before,body #nav .nd-m a[href$="Beasiswa"]::after,body footer a[href$="Beasiswa"]::before,body footer a[href$="Beasiswa"]::after{content:none!important}
+body #nav a[href$="Beasiswa"] :is(svg,img,i),body footer a[href$="Beasiswa"] :is(svg,img,i){display:none!important}
+body #nav .nd-m a[href$="Beasiswa"],body footer a[href$="Beasiswa"]{background-image:none!important}
 </style>
 <script>
  
@@ -11567,6 +11571,11 @@ function hlProfil(){const B=document.getElementById('profilBox');if(!B||B.queryS
 if(typeof renderProfil==='function'){const o=renderProfil;renderProfil=function(){const r=o.apply(this,arguments);try{hlProfil()}catch(e){console.warn(e)}return r}}
 
  
+function hlTanpaToga(){document.querySelectorAll('#nav a[href$="Beasiswa"],footer a[href$="Beasiswa"]').forEach(a=>{
+  const w=document.createTreeWalker(a,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){const t=n.nodeValue.replace(/\uD83C\uDF93\uFE0F?\s*/g,'');if(t!==n.nodeValue)n.nodeValue=t}})}
+
+ 
 function vHalaman(){
   M('<h2>Tampilan Halaman</h2><p><small>Atur foto dan teks banner. Isi profil, visi, dan misi tetap diubah di menu Profil Sekolah.</small></p><div style="max-width:640px"><div id="hl-f"><div class="skel"></div></div></div>');
   api('public.halaman',{}).then(c=>{HL.cfg=c||{};hlSimpanLokal();hlTerapkan();hlForm(HL.id)})
@@ -11598,6 +11607,12 @@ async function hlSimpan(){const b=$('#hl_sv'),o=hlAmbil();b.disabled=true;b.text
   if(typeof DS_GROUPS==='object'){const g=DS_GROUPS.find(x=>x.id==='tulis');if(g&&g.k.indexOf('halaman')<0)g.k.push('halaman')}
   if(typeof DS_K==='object')DS_K.halaman='edit';
   if(typeof VIEWS==='object')VIEWS.halaman=vHalaman;
+  
+  if(typeof dsGroups==='function'){const o=dsGroups;dsGroups=function(role,menus){
+    if(role==='Admin'&&menus&&!menus.some(x=>x[0]==='halaman')){const i=menus.findIndex(x=>x[0]==='profil');menus.splice(i>=0?i+1:menus.length,0,['halaman','Tampilan Halaman'])}
+    return o.apply(this,arguments)}}
+  hlTanpaToga();
+  document.querySelectorAll('#nav,footer').forEach(el=>new MutationObserver(hlTanpaToga).observe(el,{childList:true,subtree:true,characterData:true}));
   hlTerapkan();
   try{renderProfil()}catch(e){}
   if(typeof api==='function')api('public.halaman',{}).then(c=>{HL.cfg=c||{};hlSimpanLokal();hlTerapkan()}).catch(()=>{});
