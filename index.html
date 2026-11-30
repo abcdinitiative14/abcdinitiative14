@@ -3987,7 +3987,7 @@ function mkBody(d){const el=$('#mkb');if(!el)return;
     el.innerHTML=d.ujian.length?'<div class="grid">'+d.ujian.map(u=>`<div class="card"><div class="cb"><span class="tag" style="color:${mCol[u.State]||'inherit'}">${esc(u.State)}</span><h3>${esc(u.Judul)}</h3><small>${esc(u.Jenis)} &middot; ${u.Durasi} menit &middot; ${u.Soal} soal</small><br><small>${esc(u.Mulai_Teks)} s.d. ${esc(u.Selesai_Teks)}</small>`+
       (u.State==='Siap'?`<p><button class="btn sm" onclick="mkMulai('${esc(u.Ujian_ID)}',this)">Mulai ujian</button></p>`:
        u.State==='Berjalan'?`<p><button class="btn sm" onclick="mkMulai('${esc(u.Ujian_ID)}',this)">Lanjutkan</button></p>`:
-       u.State==='Selesai'?`<p><b>Skor: ${esc(u.Skor)}</b>${u.Tinjau?` <button class="btn ghost sm" onclick="mTinjau('${esc(u.Ujian_ID)}',1)">Tinjau soal</button>`:''}</p>`:
+       u.State==='Selesai'?`<p>${typeof mSkorTeks==='function'?mSkorTeks(u):'<b>Skor: '+esc(u.Skor)+'</b>'}${u.Tinjau?` <button class="btn ghost sm" onclick="mTinjau('${esc(u.Ujian_ID)}',1)">Tinjau soal</button>`:''}</p>`:
        u.State==='Terlewat'?'<p><small>Waktu ujian sudah lewat.</small></p>':'<p><small>Belum dibuka.</small></p>')+'</div></div>').join('')+'</div>':'<div class="empty">Belum ada ujian untuk mata pelajaran ini.</div>'}
 
 /* ---------- Tugas: lihat & kirim jawaban ---------- */
