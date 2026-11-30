@@ -3997,7 +3997,11 @@ function mkBody(d){const el=$('#mkb');if(!el)return;
       (u.State==='Siap'?`<p><button class="btn sm" onclick="mkMulai('${esc(u.Ujian_ID)}',this)">Mulai ujian</button></p>`:
        u.State==='Berjalan'?`<p><button class="btn sm" onclick="mkMulai('${esc(u.Ujian_ID)}',this)">Lanjutkan</button></p>`:
        u.State==='Selesai'?`<p>${typeof mSkorTeks==='function'?mSkorTeks(u):'<b>Skor: '+esc(u.Skor)+'</b>'}${u.Tinjau?` <button class="btn ghost sm" onclick="mTinjau('${esc(u.Ujian_ID)}',1)">Tinjau soal</button>`:''}</p>`:
-       u.State==='Terlewat'?'<p><small>Waktu ujian sudah lewat.</small></p>':'<p><small>Belum dibuka.</small></p>')+'</div></div>').join('')+'</div>':'<div class="empty">Belum ada ujian untuk mata pelajaran ini.</div>'}
+       u.State==='Terlewat'?'<p><small>Waktu ujian sudah lewat.</small></p>':'<p><small>Belum dibuka.</small></p>')+'</div></div>').join('')+'</div>':'<div class="empty">Belum ada ujian untuk mata pelajaran ini.</div>';
+  if(MK.tab==='ujian')mkSkorLengkap(d)}
+/* Ujian yang tinjauannya sudah terbuka pasti sudah dinilai. Bila skor di daftar masih kosong, ambil skor dari layar tinjauan (um.tinjau) lalu gambar ulang kartu. */
+function mkSkorLengkap(d){(d.ujian||[]).forEach(u=>{if(u.State==='Selesai'&&u.Tinjau&&(u.Skor===''||u.Skor==null||u.Skor==='Belum dinilai')&&!u.skCek){u.skCek=1;
+  api('um.tinjau',{id:u.Ujian_ID}).then(r=>{if(r&&r.Skor!==undefined&&r.Skor!==''&&r.Skor!==null){u.Skor=r.Skor;if(MK.tab==='ujian'&&!MK.t&&!MK.m&&$('#mkb')&&MEM[mkKey()]===d)mkBody(d)}}).catch(()=>{})}})
 
 /* ---------- Tugas: lihat & kirim jawaban ---------- */
 const mkGulir=()=>{try{const e=$('#mkh');if(e)e.scrollIntoView({block:'start'})}catch(e){}};
