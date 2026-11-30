@@ -1217,7 +1217,7 @@ const PANTAU_UJ={rows:null,st:'',mode:'',kelas:'',mapel:'',guru:'',bad:false,q:'
 const ptBermasalah=u=>(u.Masalah||[]).filter(m=>m.lv!=='info');
 
 async function vPantauUjian(force){
-  M(`<div class="row" style="justify-content:space-between"><h2>Pantau ujian</h2><span class="row"><button class="btn ghost sm" id="ptseg" onclick="vPantauUjian(true)">Segarkan</button><button class="btn ghost" onclick="vPengguna2()">Kembali ke Pengguna</button></span></div>
+  M(`<div class="row" style="justify-content:space-between"><h2>Pantau ujian</h2><span class="row"><button class="btn ghost sm" onclick="ptUnduhDaftar()">Unduh daftar (Excel)</button><button class="btn ghost sm" id="ptseg" onclick="vPantauUjian(true)">Segarkan</button><button class="btn ghost" onclick="vPengguna2()">Kembali ke Pengguna</button></span></div>
   <p><small>Semua ujian yang dibuat guru: mode, jadwal, status, apakah sudah terbit, menit minimal kumpul, dan jumlah soal. Catatan berwarna menunjukkan pengaturan yang perlu diingatkan ke guru.</small></p>
   <div id="ptbody"><div class="skel"></div></div>`);
   if(PANTAU_UJ.rows&&force!==true){ptDraw(true);return}
@@ -1255,10 +1255,10 @@ function ptTabel(){const el=$('#pttab');if(!el)return;const l=ptSaring();
       <td>${u.Durasi} menit<br><small>${esc(kum)}</small></td>
       <td><b>${u.Soal}</b> soal${u.Sesi?' <small>('+u.Sesi+' sesi)</small>':''}<br><small>${u.Siswa} murid${u.Mulai_N===null?'':' &middot; '+u.Mulai_N+' mulai, '+u.Selesai_N+' selesai'}</small></td>
       <td>${(u.Masalah||[]).map(m=>ptBadge(m.lv,m.t)).join('')||ptBadge('ok','Tidak ada catatan')}</td>
-      <td>${ptBermasalah(u).length?`<button class="btn ghost sm" onclick="ptSalin('${esc(u.Ujian_ID)}')">Salin pengingat</button>`:''}</td></tr>`}).join('')+'</table>'
+      <td class="row"><button class="btn sm" onclick="ptHasil('${esc(u.Ujian_ID)}')">Hasil</button>${ptBermasalah(u).length?`<button class="btn ghost sm" onclick="ptSalin('${esc(u.Ujian_ID)}')">Salin pengingat</button>`:''}</td></tr>`}).join('')+'</table>'
     :'<div class="empty">Tidak ada ujian yang cocok.</div>'}
 
-
+// teks pengingat: per guru, hanya catatan bad dan warn (info tidak dimasukkan)
 function ptTeks(list){const per={};
   list.forEach(u=>{const m=ptBermasalah(u);if(!m.length)return;(per[u.Guru]=per[u.Guru]||[]).push(`- ${u.Judul} (${u.Kelas} - ${u.Mapel}, ${u.Mulai_Teks}): ${m.map(x=>x.t).join('; ')}`)});
   const gs=Object.keys(per).sort();
@@ -1268,7 +1268,51 @@ function ptSalin(id,teks){const t=teks||ptTeks((PANTAU_UJ.rows||[]).filter(u=>u.
   const ok=()=>toast('Pengingat disalin. Tempel di WhatsApp atau pesan lain.');
   const lama=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let b=false;try{b=document.execCommand('copy')}catch(e){}a.remove();b?ok():toast('Tidak bisa menyalin otomatis. Salin teks secara manual.',1)};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,lama);else lama()}
-(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{CARI_AMPU.d=null;PANTAU_UJ.rows=null});
+
+
+
+const PTH={id:'',res:null,sink:null,sibuk:false};
+const ptNum=v=>v===''||v==null||isNaN(Number(v))?'':Number(v);
+function ptUnduhBerkas(nama,a,hdr,lebar,fmt){   
+  if(typeof unXlsx==='function'&&typeof bkxSimpanBerkas==='function'){bkxSimpanBerkas(unXlsx('Data',a,hdr,lebar,fmt||{}),nama+'.xlsx');return 'xlsx'}
+  pgUnduh(nama+'.csv','\uFEFF'+a.map(r=>r.map(pgCsvSel).join(',')).join('\r\n'),'text/csv;charset=utf-8');return 'csv'}
+const ptNama=t=>typeof unNama==='function'?unNama(t):String(t||'ujian').replace(/[^A-Za-z0-9._-]+/g,'-').slice(0,60);
+
+async function ptHasil(id){PTH.id=id;PTH.res=null;PTH.sink=null;
+  M(`<div class="row" style="justify-content:space-between"><h2>Hasil ujian</h2><button class="btn ghost" onclick="vPantauUjian()">Kembali ke Pantau ujian</button></div><p><small id="pthinfo">Memuat hasil...</small></p><div id="pthbody"><div class="skel"></div></div>`);
+  await ptHasilMuat()}
+async function ptHasilMuat(){const id=PTH.id;if(PTH.sibuk)return;PTH.sibuk=true;
+  try{const u=(PANTAU_UJ.rows||[]).find(x=>x.Ujian_ID===id)||{};PTH.sink=null;
+    if(u.Mode==='supabase'&&u.Terbit){try{PTH.sink=await api('ujian.sinkron',{id})}catch(e){toast(e.message,1)}}   // mode Supabase: tarik hasil terbaru dulu (satu panggilan untuk ujian ini)
+    PTH.res=await api('ujian.hasil',{id});if(PTH.id!==id||!$('#pthbody'))return;ptHasilDraw()}
+  catch(e){if($('#pthbody'))$('#pthbody').innerHTML=`<div class="empty">${esc(e&&e.message||'Hasil belum bisa dimuat')}</div>`;if($('#pthinfo'))$('#pthinfo').textContent='';if(e&&e.message==='SESI_HABIS')fail(e)}
+  finally{PTH.sibuk=false}}
+function ptHasilDraw(){const r=PTH.res,u=r.ujian,el=$('#pthbody');if(!r||!el)return;
+  const pm=(PANTAU_UJ.rows||[]).find(x=>x.Ujian_ID===PTH.id)||{},sk=PTH.sink,ur=u.Jenis==='Uraian';
+  $('#pthinfo').innerHTML=`<b>${esc(u.Judul)}</b><br>${esc(u.Kelas)} &middot; ${esc(u.Mapel)} &middot; ${esc(u.Jenis)}${pm.Guru?' &middot; guru '+esc(pm.Guru):''} &middot; ${u.Selesai_N} dari ${u.Siswa} siswa selesai`+
+    (sk?`<br>Mode Supabase: hasil terbaru sudah disinkronkan (${sk.Diambil} baru${sk.Berjalan?'; '+sk.Berjalan+' murid masih mengerjakan dan tampil setelah selesai atau waktunya habis':''}).`:'');
+  el.innerHTML=`<p class="row"><button class="btn" onclick="ptHasilXlsx()">Unduh Excel</button><button class="btn ghost" onclick="ptHasilMuat()">Muat ulang</button></p>`+
+    (r.siswa.length?`<div class="tw"><table><tr><th>Siswa</th><th>Status</th><th>Skor</th><th>Mulai</th><th>Selesai</th><th>Keluar halaman</th></tr>`+r.siswa.map(x=>`<tr><td>${esc(x.Nama_Siswa)}<br><small>${esc(x.NIS)}</small></td><td>${esc(x.Status)}</td><td><b>${x.Skor===''&&x.Status==='Selesai'&&ur?'<small>Belum dinilai</small>':esc(x.Skor)}</b></td><td>${esc(x.Mulai_Teks)}</td><td>${esc(x.Selesai_Teks)}</td><td>${typeof exkTeks==='function'?exkTeks(x):esc(x.Keluar_N||0)}</td></tr>`).join('')+'</table></div>':'<div class="empty">Belum ada siswa untuk ujian ini.</div>')}
+async function ptHasilXlsx(){
+  if(!PTH.res||!PTH.res.ujian){toast('Data hasil belum dimuat. Muat ulang halaman.',1);return}
+  const id=PTH.id;
+  try{toast('Menyiapkan file...');
+    const r=PTH.res,u=r.ujian,rc=u.Jenis==='Uraian'?{ada:false,jumlah:0,siswa:{}}:await api('ujian.hasilRinci',{id}),
+      sel=r.siswa.filter(x=>x.Status==='Selesai'&&ptNum(x.Skor)!==''),rata=sel.length?Math.round(sel.reduce((t,x)=>t+ptNum(x.Skor),0)/sel.length*100)/100:'',
+      pm=(PANTAU_UJ.rows||[]).find(x=>x.Ujian_ID===id)||{};
+    const a=[['Hasil ujian: '+u.Judul],[[u.Kelas,u.Mapel,u.Jenis,pm.Guru?'Guru '+pm.Guru:''].filter(Boolean).join(' - ')+' | '+u.Selesai_N+' dari '+u.Siswa+' siswa selesai'+(rc.ada?' | '+rc.jumlah+' soal':'')+(rata!==''?' | skor rata-rata '+rata:'')],[],
+      ['No','Nama','NIS','Status','Skor','Benar','Hampir benar','Salah','Tidak ada jawaban','Mulai','Selesai']];
+    r.siswa.forEach((x,i)=>{const t=rc.siswa[x.Siswa_ID];a.push([i+1,x.Nama_Siswa||'',String(x.NIS||''),x.Status||'',ptNum(x.Skor),t?t.Benar:'',t?t.Hampir:'',t?t.Salah:'',t?t.Kosong:'',x.Mulai_Teks||'',x.Selesai_Teks||''])});
+    const f=ptUnduhBerkas('hasil-'+ptNama(u.Judul),a,3,[5,34,16,14,10,9,13,9,17,18,18],{4:2});toast(f==='xlsx'?'File diunduh':'File diunduh (CSV)')}
+  catch(e){fail(e)}}
+
+
+function ptUnduhDaftar(){const l=ptSaring();if(!l.length){toast('Tidak ada ujian pada daftar ini',1);return}
+  const a=[['Daftar ujian guru'],['Diunduh '+new Date().toLocaleString('id-ID')+' | '+l.length+' ujian'],[],
+    ['No','Judul','Jenis','Kelas','Mapel','Guru','Mode','Terbit','Status','Keadaan','Mulai','Selesai','Durasi (menit)','Kumpul paling cepat (menit sebelum berakhir)','Jumlah soal','Murid','Catatan']];
+  l.forEach((u,i)=>a.push([i+1,u.Judul,u.Jenis||'',u.Kelas,u.Mapel,u.Guru,u.Mode==='supabase'?'Supabase':'Sheets',u.Mode==='supabase'?(u.Terbit?(u.Perlu_Ulang?'Perlu terbit ulang':'Sudah'):'Belum'):'-',u.Status,u.State,u.Mulai_Teks,u.Selesai_Teks,u.Durasi,u.Kumpul,u.Soal,u.Siswa,(u.Masalah||[]).filter(m=>m.lv!=='info').map(m=>m.t).join('; ')]));
+  try{const f=ptUnduhBerkas('daftar-ujian',a,3,[5,30,10,16,20,22,10,14,10,16,17,17,12,22,12,8,60]);toast(f==='xlsx'?'File diunduh':'File diunduh (CSV)')}catch(e){fail(e)}}
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{CARI_AMPU.d=null;PANTAU_UJ.rows=null;PTH.res=null;PTH.sink=null});
 Object.assign(VIEWS,{'cari-ampu':vCariAmpu,'pantau-ujian':vPantauUjian});
 
 VIEWS.pengguna=vPengguna2;
@@ -9590,6 +9634,10 @@ function srrGambar(cv,f,html){
 .mmcb{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:900px;margin:0 0 16px;padding:10px 14px;border-radius:var(--r);background:#0a2540;color:#fff;box-shadow:0 8px 24px -12px rgba(10,37,64,.6)}
 .mmcb .btn.ghost{color:#fff;border-color:#fff}
 .mmcb[hidden]{display:none}
+.mmth{list-style:none;margin:10px 0 0;padding:0}.mmth>li{position:relative;padding:0 0 14px 34px;border-left:2px solid var(--line);margin-left:14px}.mmth>li:last-child{border-left-color:transparent;padding-bottom:0}
+.mmth .mk{position:absolute;left:-15px;top:0;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;background:#fff;border:2px solid var(--line);color:#5b7083}
+.mmth .mk.ok{background:#e1f3ea;border-color:#1c8a5c;color:#1c8a5c}.mmth .mk.no{background:#fde8e8;border-color:#b42318;color:#b42318}.mmth .mk.rv{background:#fff4d6;border-color:#c98a00;color:#8a5d00}.mmth .mk.aj,.mmth .mk.now{border-color:var(--teal);color:var(--teal)}.mmth .mk.aj{background:#e8f1f2}
+.mmthf{margin:6px 0 0}.mmthf input[type=url]{width:100%;max-width:520px}.mmthf textarea{width:100%;max-width:520px}.mmck{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:8px 0}.mmck input{width:auto;margin-top:3px}
 .mmico{display:inline-flex;vertical-align:-3px;margin-right:8px;flex:none}.mmico svg{display:block}
 .mmbf{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 12px;margin:8px 0}.mmbf label{margin:0 0 2px;font-size:13px}.mmbea .mmul{margin:6px 0 0}
 .mmcalc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 12px;margin:8px 0}.mmcalc label{margin:0 0 2px;font-size:13px}
@@ -9619,11 +9667,11 @@ ol.mmal b{display:block;color:var(--teal)}
 
   
 
-  var MMN = { baru: 0, admin: 0, tenggat: 0, t: 0, lihat: {} };   
+  var MMN = { baru: 0, admin: 0, tenggat: 0, kabar: 0, verif: 0, t: 0, lihat: {} };   
   function mmRole() { return (typeof S !== 'undefined' && S && S.user) ? S.user.role : ''; }
   function mmTempelBadge() {
     var sd = document.getElementById('side'); if (!sd) return;
-    [['mm', MMN.baru, ' hasil baru'], ['mm-lacak', MMN.tenggat, ' tenggat mendekat'], ['mm-masuk', MMN.admin, ' pengajuan menunggu tindakan']].forEach(function (x) {
+    [['mm', MMN.baru, ' hasil baru'], ['mm-lacak', MMN.tenggat + MMN.kabar, MMN.kabar ? ' tenggat atau kabar tahap' : ' tenggat mendekat'], ['mm-masuk', MMN.admin, ' pengajuan menunggu tindakan'], ['mm-pelacak', MMN.verif, ' berkas menunggu diperiksa']].forEach(function (x) {
       var a = sd.querySelector('a[href$="/dashboard/' + x[0] + '"]'); if (!a) return;
       var b = a.querySelector('.mmnb');
       if (!x[1]) { if (b) b.remove(); return; }
@@ -9634,7 +9682,7 @@ ol.mmal b{display:block;color:var(--teal)}
   function mmSegarBadge(paksa) {
     var r = mmRole(); if (r !== 'Murid' && r !== 'Admin') return;
     var now = Date.now(); if (!paksa && now - MMN.t < 45000) return; MMN.t = now;
-    api('mm.badge').then(function (d) { MMN.baru = r === 'Murid' ? (Number(d && d.baru) || 0) : 0; MMN.admin = r === 'Admin' ? (Number(d && d.total) || 0) : 0; MMN.tenggat = r === 'Murid' ? (Number(d && d.tenggat) || 0) : 0; mmTempelBadge(); }).catch(function () { });
+    api('mm.badge').then(function (d) { MMN.baru = r === 'Murid' ? (Number(d && d.baru) || 0) : 0; MMN.admin = r === 'Admin' ? (Number(d && d.total) || 0) : 0; MMN.tenggat = r === 'Murid' ? (Number(d && d.tenggat) || 0) : 0; MMN.kabar = r === 'Murid' ? (Number(d && d.kabar) || 0) : 0; MMN.verif = r === 'Admin' ? (Number(d && d.verif) || 0) : 0; mmTempelBadge(); }).catch(function () { });
   }
   function mmPasangBadge() {
     var sd = document.getElementById('side'); if (!sd || sd.__mmn) return; sd.__mmn = 1;
@@ -9644,7 +9692,7 @@ ol.mmal b{display:block;color:var(--teal)}
   window.addEventListener('hashchange', function () { setTimeout(function () { mmPasangBadge(); mmTempelBadge(); mmSegarBadge(); }, 0); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) mmSegarBadge(); });
   window.LOGOUT_HOOKS = window.LOGOUT_HOOKS || [];
-  window.LOGOUT_HOOKS.push(function () { MMN.baru = 0; MMN.admin = 0; MMN.tenggat = 0; MMN.t = 0; MMN.lihat = {}; });
+  window.LOGOUT_HOOKS.push(function () { MMN.baru = 0; MMN.admin = 0; MMN.tenggat = 0; MMN.kabar = 0; MMN.verif = 0; MMN.t = 0; MMN.lihat = {}; });
 
   tambahMenu('Admin', 'mm-masuk', 'Pengajuan Mix & Match');
   tambahMenu('Admin', 'mm-admin', 'Data Mix & Match');
@@ -10418,7 +10466,7 @@ ol.mmal b{display:block;color:var(--teal)}
       '<div class="row" style="align-items:center"><input id="tkn-' + id + '" maxlength="60" placeholder="Tambah dokumen lain" aria-label="Nama dokumen baru" style="max-width:260px"><button type="button" class="btn ghost sm" data-tka="' + id + '">Tambah</button></div>' +
       '<label for="tkt-' + id + '">Catatan</label><textarea id="tkt-' + id + '" data-tkt="' + id + '" maxlength="300" style="min-height:60px">' + esc(x.catatan) + '</textarea>' +
       (x.link ? '<p style="margin:6px 0 0"><a href="' + esc(x.link) + '" target="_blank" rel="noopener" style="color:var(--teal);font-weight:600">Situs resmi &rarr;</a></p>' : '') + '</details>' +
-      '<p class="row" style="margin:10px 0 0"><button type="button" class="btn ghost sm" data-tke="' + id + '">Ubah data</button><button type="button" class="btn ghost sm" data-tkh="' + id + '">Hapus</button></p></div>';
+      '<p class="row" style="margin:10px 0 0"><button type="button" class="btn sm" data-tkp="' + id + '">Tahap pendaftaran' + (x.kabar ? ' (' + x.kabar + ' kabar baru)' : '') + '</button><button type="button" class="btn ghost sm" data-tke="' + id + '">Ubah data</button><button type="button" class="btn ghost sm" data-tkh="' + id + '">Hapus</button></p></div>';
   }
   function mmGambarLacak() {
     var r = document.getElementById('mmtk'); if (!r || !MM.tk) return;
@@ -10491,20 +10539,22 @@ ol.mmal b{display:block;color:var(--teal)}
     M('<h2>Pelacak Siswa</h2><div class="empty">Memuat...</div>');
     try { MM.ts = await api('mm.trackSemua'); } catch (e) { fail(e); return; }
     var d = MM.ts;
-    M('<h2>Pelacak Siswa</h2><p class="lead">Ringkasan kampus dan beasiswa yang sedang dilacak siswa, untuk membantu menindaklanjuti. Halaman ini hanya untuk dibaca.</p>' +
+    M('<h2>Pelacak Siswa</h2><p class="lead">Ringkasan kampus dan beasiswa yang sedang dilacak siswa. Berkas bukti tiap tahap diperiksa lewat antrean di bawah atau tombol Tahap pada tiap baris.</p>' +
+      '<h3 style="margin:12px 0 6px">Menunggu diperiksa</h3><div id="mmthq"><div class="empty">Memuat...</div></div><h3 style="margin:18px 0 6px">Semua item siswa</h3>' +
       '<p>' + d.status.map(function (s) { return '<span class="mmb t' + (s === 'Diterima' ? '1' : s === 'Ditolak' || s === 'Batal' ? '3' : '2') + '" style="margin:0 6px 6px 0">' + esc(s) + ': ' + (d.ringkas[s] || 0) + '</span>'; }).join('') + '</p>' +
       '<p class="row" style="align-items:center"><label for="tsf" style="margin:0">Status</label><select id="tsf" onchange="mmTsGambar()"><option value="">Semua</option>' + d.status.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('') + '</select>' +
-      '<input id="tsu" type="checkbox" style="width:auto" onchange="mmTsGambar()"><label for="tsu" style="margin:0">Hanya tenggat 7 hari atau kurang (yang masih aktif)</label></p>' +
+      '<input id="tsu" type="checkbox" style="width:auto" onchange="mmTsGambar()"><label for="tsu" style="margin:0">Hanya tenggat 7 hari atau kurang (yang masih aktif)</label><input id="tsm" type="checkbox" style="width:auto" onchange="mmTsGambar()"><label for="tsm" style="margin:0">Hanya yang ada berkas menunggu diperiksa</label></p>' +
       '<div id="mmts"></div>');
     mmTsGambar();
+    api('mm.tahapAntrean').then(function (q) { MM.thq = q; mmTsAntrean(); }, function (e) { fail(e); });
   }
   window.mmTsGambar = function () {
     var r = document.getElementById('mmts'); if (!r || !MM.ts) return;
-    var f = $('#tsf').value, u = $('#tsu').checked, aktif = ['Belum mulai', 'Menyiapkan'];
-    var l = MM.ts.items.filter(function (x) { var h = mmHariKe(x.tenggat); return (!f || x.status === f) && (!u || (aktif.indexOf(x.status) >= 0 && h !== null && h <= 7 && h >= -14)); });
+    var f = $('#tsf').value, u = $('#tsu').checked, wm = $('#tsm') && $('#tsm').checked, aktif = ['Belum mulai', 'Menyiapkan'];
+    var l = MM.ts.items.filter(function (x) { var h = mmHariKe(x.tenggat); return (!f || x.status === f) && (!wm || x.menunggu > 0) && (!u || (aktif.indexOf(x.status) >= 0 && h !== null && h <= 7 && h >= -14)); });
     if (!l.length) { r.innerHTML = '<div class="empty">Tidak ada data yang cocok.</div>'; return; }
-    r.innerHTML = '<div class="tw"><table><thead><tr><th>Siswa</th><th>Kampus / beasiswa</th><th>Status</th><th>Tenggat</th><th>Dokumen</th></tr></thead><tbody>' + l.map(function (x) {
-      return '<tr><td><b>' + esc(x.siswa) + '</b>' + (x.kelas ? '<br><small>' + esc(x.kelas) + '</small>' : '') + '</td><td>' + esc(x.nama) + '<br><small>' + esc(x.jenis) + (x.negara ? ' &middot; ' + esc(x.negara) : '') + '</small></td><td>' + esc(x.status) + '</td><td>' + (x.tenggat ? mmTenggatHtml(x.tenggat, ['Belum mulai', 'Menyiapkan'].indexOf(x.status) < 0) : '<small>belum diisi</small>') + '</td><td>' + x.dokOk + ' / ' + x.dok.length + '</td></tr>';
+    r.innerHTML = '<div class="tw"><table><thead><tr><th>Siswa</th><th>Kampus / beasiswa</th><th>Status</th><th>Tenggat</th><th>Dokumen</th><th>Tahap</th></tr></thead><tbody>' + l.map(function (x) {
+      return '<tr><td><b>' + esc(x.siswa) + '</b>' + (x.kelas ? '<br><small>' + esc(x.kelas) + '</small>' : '') + '</td><td>' + esc(x.nama) + '<br><small>' + esc(x.jenis) + (x.negara ? ' &middot; ' + esc(x.negara) : '') + '</small></td><td>' + esc(x.status) + '</td><td>' + (x.tenggat ? mmTenggatHtml(x.tenggat, ['Belum mulai', 'Menyiapkan'].indexOf(x.status) < 0) : '<small>belum diisi</small>') + '</td><td>' + x.dokOk + ' / ' + x.dok.length + '</td><td><button type="button" class="btn ghost sm" data-thb="' + esc(x.id) + '">Tahap</button>' + (x.menunggu ? '<br><small class="mmno">' + x.menunggu + ' menunggu</small>' : '') + '</td></tr>';
     }).join('') + '</tbody></table></div>' + (MM.ts.total > MM.ts.items.length ? '<p class="note">Menampilkan ' + MM.ts.items.length + ' dari ' + MM.ts.total + ' item.</p>' : '');
   };
 
@@ -10685,7 +10735,164 @@ ol.mmal b{display:block;color:var(--teal)}
 
   
 
-  var MM_KEL_ADMIN = ['mm-pelacak', 'mm-bea-admin'], MM_KEL_MURID = ['mm', 'mm-bea', 'mm-lacak'];
+  tambahMenu('Admin', 'mm-tahap', 'Tahap Pendaftaran');
+  MM.th = null; MM.thAdm = false; MM.thk = null; MM.thq = null;
+  var MM_TH_ST = { Diterima: ['Diterima', 't1', 'ok', '✓'], Ditolak: ['Belum lolos', 't3', 'no', '✕'], Revisi: ['Perlu revisi', 't2', 'rv', '!'], Diajukan: ['Menunggu diperiksa', 't2', 'aj', '…'] };
+  function mmThLink(l, teks) { return l ? '<a href="' + esc(l) + '" target="_blank" rel="noopener noreferrer" style="color:var(--teal);font-weight:600">' + teks + ' &rarr;</a>' : ''; }
+  function mmThLangkah(s, i, now, adm) {
+    var p = s.pr, st = p ? MM_TH_ST[p.status] : null, h = '<li><span class="mk ' + (st ? st[2] : (i === now ? 'now' : '')) + '" aria-hidden="true">' + (st ? st[3] : (i + 1)) + '</span><div>';
+    h += '<b>' + esc(s.n) + '</b> <span class="mmb" style="background:#eef3f6;color:#5b7083">' + esc(s.j) + '</span>' + (st ? ' <span class="mmb ' + st[1] + '">' + st[0] + '</span>' : '') + (i === now && !adm ? ' <span class="mmb t2">Sekarang</span>' : '');
+    if (s.p) h += '<br><small>' + esc(s.p) + '</small>';
+    if (p) {
+      h += '<p style="margin:6px 0 0">' + (p.link ? mmThLink(p.link, adm ? 'Buka berkas siswa' : 'Buka berkas yang kamu kirim') : '<small>Tanpa link</small>') + (p.kirim ? ' <small>&middot; dikirim ' + esc(p.kirim) + '</small>' : '') + '</p>';
+      if (p.cs) h += '<p style="margin:4px 0 0"><small>Catatan siswa: ' + esc(p.cs) + '</small></p>';
+      if (p.ca) h += '<p class="' + (p.status === 'Diterima' ? 'mmok' : 'mmno') + '" style="margin:4px 0 0">Catatan pengelola: ' + esc(p.ca) + (p.periksa ? ' <small>(' + esc(p.periksa) + (p.oleh && adm ? ', ' + esc(p.oleh) : '') + ')</small>' : '') + '</p>';
+    }
+    if (adm) {
+      if (!p) h += '<p class="note" style="margin:6px 0 0">Belum ada kiriman dari siswa.</p>';
+      else {
+        var f = '<div class="mmthf"><label for="thc-' + i + '">Catatan untuk siswa' + (p.status === 'Diterima' ? ' (opsional)' : ' (wajib bila revisi atau ditolak)') + '</label><textarea id="thc-' + i + '" maxlength="300" style="min-height:56px"></textarea>' +
+          '<p class="row" style="margin:6px 0 0"><button type="button" class="btn sm" data-thd="Diterima" data-thp="' + esc(p.id) + '" data-thi="' + i + '">Terima</button><button type="button" class="btn ghost sm" data-thd="Revisi" data-thp="' + esc(p.id) + '" data-thi="' + i + '">Minta revisi</button><button type="button" class="btn ghost sm" data-thd="Ditolak" data-thp="' + esc(p.id) + '" data-thi="' + i + '">Tolak</button></p></div>';
+        h += p.status === 'Diajukan' ? f : '<details style="margin-top:6px"><summary>Ubah keputusan</summary>' + f + '</details>';
+      }
+    } else if (!p || p.status === 'Revisi' || p.status === 'Diajukan') {
+      var ada = p && p.status === 'Diajukan';
+      h += '<details class="mmthf"' + (i === now && !ada ? ' open' : '') + '><summary>' + (ada ? 'Perbarui atau tarik kiriman' : (p ? 'Kirim perbaikan' : 'Kirim bukti')) + '</summary>' +
+        '<label for="thl-' + i + '">Link Google Drive berkas' + (s.b ? ' (wajib)' : ' (boleh kosong)') + '</label><input id="thl-' + i + '" type="url" inputmode="url" maxlength="280" placeholder="https://drive.google.com/..." value="' + esc(p ? p.link : '') + '">' +
+        '<label class="mmck"><input id="tha-' + i + '" type="checkbox"> Aku sudah mengatur akses berkas ke <b>Siapa saja yang memiliki link</b> dengan peran <b>Pelihat</b> (hanya bisa melihat, tidak bisa mengubah).</label>' +
+        '<label for="thc-' + i + '">Catatan (boleh kosong)</label><textarea id="thc-' + i + '" maxlength="300" style="min-height:56px">' + esc(p ? p.cs : '') + '</textarea>' +
+        '<p class="row" style="margin:6px 0 0"><button type="button" class="btn sm" data-thk="' + esc(s.k) + '" data-thi="' + i + '">' + (ada ? 'Perbarui kiriman' : 'Kirim untuk diperiksa') + '</button>' + (ada ? '<button type="button" class="btn ghost sm" data-thx="' + esc(p.id) + '">Tarik kiriman</button>' : '') + '</p></details>';
+    }
+    return h + '</div></li>';
+  }
+  function mmThIsi(d, adm) {
+    var now = -1; d.steps.forEach(function (s, i) { if (now < 0 && !(s.pr && s.pr.status === 'Diterima')) now = i; });
+    var sel = d.steps.filter(function (s) { return s.pr && s.pr.status === 'Diterima'; }).length;
+    return '<p style="margin:0"><b>' + esc(d.nama) + '</b>' + (adm && d.siswa ? '<br><small>Siswa: ' + esc(d.siswa) + '</small>' : '') + '</p>' +
+      '<p class="note" style="margin:4px 0 8px">' + (d.umum ? 'Tahap umum: pengelola belum menyusun tahap khusus untuk ' + (d.kampus ? esc(d.kampus) : 'kampus ini') + '.' : 'Tahap sesuai ketentuan ' + esc(d.kampus) + '.') + ' ' + sel + ' dari ' + d.steps.length + ' tahap diterima.</p>' +
+      (adm ? '<p class="note" style="margin:0 0 8px">Link dibuka di tab baru. Berkas milik siswa: lihat saja, jangan dibagikan ulang.</p>' :
+        '<details style="margin:0 0 8px"><summary>Cara membagikan berkas Google Drive (hanya lihat)</summary><ol style="margin:6px 0 0 18px"><li>Unggah berkas ke Google Drive-mu.</li><li>Klik kanan berkas, pilih <b>Bagikan</b>.</li><li>Di <b>Akses umum</b>, pilih <b>Siapa saja yang memiliki link</b>.</li><li>Ubah peran menjadi <b>Pelihat</b>, salin link, lalu tempel di sini.</li></ol>' +
+        '<p class="note" style="margin:6px 0 0">Pelihat berarti yang membuka link hanya bisa melihat, tidak bisa mengubah. Jangan bagikan link itu ke orang lain; setelah prosesnya selesai kamu boleh mencabut aksesnya.</p></details>') +
+      '<ol class="mmth">' + d.steps.map(function (s, i) { return mmThLangkah(s, i, now, adm); }).join('') + '</ol>';
+  }
+  window.mmThBuka = async function (id, adm) {
+    var d; try { d = await api('mm.tahapGet', { id: id }); } catch (e) { fail(e); return; }
+    MM.th = d; MM.thAdm = !!adm;
+    mmOverlay(mmThIsi(d, !!adm), 'Tahap pendaftaran');
+    if (!adm && d.steps.some(function (s) { return s.pr && s.pr.baru; })) {
+      api('mm.tahapDilihat', { id: id }).then(function () {
+        MMN.t = 0; mmSegarBadge(true);
+        if (MM.tk) { var x = mmLacakCari(id); if (x && x.kabar) { x.kabar = 0; mmGambarLacak(); } }
+      }).catch(function () { });
+    }
+  };
+  document.addEventListener('click', async function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-tkp],[data-thb],[data-thk],[data-thx],[data-thd],[data-the]') : null; if (!b) return;
+    var v, i;
+    if ((v = b.getAttribute('data-tkp'))) { mmThBuka(v, false); return; }
+    if ((v = b.getAttribute('data-thb'))) { mmThBuka(v, true); return; }
+    if ((v = b.getAttribute('data-the'))) { mmThEdit(v); return; }
+    if (!MM.th) return;
+    if ((v = b.getAttribute('data-thk'))) {
+      i = b.getAttribute('data-thi');
+      var link = ($('#thl-' + i).value || '').trim(), aman = $('#tha-' + i).checked;
+      if (link && !aman) { toast('Centang pernyataan bahwa akses berkas sudah diatur ke Pelihat', 1); return; }
+      b.disabled = true;
+      try { await api('mm.tahapKirim', { id: MM.th.id, k: v, link: link, cs: $('#thc-' + i).value, aman: aman }); toast('Terkirim. Pengelola akan memeriksanya.'); }
+      catch (x) { b.disabled = false; fail(x); return; }
+      if (MM.tk) { var it = mmLacakCari(MM.th.id); if (it && it.status === 'Belum mulai') { it.status = 'Menyiapkan'; mmGambarLacak(); } }
+      mmThBuka(MM.th.id, false); return;
+    }
+    if ((v = b.getAttribute('data-thx'))) {
+      if (!(await ask('Tarik kiriman ini? Linknya akan dihapus dari pengelola.'))) return;
+      try { await api('mm.tahapTarik', { pid: v }); toast('Kiriman ditarik'); } catch (x) { fail(x); return; }
+      mmThBuka(MM.th.id, false); return;
+    }
+    if ((v = b.getAttribute('data-thd'))) {
+      i = b.getAttribute('data-thi'); var cat = ($('#thc-' + i).value || '').trim();
+      if (v !== 'Diterima' && !cat) { toast('Tulis catatan agar siswa tahu alasannya', 1); return; }
+      b.disabled = true;
+      try { await api('mm.tahapPeriksa', { pid: b.getAttribute('data-thp'), status: v, catatan: cat }); toast('Keputusan tersimpan'); }
+      catch (x) { b.disabled = false; fail(x); return; }
+      MMN.t = 0; mmSegarBadge(true);
+      await mmThBuka(MM.th.id, true); if (document.getElementById('mmthq')) mmTsMuat(); return;
+    }
+  });
+
+   
+  async function mmTsMuat() {
+    try { var h = await Promise.all([api('mm.trackSemua'), api('mm.tahapAntrean')]); MM.ts = h[0]; MM.thq = h[1]; } catch (e) { fail(e); return; }
+    mmTsAntrean(); mmTsGambar();
+  }
+  function mmTsAntrean() {
+    var r = document.getElementById('mmthq'); if (!r) return; var q = MM.thq, l = q ? q.items : [];
+    if (!l.length) { r.innerHTML = '<div class="empty">Tidak ada berkas yang menunggu diperiksa.</div>'; return; }
+    r.innerHTML = '<div class="tw"><table><thead><tr><th>Siswa</th><th>Kampus / beasiswa</th><th>Tahap</th><th>Dikirim</th><th></th></tr></thead><tbody>' + l.map(function (x) {
+      return '<tr><td><b>' + esc(x.siswa) + '</b>' + (x.kelas ? '<br><small>' + esc(x.kelas) + '</small>' : '') + '</td><td>' + esc(x.kampus) + '</td><td>' + esc(x.tahap) + '</td><td><small>' + esc(x.kirim) + '</small></td>' +
+        '<td>' + (x.link ? mmThLink(x.link, 'Buka berkas') + '<br>' : '') + '<button type="button" class="btn sm" data-thb="' + esc(x.tid) + '" style="margin-top:4px">Periksa</button></td></tr>';
+    }).join('') + '</tbody></table></div>' + (q.total > l.length ? '<p class="note">Menampilkan ' + l.length + ' dari ' + q.total + '.</p>' : '');
+  }
+
+   
+  async function vMMTahap() {
+    M('<h2>Tahap Pendaftaran</h2><div class="empty">Memuat...</div>');
+    try { MM.thk = await api('mm.tahapKampus'); } catch (e) { fail(e); return; }
+    M('<h2>Tahap Pendaftaran</h2><p class="lead">Atur tahap pendaftaran tiap kampus (maksimal ' + MM.thk.maks + ' tahap). Siswa melihatnya sebagai garis tahap di Pelacak Pendaftaran dan mengirim link Google Drive sebagai bukti. Kampus tanpa daftar memakai tahap umum.</p>' +
+      '<p class="row" style="align-items:center"><button class="btn" onclick="mmThImporForm()">Impor CSV</button><input id="thq2" type="search" placeholder="Cari kampus atau negara" aria-label="Cari kampus" style="max-width:260px" oninput="mmThKampusGambar()"></p><div id="mmthk"></div>');
+    mmThKampusGambar();
+  }
+  window.mmThKampusGambar = function () {
+    var r = document.getElementById('mmthk'); if (!r || !MM.thk) return;
+    var q = (($('#thq2') || {}).value || '').toLowerCase().trim(), l = MM.thk.items.filter(function (x) { return !q || (x.nama + ' ' + x.negara + ' ' + x.singk).toLowerCase().indexOf(q) >= 0; });
+    if (!l.length) { r.innerHTML = '<div class="empty">' + (MM.thk.items.length ? 'Tidak ada yang cocok.' : 'Belum ada kampus. Isi dulu di menu Kampus Tujuan.') + '</div>'; return; }
+    r.innerHTML = '<div class="tw"><table><thead><tr><th>Kampus</th><th>Negara</th><th>Tahap</th><th></th></tr></thead><tbody>' + l.map(function (x) {
+      return '<tr><td><b>' + esc(x.nama) + '</b>' + (x.singk ? '<br><small>' + esc(x.singk) + '</small>' : '') + '</td><td>' + esc(x.negara) + '</td><td>' + (x.n ? x.n + ' tahap' : '<small>umum (bawaan)</small>') + '</td>' +
+        '<td><button type="button" class="btn ghost sm" data-the="' + esc(x.id) + '">Ubah</button></td></tr>';
+    }).join('') + '</tbody></table></div>';
+  };
+  function mmThEdit(id) {
+    var x = MM.thk && MM.thk.items.filter(function (k) { return k.id === id; })[0]; if (!x) return;
+    mmOverlay('<p style="margin:0"><b>' + esc(x.nama) + '</b></p><p class="note">Satu tahap per baris: <b>Nama tahap | Jenis | Bukti | Petunjuk</b>. Jenis: Berkas, Tes, Wawancara, Pembayaran, Keputusan, Lainnya. Bukti: ya (siswa wajib kirim link) atau tidak. Hanya nama yang wajib. Maksimal ' + MM.thk.maks + ' tahap. Kosongkan semua untuk memakai tahap umum.</p>' +
+      '<label for="the-t">Daftar tahap</label><textarea id="the-t" style="min-height:200px" placeholder="Pemberkasan | Berkas | ya | Rapor, paspor, CV">' + esc(x.teks) + '</textarea>' +
+      '<p class="row"><button type="button" class="btn ghost sm" id="the-u">Isi dengan tahap umum</button><button type="button" class="btn" id="the-s" data-id="' + esc(id) + '">Simpan</button></p>', 'Tahap: ' + x.nama);
+    $('#the-u').onclick = function () { $('#the-t').value = MM.thk.umum; };
+    $('#the-s').onclick = async function () {
+      try { await api('mm.tahapSave', { id: id, teks: $('#the-t').value }); toast('Tahap tersimpan'); mmTutup(); await vMMTahap(); } catch (e) { fail(e); }
+    };
+  }
+  window.mmThTemplat = function () {
+    var head = ['kampus', 'urut', 'tahap', 'jenis', 'bukti', 'petunjuk'], w = head.length;
+    mmUnduh('template_tahap_kampus.csv', [head,
+      ['#CONTOH Universitas Contoh', 1, 'Pemberkasan', 'Berkas', 'ya', 'Rapor, paspor, CV'], ['#CONTOH Universitas Contoh', 2, 'Tes IELTS', 'Tes', 'ya', 'Skor minimal 6,5'],
+      ['#CONTOH Universitas Contoh', 3, 'Wawancara', 'Wawancara', 'tidak', 'Jadwal dikirim lewat email'], ['#CONTOH Universitas Contoh', 4, 'Surat penerimaan', 'Keputusan', 'ya', ''],
+      mmPanduan('Satu baris = satu tahap. Baris berawalan # tidak ikut diimpor. kampus harus sama dengan Nama kampus (atau Singkatan) di menu Kampus Tujuan.', w),
+      mmPanduan('urut: nomor urutan tahap (boleh kosong, lalu urutan baris dipakai). jenis: Berkas, Tes, Wawancara, Pembayaran, Keputusan, Lainnya. bukti: ya atau tidak (kosong = ya). Maksimal ' + 12 + ' tahap per kampus.', w),
+      mmPanduan('Impor MENGGANTI seluruh daftar tahap kampus yang ada di berkas. Kampus yang tidak ada di berkas tidak berubah. Maksimal 600 baris.', w)]);
+  };
+  window.mmThImporForm = function () {
+    M('<p><button class="btn ghost sm" onclick="vMMTahap()">&larr; Kembali</button></p><h2>Impor CSV tahap pendaftaran</h2><div style="max-width:700px">' +
+      '<p><small>Langkah: (1) tekan <b>Unduh template</b>; (2) isi di Excel atau Google Sheets, satu baris per tahap, simpan sebagai CSV (UTF-8); (3) pilih berkas atau tempel isinya; (4) <b>Periksa dulu</b>, lalu <b>Simpan</b>. Impor menggantikan seluruh daftar tahap kampus yang tercantum.</small></p>' +
+      '<p class="row"><button class="btn ghost" onclick="mmThTemplat()">Unduh template tahap (CSV)</button></p>' + MM_BERKAS +
+      '<textarea id="mic" style="min-height:220px" placeholder="kampus;urut;tahap;jenis;bukti;petunjuk"></textarea>' +
+      '<p class="row"><button class="btn ghost" onclick="mmThImpor(false)">Periksa dulu</button><button class="btn" onclick="mmThImpor(true)">Simpan</button></p><div id="mir"></div></div>');
+  };
+  window.vMMTahap = vMMTahap;
+  window.mmThImpor = async function (simpan) {
+    var c = $('#mic').value; if (!c.trim()) { toast('Pilih berkas atau tempel isi CSV dulu', 1); return; }
+    try {
+      var r = await api('mm.tahapImpor', { csv: c, simpan: simpan });
+      $('#mir').innerHTML = '<p><b>' + (r.tersimpan ? 'Tersimpan: ' : 'Siap diimpor: ') + r.siap + ' kampus</b>, ditolak ' + r.ditolak + '.</p>' +
+        (r.kampus.length ? '<p><small>' + r.kampus.map(function (k) { return esc(k.nama) + ' (' + k.n + ' tahap)'; }).join('; ') + '</small></p>' : '') +
+        (r.tidakDitemukan.length ? '<p class="mmno">Kampus tidak ditemukan (cek penulisan nama atau singkatan): ' + r.tidakDitemukan.map(esc).join('; ') + '</p>' : '') +
+        (r.galat.length ? '<ul style="color:var(--bad)">' + r.galat.map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ul>' : '');
+      if (r.tersimpan) toast('Impor selesai');
+    } catch (x) { fail(x); }
+  };
+  VIEWS['mm-tahap'] = vMMTahap;
+
+  
+
+  var MM_KEL_ADMIN = ['mm-pelacak', 'mm-bea-admin', 'mm-tahap'], MM_KEL_MURID = ['mm', 'mm-bea', 'mm-lacak'];
   function mmPindahKel(g, kunci, tujuan) {
     var ambil = [];
     g.forEach(function (k) { if (k !== tujuan) k.items = k.items.filter(function (x) { if (kunci.indexOf(x[0]) >= 0) { ambil.push(x); return false; } return true; }); });
@@ -10718,10 +10925,12 @@ ol.mmal b{display:block;color:var(--teal)}
   
 
   var MM_IKON = {
-    'mm-bea': 'beasiswa', 'mm-bea-admin': 'beasiswa', 'mm-lacak': 'pelacak', 'mm-pelacak': 'pelacak'
+    'mm-bea': 'beasiswa', 'mm-bea-admin': 'beasiswa', 'mm-lacak': 'pelacak', 'mm-pelacak': 'pelacak', 'mm-tahap': 'tahap'
   };
+  var MM_LABEL = { 'tahap pendaftaran': 'mm-tahap', 'beasiswa': 'mm-bea', 'data beasiswa': 'mm-bea-admin', 'pelacak pendaftaran': 'mm-lacak', 'pelacak siswa': 'mm-pelacak' };
   var MM_SVG = {
     beasiswa: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9v6"/>',
+    tahap: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7"/><path d="M11 6h9"/><path d="M11 18h9"/><path d="M11 12h6"/>',
     pelacak: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 12.5l2 2 4-4.5"/><path d="M9 18h6"/>'
   };
   function mmIkonSvg(n) { return '<span class="mmico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + MM_SVG[n] + '</svg></span>'; }
@@ -10736,7 +10945,11 @@ ol.mmal b{display:block;color:var(--teal)}
       var kunci = Object.keys(MM_IKON), semua = document.querySelectorAll('a, button, li, [role="menuitem"], [onclick]');
       Array.prototype.forEach.call(semua, function (el) {
         if (el.getAttribute('data-mmico') || el.closest('#mmov')) return;
-        var k = kunci.filter(function (x) { return mmCocokKunci(el, x); })[0]; if (!k) return;
+        var k = kunci.filter(function (x) { return mmCocokKunci(el, x); })[0];
+        if (!k) {   
+          var tx = (el.textContent || '').replace(/\s+/g, ' ').trim().replace(/\s*\d{1,3}$/, '').toLowerCase();
+          k = MM_LABEL[tx]; if (!k || el.closest('h1,h2,h3,h4,table,.chip,.btn,.tag,.badge,.mmcmp,.mmov,select')) return;
+        }
         if (el.querySelector('a, button, li') && el.tagName !== 'A' && el.tagName !== 'BUTTON') return;   
         var lama = el.querySelector('svg, img, i, .dot, .ico, .dsi'), html = mmIkonSvg(MM_IKON[k]);
         
@@ -10818,7 +11031,7 @@ ol.mmal b{display:block;color:var(--teal)}
 
 (function () {
   var SUPERMODE = false, CABS = null;
-  var ADMIN_BASE = MENU.Admin.slice(), GLOBAL_MENU = ['artikel', 'kampus', 'mm-admin', 'mm-masuk', 'mm-pelacak', 'mm-bea-admin'];
+  var ADMIN_BASE = MENU.Admin.slice(), GLOBAL_MENU = ['artikel', 'kampus', 'mm-admin', 'mm-masuk', 'mm-pelacak', 'mm-bea-admin', 'mm-tahap'];
 
    
   var _cv = cabVal;
@@ -11063,6 +11276,8 @@ body .top .nav :is(a,button):not(.cta):focus:not(:focus-visible){outline:none}
  body.tp-hd #v-home #hero .sc{margin-top:var(--tp-tinggi,64px)}
  body.tp-hd .view>.hmph:first-child{margin-top:calc(-1 * var(--tp-tinggi,64px));border-top:var(--tp-tinggi,64px) solid transparent;background-origin:border-box}
 }
+/* ===== footer teal gelap ===== */
+body footer,body footer.tp-ft,.tp-pv .tp-ft{background:linear-gradient(135deg,#042a2f 0%,#06383e 60%,#08454c 100%)}
 </style>
 <script id="tp-js">
 /* Saklar: ubah true menjadi false untuk mematikan bagian ini. Menghapus baris include_('TemaPublikUI') di Index.html mengembalikan tampilan lama sepenuhnya. */
@@ -11294,6 +11509,99 @@ if(BHS_ON)(function(){
   const m=document.querySelector('main');if(m)new MutationObserver(nanti).observe(m,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
   if(window.ResizeObserver){const o=new ResizeObserver(nanti);o.observe(top);const n=top.querySelector('.nav');if(n)o.observe(n)}
   if(document.fonts)document.fonts.ready.then(nanti);nanti()})();
+</script>
+<style>
+ 
+body .view>.hmph{position:relative;overflow:hidden;background-image:radial-gradient(circle at 88% 20%,#ffffff22 0 110px,transparent 111px),radial-gradient(circle at 76% 105%,#ffffff17 0 170px,transparent 171px),var(--grad);background-size:cover;background-position:center;padding-bottom:78px}
+body .view>.hmph::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:30px;background:var(--paper);clip-path:ellipse(72% 100% at 50% 100%)}
+body .view>.hmph>.wrap{position:relative;z-index:1}
+ 
+body #profilBox.prose{max-width:880px;margin:0 auto}
+#profilBox .hl-visi{background:var(--mist);border:1px solid var(--line);border-radius:22px;padding:26px 30px 22px 74px;position:relative;margin:0 0 28px;box-shadow:inset 0 1px 0 #fff,0 14px 30px -22px rgba(6,66,72,.5)}
+#profilBox .hl-visi::before{content:"\201C";position:absolute;left:22px;top:8px;font:700 76px/1 Georgia,serif;color:var(--teal)}
+#profilBox .hl-visi .rich{font-size:1.18em;color:var(--ink);margin:0}
+#profilBox .hl-visi .rich>:last-child{margin-bottom:0}
+#profilBox .hl-misi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin:0 0 28px;padding:0;list-style:none}
+#profilBox .hl-misi li{background:linear-gradient(160deg,#fff 45%,#eef9f8);border:1px solid var(--line);border-radius:18px;padding:20px;margin:0;box-shadow:0 12px 26px -20px rgba(6,66,72,.55)}
+#profilBox .hl-misi svg{width:44px;height:44px;padding:10px;border-radius:13px;background:var(--mist);color:var(--teal);display:block;margin-bottom:10px}
+#profilBox .hl-misi b{display:block;color:var(--ink);margin-bottom:4px}
+#profilBox .hl-kontak{border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:16px;background:#fff;padding:16px 20px}
+#profilBox .hl-kontak p{margin:.2em 0}
+@media(max-width:560px){#profilBox .hl-visi{padding:56px 20px 18px}}
+.hl-pv{border-radius:16px;overflow:hidden;color:#fff;padding:30px 24px;background:var(--grad);background-size:cover;background-position:center;margin:8px 0 14px}
+.hl-pv h3{color:#fff;margin:.2em 0;font-size:24px}
+</style>
+<script>
+ 
+const HL={cfg:{},id:'profil',foto:'',bawaan:{},nama:{profil:'Profil Sekolah',kampus:'Kampus Tujuan',list:'Berita dan Beasiswa'}};
+try{HL.cfg=JSON.parse(localStorage.getItem('hal_cfg')||'{}')||{}}catch(e){}
+const hlHero=id=>document.querySelector('#v-'+id+'>.hmph');
+const hlLatar=foto=>foto?'linear-gradient(115deg,rgba(4,58,64,.88),rgba(11,124,132,.62)),url("'+foto+'")':'';
+function hlTerapkan(){Object.keys(HL.nama).forEach(id=>{const h=hlHero(id);if(!h)return;const c=HL.cfg[id]||{};
+  h.style.backgroundImage=hlLatar(c.foto);
+  if(id==='list')return;   
+  const el={eyebrow:h.querySelector('.eyebrow'),judul:h.querySelector('h1'),sub:h.querySelector('p')};
+  if(!HL.bawaan[id])HL.bawaan[id]={eyebrow:el.eyebrow.textContent,judul:el.judul.textContent,sub:el.sub.textContent};
+  for(const k in el){const e=el[k];   
+    if(c[k]){e.dataset.hl='1';if(e.textContent!==c[k])e.textContent=c[k]}else if(e.dataset.hl){delete e.dataset.hl;e.textContent=HL.bawaan[id][k]}}})}
+function hlSimpanLokal(){try{localStorage.setItem('hal_cfg',JSON.stringify(HL.cfg))}catch(e){}}
+
+ 
+const HL_IKON=['<circle cx="9" cy="7" r="4"/><path d="M1 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M23 21v-2a4 4 0 0 0-3-3.9"/>',
+ '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+ '<circle cx="12" cy="8" r="7"/><path d="M8.2 13.9 7 23l5-3 5 3-1.2-9.1"/>',
+ '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>'];
+function hlProfil(){const B=document.getElementById('profilBox');if(!B||B.querySelector('.hl-visi,.hl-misi,.hl-kontak'))return;
+  const judul=t=>[...B.children].find(e=>e.tagName==='H3'&&e.textContent===t);
+  const isi=h=>h&&h.nextElementSibling&&h.nextElementSibling.classList.contains('rich')?h.nextElementSibling:null;
+  const v=isi(judul('Visi'));if(v){const d=document.createElement('div');d.className='hl-visi';v.before(d);d.appendChild(v)}
+  const m=isi(judul('Misi'));
+  if(m){const li=[...m.querySelectorAll('li')].filter(x=>!x.querySelector('ul,ol'));
+    if(li.length){const ul=document.createElement('ul');ul.className='hl-misi';
+      li.forEach((x,i)=>{const n=document.createElement('li'),t=x.textContent.trim(),p=t.indexOf(':');
+        n.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+HL_IKON[i%HL_IKON.length]+'</svg>'+
+          (p>0&&p<=45?'<b>'+esc(t.slice(0,p))+'</b><span>'+esc(t.slice(p+1).trim())+'</span>':'<span>'+x.innerHTML+'</span>');ul.appendChild(n)});
+      
+      m.querySelectorAll('ul,ol').forEach(l=>l.remove());m.after(ul);if(!m.textContent.trim())m.remove()}}
+  const k=judul('Kontak');if(k){const d=document.createElement('div');d.className='hl-kontak';while(k.nextSibling)d.appendChild(k.nextSibling);B.appendChild(d)}}
+if(typeof renderProfil==='function'){const o=renderProfil;renderProfil=function(){const r=o.apply(this,arguments);try{hlProfil()}catch(e){console.warn(e)}return r}}
+
+ 
+function vHalaman(){
+  M('<h2>Tampilan Halaman</h2><p><small>Atur foto dan teks banner. Isi profil, visi, dan misi tetap diubah di menu Profil Sekolah.</small></p><div style="max-width:640px"><div id="hl-f"><div class="skel"></div></div></div>');
+  api('public.halaman',{}).then(c=>{HL.cfg=c||{};hlSimpanLokal();hlTerapkan();hlForm(HL.id)})
+   .catch(e=>{if(typeof dsGagal==='function')dsGagal('#hl-f',vHalaman,e);else fail(e)})}
+function hlForm(id){const box=$('#hl-f');if(!box)return;HL.id=id;const c=HL.cfg[id]||{},b=HL.bawaan[id]||{};HL.foto=c.foto||'';
+  const isian=(k,l,m)=>'<label for="hl_'+k+'">'+l+'</label><input id="hl_'+k+'" maxlength="'+m+'" value="'+esc(c[k]||'')+'" placeholder="'+esc(b[k]||'')+'" oninput="hlPratinjau()">';
+  box.innerHTML='<label for="hl_id">Halaman</label><select id="hl_id" onchange="hlForm(this.value)">'+Object.keys(HL.nama).map(k=>'<option value="'+k+'"'+(k===id?' selected':'')+'>'+HL.nama[k]+'</option>').join('')+'</select>'+
+    (id==='list'?'<p><small>Judul halaman ini mengikuti kategori, jadi hanya fotonya yang bisa diganti.</small></p>':isian('eyebrow','Label kecil di atas judul',40)+isian('judul','Judul',80)+isian('sub','Keterangan',200))+
+    '<label for="hl_file">Foto banner (sebaiknya foto lebar; otomatis diperkecil)</label><input id="hl_file" type="file" accept="image/png,image/jpeg,image/webp" onchange="hlPilih(this)">'+
+    '<p><button type="button" class="btn ghost sm" onclick="HL.foto=\'\';hlPratinjau()">Hapus foto</button></p>'+
+    '<div class="hl-pv" id="hl_pv"></div><p><button type="button" class="btn" id="hl_sv" onclick="hlSimpan()">Simpan</button></p>';
+  hlPratinjau()}
+function hlAmbil(){const o={id:HL.id,foto:HL.foto};['eyebrow','judul','sub'].forEach(k=>{const e=$('#hl_'+k);o[k]=e?e.value.trim():''});return o}
+function hlPratinjau(){const p=$('#hl_pv');if(!p)return;const o=hlAmbil(),b=HL.bawaan[HL.id]||{};p.style.backgroundImage=hlLatar(o.foto);
+  p.innerHTML='<small>'+esc(o.eyebrow||b.eyebrow||'')+'</small><h3>'+esc(o.judul||b.judul||HL.nama[HL.id])+'</h3><div>'+esc(o.sub||b.sub||'')+'</div>'}
+function hlKecil(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{URL.revokeObjectURL(u);for(const w of [1400,1100,900,720,560]){const k=Math.min(1,w/im.naturalWidth),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+      for(const q of [.75,.6,.45,.32]){const d=c.toDataURL('image/jpeg',q);if(d.length<=46000)return ok(d)}}
+    no(new Error('Foto tidak bisa diperkecil, pilih foto lain'))};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('Gambar tidak bisa dibaca'))};im.src=u})}
+function hlPilih(i){const f=i.files&&i.files[0];if(f)hlKecil(f).then(d=>{HL.foto=d;hlPratinjau()}).catch(fail)}
+async function hlSimpan(){const b=$('#hl_sv'),o=hlAmbil();b.disabled=true;b.textContent='Menyimpan...';
+  try{const r=await api('halaman.save',o)||{};HL.cfg[o.id]=r;hlSimpanLokal();hlTerapkan();toast('Tampilan halaman tersimpan')}catch(e){fail(e)}
+  b.disabled=false;b.textContent='Simpan'}
+
+(function(){
+  if(typeof MENU==='object'&&MENU.Admin&&!MENU.Admin.some(x=>x[0]==='halaman')){const i=MENU.Admin.findIndex(x=>x[0]==='profil');MENU.Admin.splice(i>=0?i+1:MENU.Admin.length,0,['halaman','Tampilan Halaman'])}
+  if(typeof DS_GROUPS==='object'){const g=DS_GROUPS.find(x=>x.id==='tulis');if(g&&g.k.indexOf('halaman')<0)g.k.push('halaman')}
+  if(typeof DS_K==='object')DS_K.halaman='edit';
+  if(typeof VIEWS==='object')VIEWS.halaman=vHalaman;
+  hlTerapkan();
+  try{renderProfil()}catch(e){}
+  if(typeof api==='function')api('public.halaman',{}).then(c=>{HL.cfg=c||{};hlSimpanLokal();hlTerapkan()}).catch(()=>{});
+})();
 </script>
 <style id="nd-css">
 /* ===== MENU ATAS: beberapa tautan digabung jadi satu dropdown "Kampus" ===== */
