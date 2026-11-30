@@ -3869,7 +3869,8 @@ function mTinjauKartu(q){
     (q.Lampiran?`<p><small>Soal ini memakai ${q.Lampiran==='audio'?'audio':'gambar'} yang tidak ditampilkan di tinjauan.</small></p>`:'')+
     (q.Jenis==='PGK'?'<p><small>Pilih semua jawaban yang benar.</small></p>':'')+body+
     (q.Pembahasan?`<div style="margin-top:10px;padding:10px 12px;background:var(--mist);border-radius:8px"><b>Pembahasan</b><div>${ujPa(q.Pembahasan)}</div></div>`:'')+'</div></div>'}
-function mTinjauDraw(d){
+function mTinjauSinkron(d){try{Object.keys(MEM).forEach(k=>{const v=MEM[k];if(v&&Array.isArray(v.ujian))v.ujian.forEach(u=>{if(u.Ujian_ID===d.Ujian_ID){u.Skor=d.Skor;u.Tinjau=true}})})}catch(e){}}
+function mTinjauDraw(d){mTinjauSinkron(d);
   M(`<div class="row" style="justify-content:space-between"><h2>Tinjauan: ${esc(d.Judul)}</h2><button class="btn ghost" onclick="mTinjauBack()">Kembali</button></div><p><b>Skor: ${esc(d.Skor)}</b></p>`+d.soal.map(mTinjauKartu).join(''));
   if(typeof mxLoad==='function')mxLoad()}
 
@@ -3975,7 +3976,8 @@ function mkDetail(id){MK.id=id;MK.t='';MK.m='';
   M('<p><a class="btn ghost sm" href="#/dashboard/m-kelas">&larr; Semua kelas</a></p><div id="mkh"></div><div class="tabs" id="mkt"></div><div id="mkb"></div>');
   const k=mkKey();if(!MEM[k])$('#mkb').innerHTML=mkSkel;
   mkSwr(k,'mk.data',{Mapel_ID:id},'#mkb',d=>{if(MK.id===id)mkRender(d)})}
-function mkTab(t){MK.tab=t;MK.t='';MK.m='';const tb=$('#mkt');if(tb)tb.style.display='';const d=MEM[mkKey()];if(d&&$('#mkb'))mkRender(d)}
+function mkTab(t){MK.tab=t;MK.t='';MK.m='';const tb=$('#mkt');if(tb)tb.style.display='';const d=MEM[mkKey()];if(d&&$('#mkb'))mkRender(d);
+  if(t==='ujian'&&MK.id){const id=MK.id;mkSwr(mkKey(),'mk.data',{Mapel_ID:id},'#mkb',x=>{if(MK.id===id&&MK.tab==='ujian')mkRender(x)})}}   // skor & tombol tinjau ujian selalu diambil terbaru
 function mkRender(d){
   $('#mkh').innerHTML=`<h2 style="margin-bottom:4px">${esc(d.mapel.Mapel)}</h2><p style="margin-top:0"><small>Kelas ${esc(d.kelas)} &middot; ${esc(d.mapel.Guru||'-')} &middot; Tahun ajaran ${esc(d.Tahun_Ajaran)}</small> <button class="btn ghost sm" onclick="mkDetail(MK.id)">Segarkan</button></p>`;
   const belum=d.tugas.filter(t=>t.Status==='Belum').length,siap=d.ujian.filter(e=>e.State==='Siap'||e.State==='Berjalan').length;
