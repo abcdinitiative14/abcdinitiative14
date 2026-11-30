@@ -3996,12 +3996,13 @@ function mkBody(d){const el=$('#mkb');if(!el)return;
     el.innerHTML=d.ujian.length?'<div class="grid">'+d.ujian.map(u=>`<div class="card"><div class="cb"><span class="tag" style="color:${mCol[u.State]||'inherit'}">${esc(u.State)}</span><h3>${esc(u.Judul)}</h3><small>${esc(u.Jenis)} &middot; ${u.Durasi} menit &middot; ${u.Soal} soal</small><br><small>${esc(u.Mulai_Teks)} s.d. ${esc(u.Selesai_Teks)}</small>`+
       (u.State==='Siap'?`<p><button class="btn sm" onclick="mkMulai('${esc(u.Ujian_ID)}',this)">Mulai ujian</button></p>`:
        u.State==='Berjalan'?`<p><button class="btn sm" onclick="mkMulai('${esc(u.Ujian_ID)}',this)">Lanjutkan</button></p>`:
-       u.State==='Selesai'?`<p>${typeof mSkorTeks==='function'?mSkorTeks(u):'<b>Skor: '+esc(u.Skor)+'</b>'}${u.Tinjau?` <button class="btn ghost sm" onclick="mTinjau('${esc(u.Ujian_ID)}',1)">Tinjau soal</button>`:''}</p>`:
+       u.State==='Selesai'?`<p>${mkSkorKosong(u)&&!u.skGagal?'<b>Skor:</b> <small>memuat...</small>':typeof mSkorTeks==='function'?mSkorTeks(u):'<b>Skor: '+esc(u.Skor)+'</b>'}${u.Tinjau?` <button class="btn ghost sm" onclick="mTinjau('${esc(u.Ujian_ID)}',1)">Tinjau soal</button>`:''}</p>`:
        u.State==='Terlewat'?'<p><small>Waktu ujian sudah lewat.</small></p>':'<p><small>Belum dibuka.</small></p>')+'</div></div>').join('')+'</div>':'<div class="empty">Belum ada ujian untuk mata pelajaran ini.</div>';
   if(MK.tab==='ujian')mkSkorLengkap(d)}
 /* Ujian yang tinjauannya sudah terbuka pasti sudah dinilai. Bila skor di daftar masih kosong, ambil skor dari layar tinjauan (um.tinjau) lalu gambar ulang kartu. */
-function mkSkorLengkap(d){(d.ujian||[]).forEach(u=>{if(u.State==='Selesai'&&u.Tinjau&&(u.Skor===''||u.Skor==null||u.Skor==='Belum dinilai')&&!u.skCek){u.skCek=1;
-  api('um.tinjau',{id:u.Ujian_ID}).then(r=>{if(r&&r.Skor!==undefined&&r.Skor!==''&&r.Skor!==null){u.Skor=r.Skor;if(MK.tab==='ujian'&&!MK.t&&!MK.m&&$('#mkb')&&MEM[mkKey()]===d)mkBody(d)}}).catch(()=>{})}})}
+const mkSkorKosong=u=>u.State==='Selesai'&&u.Tinjau&&(u.Skor===''||u.Skor==null||u.Skor==='Belum dinilai');
+function mkSkorLengkap(d){(d.ujian||[]).forEach(u=>{if(mkSkorKosong(u)&&!u.skCek){u.skCek=1;
+  api('um.tinjau',{id:u.Ujian_ID}).then(r=>{if(r&&r.Skor!==undefined&&r.Skor!==''&&r.Skor!==null){u.Skor=r.Skor;if(MK.tab==='ujian'&&!MK.t&&!MK.m&&$('#mkb')&&MEM[mkKey()]===d)mkBody(d)}}).catch(()=>{u.skGagal=1;if(MK.tab==='ujian'&&!MK.t&&!MK.m&&$('#mkb')&&MEM[mkKey()]===d)mkBody(d)})}})}
 
 /* ---------- Tugas: lihat & kirim jawaban ---------- */
 const mkGulir=()=>{try{const e=$('#mkh');if(e)e.scrollIntoView({block:'start'})}catch(e){}};
@@ -11861,6 +11862,43 @@ function hlNegSaring(){const q=($('#hl_negcari')||{value:''}).value.trim().toLow
     return r}}
   try{hlNegara()}catch(e){console.warn(e)}
   hlTgGambar();
+})();
+</script>
+<style>
+@media(min-width:721px){
+  
+ body.tp-hd.tp-scrl .top::before{clip-path:none}
+ body.tp-hd.tp-scrl .top .nav :is(a,button).on:not(.cta,.nd-m *){background:var(--paper);color:var(--deep,#085c64);text-shadow:none;box-shadow:none;border-radius:18px 18px 0 0!important}
+ body.tp-hd.tp-scrl .top .nav :is(a,button).on:not(.cta,.nd-m *)::before{display:block;content:"";position:absolute;bottom:0;left:-16px;right:-16px;height:16px;pointer-events:none;background:radial-gradient(circle at 0 0,transparent 15.5px,var(--paper) 16px) left/16px 16px no-repeat,radial-gradient(circle at 100% 0,transparent 15.5px,var(--paper) 16px) right/16px 16px no-repeat}
+  
+ #v-dash .dash{margin-top:0;border-top:0}
+}
+</style>
+<script>
+ 
+(function(){
+  const belum=()=>{const b=document.getElementById('nsv');return typeof NS==='object'&&NS.dirty&&!!b&&b.offsetParent!==null};
+  const tanya=()=>confirm('Ada nilai yang belum disimpan. Tinggalkan tanpa menyimpan?');
+  const pilihan=e=>e.target&&e.target.matches&&e.target.matches('#ns,#gpbox select')?e.target:null;
+  const catat=e=>{const s=pilihan(e);if(s)s.dataset.lama=s.value};
+  addEventListener('focusin',catat,true);addEventListener('pointerdown',catat,true);
+  
+  addEventListener('change',e=>{const s=pilihan(e);if(!s||!belum())return;
+    if(tanya()){NS.dirty=false;s.dataset.lama=s.value;return}
+    if(s.dataset.lama!==undefined)s.value=s.dataset.lama;e.stopImmediatePropagation()},true);
+  
+  addEventListener('click',e=>{if(!belum()||!e.target.closest)return;
+    const t=e.target.closest('a[href^="#"],[onclick*="logout"],[onclick*="openDash"],[onclick*="go("]');if(!t)return;
+    if(tanya())NS.dirty=false;else{e.preventDefault();e.stopImmediatePropagation()}},true);
+  
+  addEventListener('beforeunload',e=>{if(belum()){e.preventDefault();e.returnValue=''}});
+})();
+
+ 
+(function(){
+  const asal=document.querySelector('#v-home .hmctab');if(!asal)return;
+  ['v-profil','v-list'].forEach(id=>{const v=document.getElementById(id);if(!v||v.querySelector('.hmctab'))return;
+    const d=document.createElement('div');d.className='sec wrap';d.style.paddingTop='0';d.appendChild(asal.cloneNode(true));v.appendChild(d)});
 })();
 </script>
 <style id="nd-css">
