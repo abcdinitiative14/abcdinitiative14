@@ -693,7 +693,7 @@ const pgTaBawaan=()=>typeof TA==='function'?TA():'';
 /* ---------- daftar pengguna ---------- */
 function vPengguna2(){
   PGI=pgImBaru();PGU.id='';PG.sel=new Set();
-  M(`<div class="row" style="justify-content:space-between"><h2>Pengguna</h2><span class="row"><button class="btn ghost" onclick="vBagi()">Pembagian murid</button><button class="btn ghost" onclick="vImpor()">Impor CSV</button><button class="btn" onclick="formUser()">Tambah pengguna</button></span></div>
+  M(`<div class="row" style="justify-content:space-between"><h2>Pengguna</h2><span class="row"><button class="btn ghost" onclick="vCariAmpu()">Cari pengampu</button><button class="btn ghost" onclick="vPantauUjian()">Pantau ujian</button><button class="btn ghost" onclick="vBagi()">Pembagian murid</button><button class="btn ghost" onclick="vImpor()">Impor CSV</button><button class="btn" onclick="formUser()">Tambah pengguna</button></span></div>
   <div class="dcard" id="pgreg" style="margin:10px 0;padding:10px 14px"><small>Memuat status pendaftaran...</small></div>
   <div class="tabs" id="utabs" style="margin-top:10px"></div>
   <div class="row" style="margin:10px 0"><input id="uq" placeholder="Cari nama, username, atau email..." style="max-width:300px" oninput="drawUsers()"><select id="ukl" style="max-width:260px" onchange="pgKelasPilih(this.value)" aria-label="Saring menurut kelas"><option value="">Semua kelas</option></select><span id="pgbar" class="row"></span></div>
@@ -1111,10 +1111,11 @@ function pgImUnduh(){const L=[['baris','username','nama','role','password_baru',
 const BG={kid:'',mid:'',utama:'',guru:[],siswa:[],sel:new Set(),q:'',tampil:[],sibuk:false};
 const bgNama=id=>{const g=BG.guru.find(x=>x.Guru_ID===id);return g?g.Nama:'(belum dibagi)'};
 
-async function vBagi(){
+async function vBagi(kid,mid){
   M(`<div class="row" style="justify-content:space-between"><h2>Pembagian murid per guru</h2><button class="btn ghost" onclick="vPengguna2()">Kembali ke Pengguna</button></div>
   <p><small>Dipakai bila satu mata pelajaran di satu kelas diajar lebih dari satu guru (maksimal 4), misalnya kelas reguler dan ICP. Tambahkan guru ke kelas dan mapel yang sama lewat Pengguna &gt; tombol "Kelas &amp; Mapel" pada akun guru, lalu atur murid tiap guru di sini.
   Tanpa pembagian, guru pertama tetap mengajar seluruh kelas seperti sebelumnya.</small></p><div id="bgbody"><div class="skel"></div></div>`);
+  if(kid&&mid){bagiBuka(kid,mid);return}   // dibuka dari "Cari pengampu": langsung ke kelas+mapel itu
   try{const l=await api('bagi.ringkas',{});
     $('#bgbody').innerHTML=l.length?`<div class="tw"><table><tr><th>Kelas</th><th>Mata pelajaran</th><th>Guru dan jumlah murid</th><th>Status</th><th></th></tr>`+l.map(x=>`<tr><td>${esc(x.Kelas)}<br><small>${esc(x.Tahun_Ajaran)}</small></td><td>${esc(x.Mapel)}</td>
       <td>${x.Guru.map(g=>`${esc(g.Nama)}${g.Utama?' <small>(utama)</small>':''}: <b>${g.Jumlah}</b>`).join('<br>')}</td>
@@ -1161,6 +1162,114 @@ async function bgSimpan(){if(BG.sibuk)return;const b=$('#bgs');BG.sibuk=true;b.d
   catch(e){fail(e);BG.sibuk=false;b.disabled=false;b.textContent='Simpan pembagian'}}
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{BG.siswa=[];BG.guru=[];BG.sel=new Set()});
 VIEWS.bagi=vBagi;
+
+
+/* ===== Admin: Cari pengampu (siapa mengajar mapel apa di kelas apa) =====
+   Server: ampu.cari (Pengampu.gs). Penyaringan di tampilan. "Ubah penugasan" membuka form guru di Pengguna; "Atur murid" membuka Pembagian murid. */
+const CARI_AMPU={d:null,ta:'',kelas:'',mapel:'',q:''};
+const ptBadge=(lv,t)=>{const c=lv==='bad'?['#fde8e8','#a61e1e']:lv==='warn'?['#fff1cc','#7a5200']:lv==='ok'?['#dff5ea','#17633f']:['#e6edf3','#35516a'];
+  return `<span style="display:inline-block;margin:2px 4px 2px 0;padding:1px 9px;border-radius:99px;font-size:12px;line-height:1.5;background:${c[0]};color:${c[1]}">${esc(t)}</span>`};
+
+async function vCariAmpu(){
+  M(`<div class="row" style="justify-content:space-between"><h2>Cari pengampu mapel</h2><button class="btn ghost" onclick="vPengguna2()">Kembali ke Pengguna</button></div>
+  <p><small>Pilih kelas dan atau mata pelajaran untuk melihat siapa yang mengajar. Berguna sebelum menambah atau memindahkan penugasan guru.</small></p>
+  <div class="row" style="margin:8px 0"><select id="cata" aria-label="Tahun ajaran" style="max-width:150px" onchange="CARI_AMPU.ta=this.value;CARI_AMPU.kelas='';caDraw()"></select>
+   <select id="cak" aria-label="Kelas" style="max-width:240px" onchange="CARI_AMPU.kelas=this.value;caTabel()"></select>
+   <select id="cam" aria-label="Mata pelajaran" style="max-width:260px" onchange="CARI_AMPU.mapel=this.value;caTabel()"></select>
+   <input id="caq" placeholder="Cari nama guru..." style="max-width:220px" value="${esc(CARI_AMPU.q)}" oninput="CARI_AMPU.q=this.value;caTabel()">
+   <button class="btn ghost sm" onclick="CARI_AMPU.kelas='';CARI_AMPU.mapel='';CARI_AMPU.q='';caDraw()">Atur ulang</button></div>
+  <div id="casum"></div><div class="tw" id="catab"><div class="skel"></div></div>`);
+  swrF('users','users.list',{},()=>{},20000);   // memuat daftar pengguna di latar supaya tombol "Ubah penugasan" siap
+  try{CARI_AMPU.d=await api('ampu.cari',{});
+    if(!CARI_AMPU.ta){const t=[...new Set(CARI_AMPU.d.kelas.map(k=>k.Tahun_Ajaran).concat(CARI_AMPU.d.rows.map(r=>r.Tahun_Ajaran)))].filter(Boolean).sort().reverse();CARI_AMPU.ta=t[0]||''}
+    caDraw()}
+  catch(e){if($('#catab'))$('#catab').innerHTML='';fail(e)}}
+
+function caDraw(){const d=CARI_AMPU.d;if(!d||!$('#cata'))return;
+  const tas=[...new Set(d.kelas.map(k=>k.Tahun_Ajaran).concat(d.rows.map(r=>r.Tahun_Ajaran)))].filter(Boolean).sort().reverse();
+  $('#cata').innerHTML=tas.map(t=>`<option value="${esc(t)}" ${t===CARI_AMPU.ta?'selected':''}>${esc(t)}</option>`).join('');
+  const ks=d.kelas.filter(k=>k.Tahun_Ajaran===CARI_AMPU.ta).sort((a,b)=>String(a.Nama).localeCompare(String(b.Nama),undefined,{numeric:true}));
+  if(CARI_AMPU.kelas&&!ks.some(k=>k.Kelas_ID===CARI_AMPU.kelas))CARI_AMPU.kelas='';
+  $('#cak').innerHTML='<option value="">Semua kelas</option>'+ks.map(k=>`<option value="${esc(k.Kelas_ID)}" ${k.Kelas_ID===CARI_AMPU.kelas?'selected':''}>${esc(k.Nama)}</option>`).join('');
+  const ms=d.mapel.slice().sort((a,b)=>String(a.Nama).localeCompare(String(b.Nama)));
+  $('#cam').innerHTML='<option value="">Semua mata pelajaran</option>'+ms.map(m=>`<option value="${esc(m.Mapel_ID)}" ${m.Mapel_ID===CARI_AMPU.mapel?'selected':''}>${esc(m.Nama)}${m.Kode?' ('+esc(m.Kode)+')':''}</option>`).join('');
+  caTabel()}
+
+function caTabel(){const d=CARI_AMPU.d,el=$('#catab');if(!d||!el)return;const C=CARI_AMPU,q=(C.q||'').toLowerCase();
+  const l=d.rows.filter(r=>(!C.ta||r.Tahun_Ajaran===C.ta)&&(!C.kelas||r.Kelas_ID===C.kelas)&&(!C.mapel||r.Mapel_ID===C.mapel)&&(!q||(r.Guru+' '+r.Username+' '+r.Mapel+' '+r.Kelas).toLowerCase().includes(q)))
+    .sort((a,b)=>String(a.Kelas).localeCompare(String(b.Kelas),undefined,{numeric:true})||String(a.Mapel).localeCompare(String(b.Mapel))||String(a.Guru).localeCompare(String(b.Guru)));
+  const kn=(d.kelas.find(k=>k.Kelas_ID===C.kelas)||{}).Nama,mn=(d.mapel.find(m=>m.Mapel_ID===C.mapel)||{}).Nama;
+  let sum='';
+  if(C.kelas&&C.mapel){sum=l.length?`<div class="dcard" style="padding:10px 14px;margin:8px 0"><b>${esc(mn)}</b> di kelas <b>${esc(kn)}</b>: ${l.map(r=>esc(r.Guru)+(r.Utama?' (utama)':'')).join(', ')}${l.length>1?` <small>&middot; ${l.length} guru, maksimal 4</small>`:''}</div>`
+    :`<div class="dcard" style="padding:10px 14px;margin:8px 0;border-left:4px solid var(--bad,#b3261e)"><b>Belum ada guru</b> untuk ${esc(mn)} di kelas ${esc(kn)}. Tambahkan lewat Pengguna &gt; Ubah pada akun guru &gt; Kelas dan mata pelajaran.</div>`}
+  else sum=`<p><small>${l.length} penugasan${C.ta?' pada tahun ajaran '+esc(C.ta):''}.</small></p>`;
+  $('#casum').innerHTML=sum;
+  el.innerHTML=l.length?`<table><tr><th>Kelas</th><th>Mata pelajaran</th><th>Guru</th><th>Murid</th><th>Akun</th><th></th></tr>`+l.map(r=>`<tr><td>${esc(r.Kelas)}</td><td>${esc(r.Mapel)}${r.Kode?'<br><small>'+esc(r.Kode)+'</small>':''}</td>
+    <td>${esc(r.Guru)}${r.Utama?' '+ptBadge('info','utama'):''}${r.NIY?'<br><small>NIY '+esc(r.NIY)+'</small>':''}${r.Grup>1?'<br><small>'+r.Grup+' guru di mapel ini</small>':''}</td><td>${r.Murid}</td>
+    <td>${ptBadge(r.Akun==='Aktif'?'ok':r.Akun==='Nonaktif'?'warn':'bad',r.Akun)}${r.Username?'<br><small>'+esc(r.Username)+'</small>':''}</td>
+    <td class="row">${r.User_ID?`<button class="btn ghost sm" onclick="caUbah('${esc(r.User_ID)}')">Ubah penugasan</button>`:''}${r.Grup>1?`<button class="btn sm" onclick="vBagi('${esc(r.Kelas_ID)}','${esc(r.Mapel_ID)}')">Atur murid</button>`:''}</td></tr>`).join('')+'</table>'
+    :'<div class="empty">Tidak ada penugasan yang cocok.</div>'}
+function caUbah(id){if(!(MEM.users||[]).some(x=>x.User_ID===id)){toast('Daftar pengguna belum siap, coba lagi sebentar',1);return}pgUbah(id)}
+
+/* ===== Admin: Pantau ujian (status ujian buatan guru, supaya admin bisa mengingatkan bila pengaturannya belum benar) =====
+   Server: ujian.pantau (Pengampu.gs, memakai uOut_ dari Ujian.gs). Catatan masalah dihitung di server (lv: bad, warn, info). */
+const PANTAU_UJ={rows:null,st:'',mode:'',kelas:'',mapel:'',guru:'',bad:false,q:'',sibuk:false};
+const ptBermasalah=u=>(u.Masalah||[]).filter(m=>m.lv!=='info');
+
+async function vPantauUjian(force){
+  M(`<div class="row" style="justify-content:space-between"><h2>Pantau ujian</h2><span class="row"><button class="btn ghost sm" id="ptseg" onclick="vPantauUjian(true)">Segarkan</button><button class="btn ghost" onclick="vPengguna2()">Kembali ke Pengguna</button></span></div>
+  <p><small>Semua ujian yang dibuat guru: mode, jadwal, status, apakah sudah terbit, menit minimal kumpul, dan jumlah soal. Catatan berwarna menunjukkan pengaturan yang perlu diingatkan ke guru.</small></p>
+  <div id="ptbody"><div class="skel"></div></div>`);
+  if(PANTAU_UJ.rows&&force!==true){ptDraw(true);return}
+  try{PANTAU_UJ.rows=await api('ujian.pantau',{});ptDraw(true)}
+  catch(e){if($('#ptbody'))$('#ptbody').innerHTML='';fail(e)}}
+
+function ptOpsi(l,v,semua){return `<option value="">${semua}</option>`+l.map(([k,t])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`).join('')}
+function ptDraw(penuh){const R=PANTAU_UJ.rows,el=$('#ptbody');if(!R||!el)return;
+  const uniq=(i,n)=>[...new Map(R.map(u=>[u[i],u[n]]))].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),undefined,{numeric:true}));
+  const bad=R.filter(u=>ptBermasalah(u).length).length,aktif=R.filter(u=>u.Status==='Aktif').length,blmTerbit=R.filter(u=>u.Mode==='supabase'&&!u.Terbit&&u.Status!=='Ditutup').length,ber=R.filter(u=>u.State==='Berlangsung').length;
+  const tile=(n,l,c)=>`<div class="dcard" style="padding:10px 16px;min-width:130px"><b style="font-size:22px;${c?'color:'+c:''}">${n}</b><br><small>${l}</small></div>`;
+  el.innerHTML=`<div class="row" style="gap:10px;margin:8px 0">${tile(R.length,'Total ujian')}${tile(aktif,'Status Aktif')}${tile(ber,'Berlangsung sekarang')}${tile(blmTerbit,'Supabase belum terbit',blmTerbit?'var(--bad,#b3261e)':'')}${tile(bad,'Perlu diperbaiki',bad?'var(--bad,#b3261e)':'')}</div>
+  <div class="row" style="margin:8px 0">
+   <select id="ptst" aria-label="Status" style="max-width:150px" onchange="PANTAU_UJ.st=this.value;ptTabel()">${ptOpsi([['Draft','Draft'],['Aktif','Aktif'],['Ditutup','Ditutup']],PANTAU_UJ.st,'Semua status')}</select>
+   <select id="ptmo" aria-label="Mode" style="max-width:150px" onchange="PANTAU_UJ.mode=this.value;ptTabel()">${ptOpsi([['sheets','Sheets'],['supabase','Supabase']],PANTAU_UJ.mode,'Semua mode')}</select>
+   <select id="ptk" aria-label="Kelas" style="max-width:200px" onchange="PANTAU_UJ.kelas=this.value;ptTabel()">${ptOpsi(uniq('Kelas_ID','Kelas'),PANTAU_UJ.kelas,'Semua kelas')}</select>
+   <select id="ptm" aria-label="Mata pelajaran" style="max-width:220px" onchange="PANTAU_UJ.mapel=this.value;ptTabel()">${ptOpsi(uniq('Mapel_ID','Mapel'),PANTAU_UJ.mapel,'Semua mapel')}</select>
+   <select id="ptg" aria-label="Guru" style="max-width:220px" onchange="PANTAU_UJ.guru=this.value;ptTabel()">${ptOpsi(uniq('Guru_ID','Guru'),PANTAU_UJ.guru,'Semua guru')}</select>
+   <input id="ptq" placeholder="Cari judul atau guru..." style="max-width:210px" value="${esc(PANTAU_UJ.q)}" oninput="PANTAU_UJ.q=this.value;ptTabel()">
+   <label class="row" style="gap:6px;margin:0"><input type="checkbox" style="width:auto" id="ptb" ${PANTAU_UJ.bad?'checked':''} onchange="PANTAU_UJ.bad=this.checked;ptTabel()"> Hanya yang perlu diperbaiki</label>
+   <button class="btn sm" onclick="ptPengingat()">Salin pengingat per guru</button></div>
+  <div class="tw" id="pttab"></div>`;
+  ptTabel()}
+
+function ptSaring(){const P=PANTAU_UJ,q=(P.q||'').toLowerCase();
+  return(P.rows||[]).filter(u=>(!P.st||u.Status===P.st)&&(!P.mode||u.Mode===P.mode)&&(!P.kelas||u.Kelas_ID===P.kelas)&&(!P.mapel||u.Mapel_ID===P.mapel)&&(!P.guru||u.Guru_ID===P.guru)&&(!P.bad||ptBermasalah(u).length)&&(!q||(u.Judul+' '+u.Guru+' '+u.Mapel+' '+u.Kelas).toLowerCase().includes(q)))}
+
+function ptTabel(){const el=$('#pttab');if(!el)return;const l=ptSaring();
+  el.innerHTML=l.length?`<table><tr><th>Ujian</th><th>Kelas dan mapel</th><th>Guru</th><th>Mode dan terbit</th><th>Status</th><th>Jadwal</th><th>Waktu</th><th>Soal dan murid</th><th>Catatan</th><th></th></tr>`+l.map(u=>{
+    const terbit=u.Mode==='supabase'?(u.Terbit?ptBadge(u.Perlu_Ulang?'bad':'ok',u.Perlu_Ulang?'Terbit, perlu terbit ulang':'Sudah terbit')+(u.Terbit_Waktu?'<br><small>'+esc(String(u.Terbit_Waktu).slice(0,16).replace('T',' '))+'</small>':''):ptBadge(u.Status==='Aktif'?'bad':'warn','Belum terbit')):'<small>tidak perlu</small>';
+    const st=ptBadge(u.Status==='Aktif'?'ok':u.Status==='Draft'?'warn':'info',u.Status)+'<br><small>'+esc(u.State)+'</small>';
+    const kum=u.Kumpul>0?'Kumpul paling cepat '+u.Kumpul+' menit sebelum berakhir':'Kumpul bebas kapan saja';
+    return `<tr><td><b>${esc(u.Judul)}</b><br><small>${esc(u.Jenis||'')}</small></td><td>${esc(u.Kelas)}<br><small>${esc(u.Mapel)}</small></td><td>${esc(u.Guru)}</td>
+      <td>${ptBadge('info',u.Mode==='supabase'?'Supabase':'Sheets')}<br>${terbit}</td><td>${st}</td><td>${esc(u.Mulai_Teks)}<br><small>sampai ${esc(u.Selesai_Teks)}</small></td>
+      <td>${u.Durasi} menit<br><small>${esc(kum)}</small></td>
+      <td><b>${u.Soal}</b> soal${u.Sesi?' <small>('+u.Sesi+' sesi)</small>':''}<br><small>${u.Siswa} murid${u.Mulai_N===null?'':' &middot; '+u.Mulai_N+' mulai, '+u.Selesai_N+' selesai'}</small></td>
+      <td>${(u.Masalah||[]).map(m=>ptBadge(m.lv,m.t)).join('')||ptBadge('ok','Tidak ada catatan')}</td>
+      <td>${ptBermasalah(u).length?`<button class="btn ghost sm" onclick="ptSalin('${esc(u.Ujian_ID)}')">Salin pengingat</button>`:''}</td></tr>`}).join('')+'</table>'
+    :'<div class="empty">Tidak ada ujian yang cocok.</div>'}
+
+
+function ptTeks(list){const per={};
+  list.forEach(u=>{const m=ptBermasalah(u);if(!m.length)return;(per[u.Guru]=per[u.Guru]||[]).push(`- ${u.Judul} (${u.Kelas} - ${u.Mapel}, ${u.Mulai_Teks}): ${m.map(x=>x.t).join('; ')}`)});
+  const gs=Object.keys(per).sort();
+  return gs.map(g=>`Yth. Bapak/Ibu ${g},\nMohon periksa pengaturan ujian berikut:\n${per[g].join('\n')}`).join('\n\n')}
+function ptPengingat(){const t=ptTeks(ptSaring());if(!t){toast('Tidak ada ujian yang perlu diingatkan pada daftar ini');return}ptSalin(null,t)}
+function ptSalin(id,teks){const t=teks||ptTeks((PANTAU_UJ.rows||[]).filter(u=>u.Ujian_ID===id));if(!t)return;
+  const ok=()=>toast('Pengingat disalin. Tempel di WhatsApp atau pesan lain.');
+  const lama=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let b=false;try{b=document.execCommand('copy')}catch(e){}a.remove();b?ok():toast('Tidak bisa menyalin otomatis. Salin teks secara manual.',1)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,lama);else lama()}
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{CARI_AMPU.d=null;PANTAU_UJ.rows=null});
+Object.assign(VIEWS,{'cari-ampu':vCariAmpu,'pantau-ujian':vPantauUjian});
 
 VIEWS.pengguna=vPengguna2;
 </script>
