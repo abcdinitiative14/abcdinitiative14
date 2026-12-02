@@ -1561,6 +1561,9 @@ function ptStatXlsx(){const d=PTS.d;if(!d||!d.soal){toast('Statistik belum dimua
   // laporan lengkap (3 lembar: Ringkasan, Analisis soal, Jawaban siswa); pembuatnya ada di MapelUI.html (lpUnduh)
   if(d.murid&&typeof lpUnduh==='function'){if(!d.n){toast('Belum ada murid yang selesai mengerjakan ujian ini',1);return}
     try{lpUnduh(d,{kelas:pm.Kelas,mapel:pm.Mapel,guru:pm.Guru});toast('File diunduh')}catch(e){fail(e)}return}
+  // data siswa sudah ada tetapi pembuat laporan belum termuat: MapelUI.html versi lama masih dipakai. Jangan diam-diam mengunduh format lama.
+  if(d.murid){toast('Laporan lengkap belum aktif: pasang MapelUI.html terbaru, deploy ulang, lalu muat ulang halaman (Ctrl+F5)',1);return}
+  toast('BankSoal.gs belum diperbarui, jadi Excel hanya berisi analisis soal tanpa nama siswa',1);
   // cadangan: hanya analisis soal (data dari rute lama)
   const a=[['Statistik soal: '+d.Judul],[[pm.Kelas,pm.Mapel,pm.Guru?'Guru '+pm.Guru:''].filter(Boolean).join(' - ')+' | '+d.n+' murid selesai | skor rata-rata '+d.skorRata],[],
     ['No','Jenis','Pertanyaan','Kunci','Benar (%)','Kosong','Sebaran jawaban','Pembeda','Saran tingkat','Catatan']];
