@@ -1280,10 +1280,10 @@ function ptTabel(){const el=$('#pttab');if(!el)return;const l=ptSaring();
       <td>${u.Durasi} menit<br><small>${esc(kum)}</small></td>
       <td><b>${u.Soal}</b> soal${u.Sesi?' <small>('+u.Sesi+' sesi)</small>':''}<br><small>${u.Siswa} murid${u.Mulai_N===null?'':' &middot; '+u.Mulai_N+' mulai, '+u.Selesai_N+' selesai'}</small></td>
       <td>${(u.Masalah||[]).map(m=>ptBadge(m.lv,m.t)).join('')||ptBadge('ok','Tidak ada catatan')}</td>
-      <td class="row"><button class="btn sm" onclick="ptHasil('${esc(u.Ujian_ID)}')">Hasil</button>${ptBermasalah(u).length?`<button class="btn ghost sm" onclick="ptSalin('${esc(u.Ujian_ID)}')">Salin pengingat</button><button class="btn ghost sm" onclick="ptIngatkanUjian('${esc(u.Ujian_ID)}')">Ingatkan</button>`:''}</td></tr>`}).join('')+'</table>'
+      <td class="row"><button class="btn sm" onclick="ptHasil('${esc(u.Ujian_ID)}')">Hasil</button><button class="btn ghost sm" onclick="ptStat('${esc(u.Ujian_ID)}')">Statistik soal</button>${ptBermasalah(u).length?`<button class="btn ghost sm" onclick="ptSalin('${esc(u.Ujian_ID)}')">Salin pengingat</button><button class="btn ghost sm" onclick="ptIngatkanUjian('${esc(u.Ujian_ID)}')">Ingatkan</button>`:''}</td></tr>`}).join('')+'</table>'
     :'<div class="empty">Tidak ada ujian yang cocok.</div>'}
 
-
+// teks pengingat: per guru, hanya catatan bad dan warn (info tidak dimasukkan)
 function ptTeks(list){const per={};
   list.forEach(u=>{const m=ptBermasalah(u);if(!m.length)return;(per[u.Guru]=per[u.Guru]||[]).push(`- ${u.Judul} (${u.Kelas} - ${u.Mapel}, ${u.Mulai_Teks}): ${m.map(x=>x.t).join('; ')}`)});
   const gs=Object.keys(per).sort();
@@ -1336,7 +1336,7 @@ const PTH={id:'',res:null,sink:null,sibuk:false};
 const ptNum=v=>v===''||v==null||isNaN(Number(v))?'':Number(v);
 function ptUnduhBerkas(nama,a,hdr,lebar,fmt){   // a = baris-baris; hdr = indeks baris judul kolom
   if(typeof unXlsx==='function'&&typeof bkxSimpanBerkas==='function'){bkxSimpanBerkas(unXlsx('Data',a,hdr,lebar,fmt||{}),nama+'.xlsx');return 'xlsx'}
-  pgUnduh(nama+'.csv','\uFEFF'+a.map(r=>r.map(pgCsvSel).join(',')).join('\r\n'),'text/csv;charset=utf-8');return 'csv'}
+  pgUnduh(nama+'.csv','\uFEFF'+a.map(r=>r.map(v=>typeof v==='number'?String(v):pgCsvSel(v)).join(',')).join('\r\n'),'text/csv;charset=utf-8');return 'csv'}
 const ptNama=t=>typeof unNama==='function'?unNama(t):String(t||'ujian').replace(/[^A-Za-z0-9._-]+/g,'-').slice(0,60);
 
 async function ptHasil(id){PTH.id=id;PTH.res=null;PTH.sink=null;
@@ -1352,7 +1352,7 @@ function ptHasilDraw(){const r=PTH.res,u=r.ujian,el=$('#pthbody');if(!r||!el)ret
   const pm=(PANTAU_UJ.rows||[]).find(x=>x.Ujian_ID===PTH.id)||{},sk=PTH.sink,ur=u.Jenis==='Uraian';
   $('#pthinfo').innerHTML=`<b>${esc(u.Judul)}</b><br>${esc(u.Kelas)} &middot; ${esc(u.Mapel)} &middot; ${esc(u.Jenis)}${pm.Guru?' &middot; guru '+esc(pm.Guru):''} &middot; ${u.Selesai_N} dari ${u.Siswa} siswa selesai`+
     (sk?`<br>Mode Supabase: hasil terbaru sudah disinkronkan (${sk.Diambil} baru${sk.Berjalan?'; '+sk.Berjalan+' murid masih mengerjakan dan tampil setelah selesai atau waktunya habis':''}).`:'');
-  el.innerHTML=`<p class="row"><button class="btn" onclick="ptHasilXlsx()">Unduh Excel</button><button class="btn ghost" onclick="ptHasilMuat()">Muat ulang</button></p>`+
+  el.innerHTML=`<p class="row"><button class="btn" onclick="ptHasilXlsx()">Unduh Excel</button><button class="btn ghost" onclick="ptStat(PTH.id)">Statistik soal</button><button class="btn ghost" onclick="ptHasilMuat()">Muat ulang</button></p>`+
     (r.siswa.length?`<div class="tw"><table><tr><th>Siswa</th><th>Status</th><th>Skor</th><th>Mulai</th><th>Selesai</th><th>Keluar halaman</th><th></th></tr>`+r.siswa.map(x=>`<tr><td>${esc(x.Nama_Siswa)}<br><small>${esc(x.NIS)}</small></td><td>${esc(x.Status)}</td><td><b>${x.Skor===''&&x.Status==='Selesai'&&ur?'<small>Belum dinilai</small>':esc(x.Skor)}</b></td><td>${esc(x.Mulai_Teks)}</td><td>${esc(x.Selesai_Teks)}</td><td>${typeof exkTeks==='function'?exkTeks(x):esc(x.Keluar_N||0)}</td><td>${x.Status==='Selesai'?`<button class="btn ghost sm" onclick="ptTinjau('${esc(x.Siswa_ID)}')">${ur?'Lihat jawaban':'Tinjau'}</button>`:''}</td></tr>`).join('')+'</table></div>':'<div class="empty">Belum ada siswa untuk ujian ini.</div>')}
 /* ---------- Pantau ujian: tinjau jawaban satu murid (admin, hanya baca; rute ujian.tinjau dan ujian.fotoGet di PantauTinjau.gs) ----------
    Pilihan ganda / PG kompleks / Benar-Salah: jawaban murid, kunci, benar atau salah, pembahasan. Uraian: jawaban (teks dan foto), nilai dari guru per soal, pedoman. */
@@ -1536,7 +1536,37 @@ function prUnduh(){const l=prSaring(),P=PANTAU_RAPOR;if(!l.length){toast('Tidak 
   const a=[['Rekap kesiapan rapor'],[P.sem+' '+P.th+' | diunduh '+new Date().toLocaleString('id-ID')+' | '+l.length+' kelas'],[],['No','Kelas','Wali kelas','Murid','Mapel','Kelengkapan nilai (%)','Mapel tanpa nilai','Murid tanpa catatan Mid','Fase','Kokurikuler','Mapel capaian kurang','Murid kehadiran kurang','Murid tanpa catatan wali','Terakhir diubah','Status','Catatan']];
   l.forEach((r,i)=>a.push([i+1,r.Kelas,r.Wali||'(belum ada)',r.Murid,r.Mapel,r.PersenNilai,r.MapelKosong,r.Mid.tanpaCatatan,r.Sem.fase?'Sudah':'Belum',r.Sem.kokur?'Sudah':'Belum',r.Sem.capaian,r.Sem.kehadiran,r.Sem.catatan,r.Terakhir?r.Terakhir.slice(0,10):'',r.Status,r.Masalah.filter(m=>m.lv!=='info').map(m=>m.t).join('; ')]));
   try{const f=ptUnduhBerkas('rekap-rapor-'+ptNama(P.sem+'-'+P.th),a,3,[5,14,26,8,8,14,12,14,8,12,14,14,14,14,12,70]);toast(f==='xlsx'?'File diunduh':'File diunduh (CSV)')}catch(e){fail(e)}}
-(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{CARI_AMPU.d=null;PANTAU_UJ.rows=null;PTH.res=null;PTH.sink=null;PANTAU_NILAI.d=null;PANTAU_RAPOR.d=null;PANTAU_RAPOR.cek={}});
+/* ---------- Pantau ujian: statistik soal (analisis butir) + unduh Excel ----------
+   Data dari rute bank.laporan (BankSoal.gs): analisis soal yang sama dengan akun guru + jawaban tiap murid untuk unduhan Excel.
+   Bila BankSoal.gs belum diperbarui, dipakai rute lama ujian.statSoal (tanpa jawaban murid, Excel hanya analisis soal).
+   Dimuat per ujian saat tombolnya ditekan. Hanya baca (tombol "terapkan tingkat ke bank" milik guru tidak ada di sini). */
+const PTS={d:null,id:''};
+const ptPotong=t=>{t=String(t==null?'':t);return t.length>140?t.slice(0,140)+'...':t};
+const ptPolos=h=>String(h==null?'':h).replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim();
+const ptSebaran=x=>(x.dist||[]).map((v,i)=>x.Jenis==='BS'?`P${i+1}: ${v}%`:`${'ABCDE'[i]}: ${v}${String(x.Kunci).indexOf('ABCDE'[i])>=0?'*':''}`);
+async function ptStat(id){PTS.id=id;PTS.d=null;
+  M(`<div class="row" style="justify-content:space-between"><h2>Statistik soal</h2><span class="row"><button class="btn ghost sm" onclick="ptStatXlsx()">Unduh Excel</button><button class="btn ghost" onclick="ptHasil(PTS.id)">Ke hasil ujian</button><button class="btn ghost" onclick="vPantauUjian()">Kembali ke Pantau ujian</button></span></div><div id="ptsb"><div class="skel"></div></div>`);
+  try{try{PTS.d=await api('bank.laporan',{Ujian_ID:id})}catch(e1){if(e1&&e1.message==='SESI_HABIS')throw e1;try{PTS.d=await api('ujian.statSoal',{id})}catch(e2){throw e1}}
+    if(PTS.id===id&&$('#ptsb'))ptStatDraw()}
+  catch(e){if($('#ptsb'))$('#ptsb').innerHTML=`<div class="empty">${esc(e&&e.message||'Statistik belum bisa dimuat')}</div>`;if(e&&e.message==='SESI_HABIS')fail(e)}}
+function ptStatDraw(){const d=PTS.d,el=$('#ptsb');if(!d||!el)return;const soal=d.soal||[],pm=(PANTAU_UJ.rows||[]).find(x=>x.Ujian_ID===PTS.id)||{};
+  const bar=v=>`<div style="background:rgba(120,140,160,.25);border-radius:6px;height:10px;width:110px;display:inline-block;vertical-align:middle"><div style="width:${Math.max(0,Math.min(100,v))}%;height:10px;border-radius:6px;background:${v>=80?'#1fa89a':v>=40?'#3b7ddd':'#d9534f'}"></div></div>`;
+  el.innerHTML=`<p><b>${esc(d.Judul)}</b><br><small>${pm.Kelas?esc(pm.Kelas)+' &middot; '+esc(pm.Mapel)+' &middot; guru '+esc(pm.Guru)+' &middot; ':''}${d.n} murid sudah selesai &middot; skor rata-rata ${esc(d.skorRata)}${d.alpha!=null?' &middot; reliabilitas '+esc(d.alpha):''}</small></p>
+   ${d.n<5?'<p>Statistik baru berarti bila minimal 5 murid sudah selesai mengerjakan.</p>':''}${d.n&&!d.pembeda?'<p><small>Daya pembeda tampil mulai 10 murid selesai.</small></p>':''}
+   ${soal.length?`<div class="tw"><table><tr><th>No</th><th>Pertanyaan</th><th>Benar</th><th>Sebaran jawaban (* = kunci)</th><th>Pembeda</th><th>Saran</th></tr>`+soal.map(x=>`<tr><td>${esc(x.No)}</td><td style="max-width:360px">${typeof bkTeks==='function'?bkTeks(ptPotong(x.Pertanyaan)):esc(ptPotong(ptPolos(x.Pertanyaan)))||'<i>(tanpa teks)</i>'}${(x.tanda||[]).map(t=>`<br><small style="color:#d9534f">&#9888; ${esc(t)}</small>`).join('')}</td>
+     <td>${bar(x.pct)} <b>${x.pct}%</b><br><small>${x.kosong} kosong</small></td><td><small>${ptSebaran(x).join(' &middot; ')}</small></td><td>${x.pembeda===null||x.pembeda===undefined?'-':x.pembeda}</td><td>${x.saran?esc(x.saran):'-'}</td></tr>`).join('')+`</table></div>`:'<div class="empty">Ujian ini belum punya soal.</div>'}
+   <p><small>Benar = rata-rata nilai soal (jawaban sebagian ikut aturan ujian). Saran tingkat: 80% ke atas Mudah, 40 sampai 79% Sedang, di bawah 40% Sulit. Pembeda = selisih nilai 27% murid teratas dan 27% terbawah; makin mendekati 1 makin baik, negatif berarti perlu diperiksa.</small></p>`}
+function ptStatXlsx(){const d=PTS.d;if(!d||!d.soal){toast('Statistik belum dimuat',1);return}
+  const pm=(PANTAU_UJ.rows||[]).find(x=>x.Ujian_ID===PTS.id)||{};
+  // laporan lengkap (3 lembar: Ringkasan, Analisis soal, Jawaban siswa); pembuatnya ada di MapelUI.html (lpUnduh)
+  if(d.murid&&typeof lpUnduh==='function'){if(!d.n){toast('Belum ada murid yang selesai mengerjakan ujian ini',1);return}
+    try{lpUnduh(d,{kelas:pm.Kelas,mapel:pm.Mapel,guru:pm.Guru});toast('File diunduh')}catch(e){fail(e)}return}
+  // cadangan: hanya analisis soal (data dari rute lama)
+  const a=[['Statistik soal: '+d.Judul],[[pm.Kelas,pm.Mapel,pm.Guru?'Guru '+pm.Guru:''].filter(Boolean).join(' - ')+' | '+d.n+' murid selesai | skor rata-rata '+d.skorRata],[],
+    ['No','Jenis','Pertanyaan','Kunci','Benar (%)','Kosong','Sebaran jawaban','Pembeda','Saran tingkat','Catatan']];
+  d.soal.forEach(x=>a.push([x.No,x.Jenis||'',ptPolos(x.Pertanyaan),x.Kunci==null?'':String(x.Kunci),ptNum(x.pct),x.kosong,ptSebaran(x).join(' | '),x.pembeda===null||x.pembeda===undefined?'':ptNum(x.pembeda),x.saran||'',(x.tanda||[]).join('; ')]));
+  try{const f=ptUnduhBerkas('statistik-soal-'+ptNama(d.Judul),a,3,[5,8,60,10,10,8,34,10,14,40],{4:2,7:2});toast(f==='xlsx'?'File diunduh':'File diunduh (CSV)')}catch(e){fail(e)}}
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{CARI_AMPU.d=null;PANTAU_UJ.rows=null;PTH.res=null;PTH.sink=null;PTS.d=null;PANTAU_NILAI.d=null;PANTAU_RAPOR.d=null;PANTAU_RAPOR.cek={}});
 Object.assign(VIEWS,{'cari-ampu':vCariAmpu,'pantau-ujian':vPantauUjian,'pantau-nilai':vPantauNilai,'pantau-rapor':vPantauRapor});
 
 VIEWS.pengguna=vPengguna2;
@@ -7554,7 +7584,7 @@ async function bkStat(){const u=UJ.cur&&UJ.cur.ujian;if(!u)return;MT('<div class
 function btDraw(){const d=BT.d;
   const bar=v=>`<div style="background:rgba(120,140,160,.25);border-radius:6px;height:10px;width:110px;display:inline-block;vertical-align:middle"><div style="width:${Math.max(0,Math.min(100,v))}%;height:10px;border-radius:6px;background:${v>=80?'#1fa89a':v>=40?'#3b7ddd':'#d9534f'}"></div></div>`;
   const sebaran=x=>x.Jenis==='BS'?x.dist.map((v,i)=>`P${i+1}: ${v}%`).join(' &middot; '):x.dist.map((v,i)=>`${'ABCDE'[i]}: ${v}${String(x.Kunci).indexOf('ABCDE'[i])>=0?'*':''}`).join(' &middot; ');
-  MT(`<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Statistik soal</h2><span class="row" style="gap:8px"><button class="btn ghost" id="bt-kb">Kembali</button></span></div>
+  MT(`<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Statistik soal</h2><span class="row" style="gap:8px"><button class="btn" id="bt-xl">Unduh Excel</button><button class="btn ghost" id="bt-kb">Kembali</button></span></div>
   <p><small>${esc(d.Judul)} &middot; ${d.n} murid sudah selesai &middot; skor rata-rata ${d.skorRata}</small></p>
   ${d.n<5?'<p style="padding:12px 0;opacity:.85">Statistik baru berarti bila minimal 5 murid sudah selesai mengerjakan.</p>':''}
   ${d.n&&!d.pembeda?'<p><small>Daya pembeda tampil mulai 10 murid selesai.</small></p>':''}
@@ -7564,7 +7594,7 @@ function btDraw(){const d=BT.d;
     <td>${bar(x.pct)} <b>${x.pct}%</b><br><small>${x.kosong} kosong</small></td><td><small>${sebaran(x)}</small></td>
     <td>${x.pembeda===null?'-':x.pembeda}</td><td>${x.saran?esc(x.saran)+(x.Bank_ID?`<br><small>di bank: ${esc(x.TingkatBank)}</small>`:''):'-'}</td></tr>`).join('')+`</table></div>
   <p><small>Benar = rata-rata nilai soal (jawaban sebagian ikut aturan ujian). Saran tingkat: 80% ke atas Mudah, 40 sampai 79% Sedang, di bawah 40% Sulit. Pembeda = selisih nilai 27% murid teratas dan 27% terbawah; makin mendekati 1 makin baik, negatif berarti perlu diperiksa.</small></p><div id="bt-bar"></div>`);
-  $('#bt-kb').onclick=()=>uSoalDraw();
+  $('#bt-kb').onclick=()=>uSoalDraw();$('#bt-xl').onclick=()=>btUnduh();
   document.querySelector('.tw').onclick=e=>{const t=e.target;if(t.type==='checkbox'&&t.dataset.i){if(t.checked)BT.sel[t.dataset.i]=t.dataset.t;else delete BT.sel[t.dataset.i];btBar()}};
   btBar()}
 function btBar(){const n=Object.keys(BT.sel).length,el=$('#bt-bar');if(!el)return;
@@ -7572,6 +7602,84 @@ function btBar(){const n=Object.keys(BT.sel).length,el=$('#bt-bar');if(!el)retur
   const b=$('#bt-ok');if(b)b.onclick=btTerapkan}
 async function btTerapkan(){const items=Object.keys(BT.sel).map(k=>({Bank_ID:k,Tingkat:BT.sel[k]}));
   try{const r=await api('bank.terapkan',{items});toast(r.jumlah+' soal bank diperbarui tingkatnya');BT.d=await api('bank.stat',{Ujian_ID:BT.d.Ujian_ID});BT.sel={};btDraw()}catch(e){fail(e)}}
+
+/* ===== Laporan ujian lengkap (Excel): jawaban tiap murid + analisis soal =====
+   Data dari rute bank.laporan. Dipakai Guru (tombol di layar Statistik soal) dan Admin (Pantau > Ujian > Statistik soal).
+   Tiga lembar: Ringkasan, Analisis soal (siapa yang benar/salah/tidak menjawab per soal), Jawaban siswa (matriks murid x soal berwarna). */
+function lpXlsx(sheets){
+  const L=n=>{let s='';n++;while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+  const sheetXml=sh=>{let sd='';
+    sh.rows.forEach((r,ri)=>{let cs='';(r||[]).forEach((c,ci)=>{if(c==null||c==='')return;
+      const v=typeof c==='object'?c.v:c,st=typeof c==='object'&&c.s?` s="${c.s}"`:'';if(v==null||v==='')return;const ref=L(ci)+(ri+1);
+      cs+=typeof v==='number'&&isFinite(v)?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${bkxXe(v)}</t></is></c>`});
+      sd+=`<row r="${ri+1}">${cs}</row>`});
+    const f=sh.freeze,pane=f?`<sheetViews><sheetView workbookViewId="0"><pane${f.c?` xSplit="${f.c}"`:''}${f.r?` ySplit="${f.r}"`:''} topLeftCell="${L(f.c||0)}${(f.r||0)+1}" activePane="${f.r&&f.c?'bottomRight':f.r?'bottomLeft':'topRight'}" state="frozen"/></sheetView></sheetViews>`:'';
+    return BKX_X+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+pane+'<cols>'+sh.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>'+sd+'</sheetData></worksheet>'};
+  const files={},N=sheets.length,R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  files['[Content_Types].xml']=BKX_X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>';
+  files['_rels/.rels']=BKX_X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  files['xl/workbook.xml']=BKX_X+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets>`+sheets.map((s,i)=>`<sheet name="${bkxXe(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>';
+  files['xl/_rels/workbook.xml.rels']=BKX_X+'<Relationships xmlns="http:
+  
+  const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/></patternFill></fill>`,al=(h,w)=>`<alignment${h?` horizontal="${h}"`:''} vertical="top"${w?' wrapText="1"':''}/>`;
+  const xf=(o)=>`<xf numFmtId="${o.nf||0}" fontId="${o.f||0}" fillId="${o.fi||0}" borderId="${o.b||0}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${al(o.h,o.w)}</xf>`;
+  files['xl/styles.xml']=BKX_X+'<style'+'Sheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts>'+
+    '<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF0A2540"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF5F6B7A"/><name val="Calibri"/></font></fonts>'+
+    '<fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('0A8F9D')+fill('DDF3E4')+fill('FADBD8')+fill('E9ECEF')+fill('FFF3C4')+fill('DCEBFA')+'</fills>'+
+    '<borders count="2"><border/><border><left style="thin"><color rgb="FFB8C2CC"/></left><right style="thin"><color rgb="FFB8C2CC"/></right><top style="thin"><color rgb="FFB8C2CC"/></top><bottom style="thin"><color rgb="FFB8C2CC"/></bottom></border></borders>'+
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="14">'+
+    [xf({}),xf({f:1}),xf({f:2,fi:2,b:1,h:'center',w:1}),xf({b:1,w:1}),xf({fi:3,b:1,h:'center'}),xf({fi:4,b:1,h:'center'}),xf({fi:5,b:1,h:'center'}),xf({fi:6,b:1,h:'center'}),xf({nf:164,b:1,h:'center'}),xf({nf:2,b:1,h:'center'}),xf({f:3,w:1}),xf({b:1,h:'center',w:1}),xf({f:3,fi:7,b:1,h:'center'}),xf({f:4,w:1})].join('')+'</cellXfs></style'+'Sheet>';
+  sheets.forEach((s,i)=>{files[`xl/worksheets/sheet${i+1}.xml`]=sheetXml(s)});
+  return bkxZip(files)}
+function lpBangun(d,meta){
+  meta=meta||{};const S=d.soal||[],M=(d.murid||[]).slice().sort((a,b)=>String(a.Nama).localeCompare(String(b.Nama),'id')),n=d.n,T={B:4,S:5,K:6,P:7};
+  const info=[meta.kelas||d.Kelas,meta.mapel||d.Mapel,meta.guru?'Guru '+meta.guru:''].filter(Boolean).join(' - ');
+  const cnt=(x,k)=>M.filter(m=>m.r[x][1]===k),nm=(m,j)=>m.Nama+(j?' ('+j+')':'');
+  
+  const kat={Mudah:0,Sedang:0,Sulit:0};S.forEach(x=>{if(kat[x.saran]!=null)kat[x.saran]++});
+  const alp=d.alpha==null?'Dihitung bila minimal 10 murid selesai':d.alpha+(d.alpha>=0.7?' (baik)':d.alpha>=0.5?' (cukup)':' (rendah)');
+  const rows1=[[{v:'Laporan ujian: '+d.Judul,s:1}],[info?{v:info,s:13}:''],[],
+    [{v:'Murid sudah selesai',s:3},{v:d.n,s:11}],[{v:'Murid belum selesai (tidak dihitung)',s:3},{v:d.belum||0,s:11}],[{v:'Jumlah soal',s:3},{v:S.length,s:11}],
+    [{v:'Skor rata-rata',s:3},{v:d.skorRata,s:8}],[{v:'Skor tertinggi',s:3},{v:d.skorMax,s:8}],[{v:'Skor terendah',s:3},{v:d.skorMin,s:8}],
+    [{v:'Reliabilitas soal (Cronbach alpha)',s:3},{v:alp,s:3}],[],
+    [{v:'Tingkat kesukaran soal',s:2},{v:'Jumlah soal',s:2}],
+    ...(d.n>=5?[['Mudah (80% ke atas benar)',kat.Mudah],['Sedang (40 sampai 79% benar)',kat.Sedang],['Sulit (di bawah 40% benar)',kat.Sulit]].map(r=>[{v:r[0],s:3},{v:r[1],s:11}]):[[{v:'Tampil bila minimal 5 murid selesai',s:3}]]),[]];
+  const per=S.filter(x=>(x.tanda||[]).length);
+  rows1.push([{v:'Soal yang perlu diperiksa',s:2},{v:'Catatan',s:2}]);
+  if(per.length)per.forEach(x=>rows1.push([{v:'Soal no. '+x.No,s:3},{v:x.tanda.join('; '),s:3}]));else rows1.push([{v:'Tidak ada',s:3},{v:'',s:3}]);
+  rows1.push([],[{v:'Cara membaca',s:2}],
+    [{v:'% benar = rata-rata nilai soal; jawaban sebagian ikut aturan ujian. Makin kecil makin sulit.',s:13}],
+    [{v:'Daya pembeda = selisih nilai 27% murid teratas dan 27% terbawah (tampil mulai 10 murid). 0,40 ke atas sangat baik, 0,30 sampai 0,39 baik, 0,20 sampai 0,29 cukup, di bawah 0,20 perlu direvisi, negatif berarti periksa kunci atau kalimat soal.',s:13}],
+    [{v:'Lembar Jawaban siswa: hijau = benar, merah = salah, kuning = benar sebagian, abu-abu (-) = tidak dijawab.',s:13}]);
+  
+  const H2=['No','Jenis','Pertanyaan','Kunci','Benar (murid)','Sebagian','Salah','Tidak menjawab','% benar','Kategori','Daya pembeda','Arti daya pembeda','Sebaran jawaban','Catatan','Yang menjawab benar','Yang menjawab benar sebagian (jawaban)','Yang menjawab salah (jawaban)','Yang tidak menjawab'];
+  const seb=x=>(x.dist||[]).map((v,i)=>x.Jenis==='BS'?`P${i+1}: ${v}%`:`${'ABCDE'[i]}: ${v}${String(x.Kunci).indexOf('ABCDE'[i])>=0?'*':''}`).join(' | ');
+  const rows2=[[{v:'Analisis soal: '+d.Judul,s:1}],[{v:d.n+' murid selesai, skor rata-rata '+d.skorRata+(info?' | '+info:''),s:13}],[],H2.map(h=>({v:h,s:2}))];
+  S.forEach((x,i)=>{const b=cnt(i,'B'),p=cnt(i,'P'),sl=cnt(i,'S'),k=cnt(i,'K');
+    rows2.push([{v:x.No,s:11},{v:x.Jenis||'',s:11},{v:x.Pertanyaan||'(tanpa teks)',s:3},{v:x.Kunci,s:12},{v:b.length,s:11},{v:p.length,s:11},{v:sl.length,s:11},{v:k.length,s:11},
+      {v:x.pct,s:8},{v:x.saran||'-',s:11},x.pembeda==null?{v:'-',s:11}:{v:x.pembeda,s:9},{v:x.ketPembeda||'-',s:11},{v:seb(x),s:3},{v:(x.tanda||[]).join('; ')||'-',s:3},
+      {v:b.map(m=>m.Nama).join(', ')||'-',s:3},{v:p.map(m=>nm(m,m.r[i][0])).join(', ')||'-',s:3},{v:sl.map(m=>nm(m,m.r[i][0])).join(', ')||'-',s:3},{v:k.map(m=>m.Nama).join(', ')||'-',s:3}])});
+  
+  const F=['No','NIS','Nama','Skor','Benar','Sebagian','Salah','Kosong'],rows3=[[{v:'Jawaban siswa: '+d.Judul,s:1}],[{v:'Hijau = benar, merah = salah, kuning = benar sebagian, abu-abu (-) = tidak dijawab',s:13}],[],
+    [...F.map(h=>({v:h,s:2})),...S.map(x=>({v:x.No,s:2}))],
+    [{v:'',s:12},{v:'',s:12},{v:'KUNCI',s:12},{v:'',s:12},{v:'',s:12},{v:'',s:12},{v:'',s:12},{v:'',s:12},...S.map(x=>({v:x.Kunci,s:12}))]];
+  M.forEach((m,mi)=>{const c=k=>m.r.filter(a=>a[1]===k).length;
+    rows3.push([{v:mi+1,s:11},{v:m.NIS||'',s:11},{v:m.Nama,s:3},{v:m.Skor,s:8},{v:c('B'),s:11},{v:c('P'),s:11},{v:c('S'),s:11},{v:c('K'),s:11},...m.r.map(a=>({v:a[1]==='K'?'-':a[0],s:T[a[1]]||6}))])});
+  rows3.push([]);
+  const blank=[{v:'',s:0},{v:'',s:0},{v:'% benar',s:10},{v:'',s:0},{v:'',s:0},{v:'',s:0},{v:'',s:0},{v:'',s:0}];
+  rows3.push([...blank,...S.map(x=>({v:x.pct,s:8}))]);
+  rows3.push([{v:'',s:0},{v:'',s:0},{v:'Tidak menjawab',s:10},{v:'',s:0},{v:'',s:0},{v:'',s:0},{v:'',s:0},{v:'',s:0},...S.map(x=>({v:x.kosong,s:11}))]);
+  return [{name:'Ringkasan',rows:rows1,cols:[44,70]},
+    {name:'Analisis soal',rows:rows2,cols:[5,8,60,10,10,10,8,11,10,11,11,22,34,44,40,40,48,34],freeze:{r:4,c:3}},
+    {name:'Jawaban siswa',rows:rows3,cols:[5,14,30,8,8,9,8,8,...S.map(()=>6)],freeze:{r:5,c:3}}]}
+function lpUnduh(d,meta){
+  if(!d||!d.murid||!d.soal)throw new Error('Data laporan belum lengkap');
+  bkxSimpanBerkas(lpXlsx(lpBangun(d,meta)),'laporan-ujian-'+(bkxNama(d.Judul)||'ujian')+'.xlsx')}
+
+async function btUnduh(){const d=BT.d;if(!d)return;const b=$('#bt-xl'),t=b?b.textContent:'';if(b){b.disabled=true;b.textContent='Menyiapkan...'}
+  try{const r=await api('bank.laporan',{Ujian_ID:d.Ujian_ID});if(!r.n)toast('Belum ada murid yang selesai mengerjakan ujian ini',1);else{lpUnduh(r,{});toast('File diunduh')}}
+  catch(e){fail(e)}
+  const c=$('#bt-xl');if(c){c.disabled=false;c.textContent=t||'Unduh Excel'}}
 
  
 const BS={mapel:'',bab:'',tg:'',jn:'',q:'',hal:1,sel:{},list:null,n:0,tmr:0};
