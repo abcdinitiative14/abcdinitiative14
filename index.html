@@ -1261,7 +1261,7 @@ function ptDraw(penuh){const R=PANTAU_UJ.rows,el=$('#ptbody');if(!R||!el)return;
    <input id="ptq" placeholder="Cari judul atau guru..." style="max-width:210px" value="${esc(PANTAU_UJ.q)}" oninput="PANTAU_UJ.q=this.value;ptTabel()">
    <label class="row" style="gap:6px;margin:0"><input type="checkbox" style="width:auto" id="ptb" ${PANTAU_UJ.bad?'checked':''} onchange="PANTAU_UJ.bad=this.checked;ptTabel()"> Hanya yang perlu diperbaiki</label>
    <button class="btn ghost sm" type="button" onclick="ptResetFilter()">Reset filter</button>
-   <button class="btn sm" onclick="ptPengingat()">Salin pengingat per guru</button></div>
+   <button class="btn sm" onclick="ptPengingat()">Salin pengingat per guru</button> <button class="btn sm" onclick="ptIngatkanSemua()">Ingatkan lewat WA</button></div>
   <div class="tw" id="pttab"></div>`;
   ptTabel()}
 
@@ -1280,25 +1280,61 @@ function ptTabel(){const el=$('#pttab');if(!el)return;const l=ptSaring();
       <td>${u.Durasi} menit<br><small>${esc(kum)}</small></td>
       <td><b>${u.Soal}</b> soal${u.Sesi?' <small>('+u.Sesi+' sesi)</small>':''}<br><small>${u.Siswa} murid${u.Mulai_N===null?'':' &middot; '+u.Mulai_N+' mulai, '+u.Selesai_N+' selesai'}</small></td>
       <td>${(u.Masalah||[]).map(m=>ptBadge(m.lv,m.t)).join('')||ptBadge('ok','Tidak ada catatan')}</td>
-      <td class="row"><button class="btn sm" onclick="ptHasil('${esc(u.Ujian_ID)}')">Hasil</button>${ptBermasalah(u).length?`<button class="btn ghost sm" onclick="ptSalin('${esc(u.Ujian_ID)}')">Salin pengingat</button>`:''}</td></tr>`}).join('')+'</table>'
+      <td class="row"><button class="btn sm" onclick="ptHasil('${esc(u.Ujian_ID)}')">Hasil</button>${ptBermasalah(u).length?`<button class="btn ghost sm" onclick="ptSalin('${esc(u.Ujian_ID)}')">Salin pengingat</button><button class="btn ghost sm" onclick="ptIngatkanUjian('${esc(u.Ujian_ID)}')">Ingatkan</button>`:''}</td></tr>`}).join('')+'</table>'
     :'<div class="empty">Tidak ada ujian yang cocok.</div>'}
 
-// teks pengingat: per guru, hanya catatan bad dan warn (info tidak dimasukkan)
+
 function ptTeks(list){const per={};
   list.forEach(u=>{const m=ptBermasalah(u);if(!m.length)return;(per[u.Guru]=per[u.Guru]||[]).push(`- ${u.Judul} (${u.Kelas} - ${u.Mapel}, ${u.Mulai_Teks}): ${m.map(x=>x.t).join('; ')}`)});
   const gs=Object.keys(per).sort();
   return gs.map(g=>`Yth. Bapak/Ibu ${g},\nMohon periksa pengaturan ujian berikut:\n${per[g].join('\n')}`).join('\n\n')}
 function ptPengingat(){const t=ptTeks(ptSaring());if(!t){toast('Tidak ada ujian yang perlu diingatkan pada daftar ini');return}ptSalin(null,t)}
+
+
+const PW={cache:{},buka:{}};
+const pwNm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
+const pwKunci=x=>x.id?'i:'+x.id:'n:'+pwNm(x.nama);
+
+const pwBlok=t=>String(t||'').split(/\n\n(?=Yth\. Bapak\/Ibu )/).map(b=>{const m=/^Yth\. Bapak\/Ibu (.+?)(?: \(wali kelas\))?,/.exec(b);return m?{guru:m[1],teks:b}:null}).filter(Boolean);
+async function pwNomor(items){const now=Date.now(),baru=items.filter(x=>{const c=PW.cache[pwKunci(x)];return !c||now-c.t>60000});   
+  if(baru.length){const r=await api('wa.nomorGuru',{items:baru});baru.forEach((x,i)=>{PW.cache[pwKunci(x)]=Object.assign({t:now},r[i])})}
+  return items.map(x=>PW.cache[pwKunci(x)])}
+function pwKirim(teks,hint){const b=pwBlok(teks)[0];if(!b){toast('Tidak ada yang perlu diingatkan.',1);return}
+  const x={id:(hint&&hint.id)||'',nama:(hint&&hint.nama)||b.guru},w=window.open('','_blank');   
+  pwNomor([x]).then(([r])=>{
+    if(r&&r.no){const url='https://wa.me/'+r.no+'?text='+encodeURIComponent(b.teks);if(w){try{w.opener=null}catch(e){}w.location.href=url}else pwPanel([b])}
+    else{if(w)w.close();toast(r&&r.ambigu?'Ada lebih dari satu guru bernama '+x.nama+'. Salin pengingat lalu kirim manual.':'Nomor WA '+x.nama+' belum ada. Isi di menu Pengingat WA, tab Nomor WA, peran Guru.',1)}
+  }).catch(e=>{if(w)w.close();fail(e)})}
+function pwTutup(){const o=document.getElementById('pw-ov');if(o)o.remove()}
+async function pwPanel(bl){if(!bl.length){toast('Tidak ada guru yang perlu diingatkan pada daftar ini.');return}
+  pwTutup();const o=document.createElement('div');o.id='pw-ov';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML='<div style="background:#fff;color:#111;max-width:560px;width:100%;border-radius:8px;padding:18px;max-height:90vh;overflow:auto"><p>Memuat nomor...</p></div>';document.body.appendChild(o);
+  o.onclick=e=>{if(e.target===o)pwTutup()};
+  try{pwIsi(bl,await pwNomor(bl.map(b=>({id:'',nama:b.guru}))))}catch(e){pwTutup();fail(e)}}
+function pwIsi(bl,nom){const o=document.querySelector('#pw-ov>div');if(!o)return;PW.buka={};
+  o.innerHTML=`<div class="row" style="justify-content:space-between"><b>Ingatkan lewat WhatsApp</b><button class="btn ghost sm" data-x="1">Tutup</button></div><p><small>Tekan Kirim: WhatsApp terbuka langsung ke nomor guru dengan pesan siap kirim. <span id="pw-c">0 dari ${bl.length} dibuka</span></small></p>`+
+  bl.map((b,i)=>{const r=nom[i]||{};return `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #e3e9ee"><div style="flex:1;min-width:0"><b>${esc(b.guru)}</b><br><small>${r.no?'WA '+esc(r.no):(r.ambigu?'Ada lebih dari satu guru bernama sama':'Nomor WA belum ada')}</small></div>${r.no?`<a class="btn sm" data-w="${i}" href="https://wa.me/${esc(r.no)}?text=${encodeURIComponent(b.teks)}" target="_blank" rel="noopener noreferrer">Kirim via WA</a>`:`<button class="btn ghost sm" data-s="${i}">Salin pesan</button>`}</div>`}).join('');
+  o.onclick=e=>{const t=e.target,a=t.closest&&t.closest('a[data-w]');
+    if(a){PW.buka[a.dataset.w]=1;a.className='btn sm ghost';a.textContent='Sudah dibuka';const c=document.getElementById('pw-c');if(c)c.textContent=Object.keys(PW.buka).length+' dari '+bl.length+' dibuka';return}
+    if(t.dataset&&t.dataset.x){pwTutup();return}
+    if(t.dataset&&t.dataset.s!==undefined)ptSalin(null,bl[Number(t.dataset.s)].teks)}}
+function ptIngatkanUjian(id){const l=(PANTAU_UJ.rows||[]).filter(x=>x.Ujian_ID===id);pwKirim(ptTeks(l),l[0]?{id:l[0].Guru_ID,nama:l[0].Guru}:null)}
+function ptIngatkanSemua(){pwPanel(pwBlok(ptTeks(ptSaring())))}
+function pnIngatkan(id){const l=id?((PANTAU_NILAI.d.rows)||[]).filter(r=>r.Pengampu_ID===id):pnSaring();
+  if(id)pwKirim(pnTeks(l),l[0]?{id:l[0].Guru_ID,nama:l[0].Guru}:null);else pwPanel(pwBlok(pnTeks(l)))}
+function prIngatkan(id){const l=id?(PANTAU_RAPOR.d.rows).filter(r=>r.Kelas_ID===id):prSaring();
+  if(id)pwKirim(prTeks(l).teks,l[0]?{id:l[0].Wali_ID,nama:l[0].Wali}:null);else pwPanel(pwBlok(prTeks(l).teks))}
 function ptSalin(id,teks){const t=teks||ptTeks((PANTAU_UJ.rows||[]).filter(u=>u.Ujian_ID===id));if(!t)return;
   const ok=()=>toast('Pengingat disalin. Tempel di WhatsApp atau pesan lain.');
   const lama=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let b=false;try{b=document.execCommand('copy')}catch(e){}a.remove();b?ok():toast('Tidak bisa menyalin otomatis. Salin teks secara manual.',1)};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,lama);else lama()}
 
-
-
+/* ---------- Pantau ujian: hasil per ujian + unduhan (admin, hanya baca) ----------
+   Rute ujian.sinkron / ujian.hasil / ujian.hasilRinci (Pengampu.gs) menjalankan rute guru atas nama guru pemilik ujian, jadi isinya sama dengan layar guru.
+   Hanya dimuat saat tombol Hasil ditekan (satu ujian), bukan untuk seluruh daftar. Excel memakai unXlsx/bkxSimpanBerkas/unNama seperti layar guru; bila tidak ada, CSV. */
 const PTH={id:'',res:null,sink:null,sibuk:false};
 const ptNum=v=>v===''||v==null||isNaN(Number(v))?'':Number(v);
-function ptUnduhBerkas(nama,a,hdr,lebar,fmt){   
+function ptUnduhBerkas(nama,a,hdr,lebar,fmt){   // a = baris-baris; hdr = indeks baris judul kolom
   if(typeof unXlsx==='function'&&typeof bkxSimpanBerkas==='function'){bkxSimpanBerkas(unXlsx('Data',a,hdr,lebar,fmt||{}),nama+'.xlsx');return 'xlsx'}
   pgUnduh(nama+'.csv','\uFEFF'+a.map(r=>r.map(pgCsvSel).join(',')).join('\r\n'),'text/csv;charset=utf-8');return 'csv'}
 const ptNama=t=>typeof unNama==='function'?unNama(t):String(t||'ujian').replace(/[^A-Za-z0-9._-]+/g,'-').slice(0,60);
@@ -1318,8 +1354,8 @@ function ptHasilDraw(){const r=PTH.res,u=r.ujian,el=$('#pthbody');if(!r||!el)ret
     (sk?`<br>Mode Supabase: hasil terbaru sudah disinkronkan (${sk.Diambil} baru${sk.Berjalan?'; '+sk.Berjalan+' murid masih mengerjakan dan tampil setelah selesai atau waktunya habis':''}).`:'');
   el.innerHTML=`<p class="row"><button class="btn" onclick="ptHasilXlsx()">Unduh Excel</button><button class="btn ghost" onclick="ptHasilMuat()">Muat ulang</button></p>`+
     (r.siswa.length?`<div class="tw"><table><tr><th>Siswa</th><th>Status</th><th>Skor</th><th>Mulai</th><th>Selesai</th><th>Keluar halaman</th><th></th></tr>`+r.siswa.map(x=>`<tr><td>${esc(x.Nama_Siswa)}<br><small>${esc(x.NIS)}</small></td><td>${esc(x.Status)}</td><td><b>${x.Skor===''&&x.Status==='Selesai'&&ur?'<small>Belum dinilai</small>':esc(x.Skor)}</b></td><td>${esc(x.Mulai_Teks)}</td><td>${esc(x.Selesai_Teks)}</td><td>${typeof exkTeks==='function'?exkTeks(x):esc(x.Keluar_N||0)}</td><td>${x.Status==='Selesai'?`<button class="btn ghost sm" onclick="ptTinjau('${esc(x.Siswa_ID)}')">${ur?'Lihat jawaban':'Tinjau'}</button>`:''}</td></tr>`).join('')+'</table></div>':'<div class="empty">Belum ada siswa untuk ujian ini.</div>')}
-
-
+/* ---------- Pantau ujian: tinjau jawaban satu murid (admin, hanya baca; rute ujian.tinjau dan ujian.fotoGet di PantauTinjau.gs) ----------
+   Pilihan ganda / PG kompleks / Benar-Salah: jawaban murid, kunci, benar atau salah, pembahasan. Uraian: jawaban (teks dan foto), nilai dari guru per soal, pedoman. */
 const ptBg=(t,c)=>`<span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;color:#fff;background:${c}">${t}</span>`;
 function ptKerangkaHasil(){M(`<div class="row" style="justify-content:space-between"><h2>Hasil ujian</h2><button class="btn ghost" onclick="vPantauUjian()">Kembali ke Pantau ujian</button></div><p><small id="pthinfo">Memuat hasil...</small></p><div id="pthbody"><div class="skel"></div></div>`)}
 function ptKembaliHasil(){ptKerangkaHasil();if(PTH.res)ptHasilDraw();else ptHasilMuat()}
@@ -1411,7 +1447,7 @@ function pnDraw(){const P=PANTAU_NILAI,d=P.d,el=$('#pnbody');if(!d||!el)return;c
    <input id="pnq" placeholder="Cari guru atau mapel..." style="max-width:200px" value="${esc(P.q)}" oninput="PANTAU_NILAI.q=this.value;pnTabel()"></div>
   <div class="row" style="margin:8px 0"><label class="row" style="gap:6px;margin:0">Ingatkan bila kelengkapan di bawah <input id="pnbt" type="number" min="1" max="100" style="width:72px" value="${esc(P.batas)}" onchange="PANTAU_NILAI.batas=Math.min(100,Math.max(1,Number(this.value)||100));pnDraw()"> %</label>
    <input id="pntg" placeholder="Tenggat (opsional), mis. Jumat 5 Des" style="max-width:260px" value="${esc(P.tenggat)}" oninput="PANTAU_NILAI.tenggat=this.value">
-   <button class="btn sm" onclick="pnPengingat()">Salin pengingat per guru</button></div>
+   <button class="btn sm" onclick="pnPengingat()">Salin pengingat per guru</button> <button class="btn sm" onclick="pnIngatkan()">Ingatkan lewat WA</button></div>
   <div class="tw" id="pntab"></div>`;
   pnTabel()}
 function pnSaring(){const P=PANTAU_NILAI,q=(P.q||'').toLowerCase();return((P.d&&P.d.rows)||[]).filter(r=>(!P.st||r.Status===P.st)&&(!P.kelas||r.Kelas_ID===P.kelas)&&(!P.mapel||r.Mapel_ID===P.mapel)&&(!P.guru||r.Guru_ID===P.guru)&&(!q||(r.Guru+' '+r.Mapel+' '+r.Kelas).toLowerCase().includes(q)))}
@@ -1421,7 +1457,7 @@ function pnTabel(){const el=$('#pntab');if(!el)return;const l=pnSaring();
     return `<tr><td>${esc(r.Kelas)}</td><td>${esc(r.Mapel)}</td><td>${esc(r.Guru)}</td><td>${r.Murid}</td><td>${r.Kolom?ptBar(r.Persen)+`<br><small>${r.Terisi} dari ${r.Total}</small>`:'<small>-</small>'}</td>
       <td>${r.Penuh} / ${r.Sebagian} / ${r.Kosong}</td><td>${r.KomponenKosong.length?esc(r.KomponenKosong.join(', ')):'<small>-</small>'}</td><td>${ptTgl(r.Terakhir)}</td>
       <td>${ptBadge(warna,r.Status)}${(r.Masalah||[]).map(m=>ptBadge(m.lv,m.t)).join('')}</td>
-      <td class="row"><button class="btn ghost sm" onclick="pnRincian('${esc(r.Pengampu_ID)}')">Rincian</button>${pnPerlu(r)?`<button class="btn ghost sm" onclick="pnPengingat('${esc(r.Pengampu_ID)}')">Salin pengingat</button>`:''}</td></tr>`}).join('')+'</table>'
+      <td class="row"><button class="btn ghost sm" onclick="pnRincian('${esc(r.Pengampu_ID)}')">Rincian</button>${pnPerlu(r)?`<button class="btn ghost sm" onclick="pnPengingat('${esc(r.Pengampu_ID)}')">Salin pengingat</button><button class="btn ghost sm" onclick="pnIngatkan('${esc(r.Pengampu_ID)}')">Ingatkan</button>`:''}</td></tr>`}).join('')+'</table>'
     :'<div class="empty">Tidak ada penugasan yang cocok.</div>'}
 function pnTeks(list){const P=PANTAU_NILAI,per={};
   list.filter(pnPerlu).forEach(r=>{(per[r.Guru]=per[r.Guru]||[]).push(`- ${r.Mapel} kelas ${r.Kelas}: `+(r.Terisi?`terisi ${r.Persen}% (${r.Penuh} dari ${r.Murid} murid lengkap)`:'belum ada nilai yang diinput')+(r.KomponenKosong.length?`; kolom belum terisi sama sekali: ${r.KomponenKosong.join(', ')}`:''))});
@@ -1462,7 +1498,7 @@ function prDraw(){const P=PANTAU_RAPOR,d=P.d,el=$('#prbody');if(!d||!el)return;c
    <select aria-label="Status" style="max-width:150px" onchange="PANTAU_RAPOR.st=this.value;prTabel()">${ptPilih(0,[['Siap','Siap'],['Belum siap','Belum siap']],P.st,'Semua status')}</select>
    <select aria-label="Kelas" style="max-width:170px" onchange="PANTAU_RAPOR.kelas=this.value;prTabel()">${ptPilih(0,ptUniq(R,'Kelas_ID','Kelas'),P.kelas,'Semua kelas')}</select>
    <input placeholder="Cari wali kelas..." style="max-width:200px" value="${esc(P.q)}" oninput="PANTAU_RAPOR.q=this.value;prTabel()"></div>
-  <div class="row" style="margin:8px 0"><input placeholder="Tenggat (opsional), mis. Jumat 12 Des" style="max-width:260px" value="${esc(P.tenggat)}" oninput="PANTAU_RAPOR.tenggat=this.value"><button class="btn sm" onclick="prPengingat()">Salin pengingat per wali kelas</button></div>
+  <div class="row" style="margin:8px 0"><input placeholder="Tenggat (opsional), mis. Jumat 12 Des" style="max-width:260px" value="${esc(P.tenggat)}" oninput="PANTAU_RAPOR.tenggat=this.value"><button class="btn sm" onclick="prPengingat()">Salin pengingat per wali kelas</button> <button class="btn sm" onclick="prIngatkan()">Ingatkan lewat WA</button></div>
   <div class="tw" id="prtab"></div>`;
   prTabel()}
 function prSaring(){const P=PANTAU_RAPOR,q=(P.q||'').toLowerCase();return((P.d&&P.d.rows)||[]).filter(r=>(!P.st||r.Status===P.st)&&(!P.kelas||r.Kelas_ID===P.kelas)&&(!q||(r.Wali+' '+r.Kelas).toLowerCase().includes(q)))}
@@ -1474,7 +1510,7 @@ function prTabel(){const el=$('#prtab');if(!el)return;const l=prSaring();
       <td>${ok(!r.Mid.tanpaCatatan,r.Mid.tanpaCatatan?r.Mid.tanpaCatatan+' murid tanpa catatan':'Catatan lengkap')}</td>
       <td>${ok(r.Sem.fase,'Fase')}${ok(r.Sem.kokur,'Kokurikuler')}${ok(!r.Sem.capaian,r.Sem.capaian?r.Sem.capaian+' mapel capaian kurang':'Capaian lengkap')}${ok(!r.Sem.kehadiran,r.Sem.kehadiran?r.Sem.kehadiran+' murid kehadiran kurang':'Kehadiran lengkap')}${ok(!r.Sem.catatan,r.Sem.catatan?r.Sem.catatan+' murid tanpa catatan wali':'Catatan wali lengkap')}</td>
       <td>${ptTgl(r.Terakhir)}</td><td>${(r.Masalah||[]).map(m=>ptBadge(m.lv,m.t)).join('')||ptBadge('ok','Tidak ada catatan')}</td>
-      <td class="row"><button class="btn ghost sm" onclick="prCek('${esc(r.Kelas_ID)}')">Cek rapor</button>${r.Masalah.some(m=>m.lv!=='info')&&r.Wali_ID?`<button class="btn ghost sm" onclick="prPengingat('${esc(r.Kelas_ID)}')">Salin pengingat</button>`:''}</td></tr>`}).join('')+'</table>'
+      <td class="row"><button class="btn ghost sm" onclick="prCek('${esc(r.Kelas_ID)}')">Cek rapor</button>${r.Masalah.some(m=>m.lv!=='info')&&r.Wali_ID?`<button class="btn ghost sm" onclick="prPengingat('${esc(r.Kelas_ID)}')">Salin pengingat</button><button class="btn ghost sm" onclick="prIngatkan('${esc(r.Kelas_ID)}')">Ingatkan</button>`:''}</td></tr>`}).join('')+'</table>'
     :'<div class="empty">Tidak ada kelas yang cocok.</div>'}
 // pengingat: per wali kelas (satu guru bisa wali beberapa kelas); kelas tanpa wali dicatat terpisah untuk admin
 function prTeks(list){const P=PANTAU_RAPOR,per={},tanpa=[];
