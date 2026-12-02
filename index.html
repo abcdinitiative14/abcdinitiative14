@@ -1127,14 +1127,15 @@ function pgImUnduh(){const L=[['baris','username','nama','role','password_baru',
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{PGI=pgImBaru();PGU.id='';PGU.rows=[];PGU.wali=[];PGW={ids:[],pw:'',sibuk:false,hasil:null}});
 
 
-/* ===== Pembagian murid: satu mapel di satu kelas boleh dipegang sampai 4 guru (mis. reguler dan ICP) =====
+/* ===== Pembagian murid: satu mapel di satu kelas boleh dipegang beberapa guru (mis. reguler dan ICP; batas maksimal diatur di server: AMPU_MAKS_ di Master.gs) =====
    Server: Pengampu.gs (bagi.ringkas, bagi.data, bagi.simpan). Menambah guru ke mapel-kelas yang sama: Pengguna > Kelas & Mapel pada akun guru. */
+const ampuMaks=()=>(typeof CARI_AMPU!=='undefined'&&CARI_AMPU.d&&CARI_AMPU.d.maks)||4;   // batas guru per mapel-kelas: dari server (ampu.cari: maks) bila ada, cadangan 4 = AMPU_MAKS_ di Master.gs
 const BG={kid:'',mid:'',utama:'',guru:[],siswa:[],sel:new Set(),q:'',tampil:[],sibuk:false};
 const bgNama=id=>{const g=BG.guru.find(x=>x.Guru_ID===id);return g?g.Nama:'(belum dibagi)'};
 
 async function vBagi(kid,mid){
   M(`<div class="row" style="justify-content:space-between"><h2>Pembagian murid per guru</h2><button class="btn ghost" onclick="vPengguna2()">Kembali ke Pengguna</button></div>
-  <p><small>Dipakai bila satu mata pelajaran di satu kelas diajar lebih dari satu guru (maksimal 4), misalnya kelas reguler dan ICP. Tambahkan guru ke kelas dan mapel yang sama lewat Pengguna &gt; tombol "Kelas &amp; Mapel" pada akun guru, lalu atur murid tiap guru di sini.
+  <p><small>Dipakai bila satu mata pelajaran di satu kelas diajar lebih dari satu guru (maksimal ${ampuMaks()}), misalnya kelas reguler dan ICP. Tambahkan guru ke kelas dan mapel yang sama lewat Pengguna &gt; tombol "Kelas &amp; Mapel" pada akun guru, lalu atur murid tiap guru di sini.
   Tanpa pembagian, guru pertama tetap mengajar seluruh kelas seperti sebelumnya.</small></p><div id="bgbody"><div class="skel"></div></div>`);
   if(kid&&mid){bagiBuka(kid,mid);return}   // dibuka dari "Cari pengampu": langsung ke kelas+mapel itu
   try{const l=await api('bagi.ringkas',{});
@@ -1221,7 +1222,7 @@ function caTabel(){const d=CARI_AMPU.d,el=$('#catab');if(!d||!el)return;const C=
     .sort((a,b)=>String(a.Kelas).localeCompare(String(b.Kelas),undefined,{numeric:true})||String(a.Mapel).localeCompare(String(b.Mapel))||String(a.Guru).localeCompare(String(b.Guru)));
   const kn=(d.kelas.find(k=>k.Kelas_ID===C.kelas)||{}).Nama,mn=(d.mapel.find(m=>m.Mapel_ID===C.mapel)||{}).Nama;
   let sum='';
-  if(C.kelas&&C.mapel){sum=l.length?`<div class="dcard" style="padding:10px 14px;margin:8px 0"><b>${esc(mn)}</b> di kelas <b>${esc(kn)}</b>: ${l.map(r=>esc(r.Guru)+(r.Utama?' (utama)':'')).join(', ')}${l.length>1?` <small>&middot; ${l.length} guru, maksimal 4</small>`:''}</div>`
+  if(C.kelas&&C.mapel){sum=l.length?`<div class="dcard" style="padding:10px 14px;margin:8px 0"><b>${esc(mn)}</b> di kelas <b>${esc(kn)}</b>: ${l.map(r=>esc(r.Guru)+(r.Utama?' (utama)':'')).join(', ')}${l.length>1?` <small>&middot; ${l.length} guru, maksimal ${ampuMaks()}</small>`:''}</div>`
     :`<div class="dcard" style="padding:10px 14px;margin:8px 0;border-left:4px solid var(--bad,#b3261e)"><b>Belum ada guru</b> untuk ${esc(mn)} di kelas ${esc(kn)}. Tambahkan lewat Pengguna &gt; Ubah pada akun guru &gt; Kelas dan mata pelajaran.</div>`}
   else sum=`<p><small>${l.length} penugasan${C.ta?' pada tahun ajaran '+esc(C.ta):''}.</small></p>`;
   $('#casum').innerHTML=sum;
@@ -1295,7 +1296,9 @@ const PW={cache:{},buka:{}};
 const pwNm=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
 const pwKunci=x=>x.id?'i:'+x.id:'n:'+pwNm(x.nama);
 
-const pwBlok=t=>String(t||'').split(/\n\n(?=Yth\. Bapak\/Ibu )/).map(b=>{const m=/^Yth\. Bapak\/Ibu (.+?)(?: \(wali kelas\))?,/.exec(b);return m?{guru:m[1],teks:b}:null}).filter(Boolean);
+const pwBlok=t=>String(t||'').split(/\n\n(?=Yth\. Bapak\/Ibu )/).map(b=>{const m=/^Yth\. Bapak\/Ibu (.+?)(?: \(wali kelas\))?,\n/.exec(b);return m?{guru:m[1],teks:b}:null}).filter(Boolean);
+
+const pwBlokId=(t,list,nk,ik)=>pwBlok(t).map(b=>{const r=(list||[]).find(x=>x[nk]===b.guru&&x[ik]);return Object.assign(b,{id:r?String(r[ik]):''})});
 async function pwNomor(items){const now=Date.now(),baru=items.filter(x=>{const c=PW.cache[pwKunci(x)];return !c||now-c.t>60000});   
   if(baru.length){const r=await api('wa.nomorGuru',{items:baru});baru.forEach((x,i)=>{PW.cache[pwKunci(x)]=Object.assign({t:now},r[i])})}
   return items.map(x=>PW.cache[pwKunci(x)])}
@@ -1303,27 +1306,27 @@ function pwKirim(teks,hint){const b=pwBlok(teks)[0];if(!b){toast('Tidak ada yang
   const x={id:(hint&&hint.id)||'',nama:(hint&&hint.nama)||b.guru},w=window.open('','_blank');   
   pwNomor([x]).then(([r])=>{
     if(r&&r.no){const url='https://wa.me/'+r.no+'?text='+encodeURIComponent(b.teks);if(w){try{w.opener=null}catch(e){}w.location.href=url}else pwPanel([b])}
-    else{if(w)w.close();toast(r&&r.ambigu?'Ada lebih dari satu guru bernama '+x.nama+'. Salin pengingat lalu kirim manual.':'Nomor WA '+x.nama+' belum ada. Isi di menu Pengingat WA, tab Nomor WA, peran Guru.',1)}
+    else{if(w)w.close();toast(r&&r.ambigu?'Ada lebih dari satu guru bernama '+x.nama+'. Salin pengingat lalu kirim manual.':r&&r.ditemukan===false?'Guru "'+x.nama+'" tidak ditemukan di data guru, jadi nomornya tidak bisa dicari. Salin pengingat lalu kirim manual.':'Nomor WA '+x.nama+' belum diisi. Isi di menu Pengingat WA, tab Nomor WA, peran Guru.',1)}
   }).catch(e=>{if(w)w.close();fail(e)})}
 function pwTutup(){const o=document.getElementById('pw-ov');if(o)o.remove()}
 async function pwPanel(bl){if(!bl.length){toast('Tidak ada guru yang perlu diingatkan pada daftar ini.');return}
   pwTutup();const o=document.createElement('div');o.id='pw-ov';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
   o.innerHTML='<div style="background:#fff;color:#111;max-width:560px;width:100%;border-radius:8px;padding:18px;max-height:90vh;overflow:auto"><p>Memuat nomor...</p></div>';document.body.appendChild(o);
   o.onclick=e=>{if(e.target===o)pwTutup()};
-  try{pwIsi(bl,await pwNomor(bl.map(b=>({id:'',nama:b.guru}))))}catch(e){pwTutup();fail(e)}}
+  try{pwIsi(bl,await pwNomor(bl.map(b=>({id:b.id||'',nama:b.guru}))))}catch(e){pwTutup();fail(e)}}
 function pwIsi(bl,nom){const o=document.querySelector('#pw-ov>div');if(!o)return;PW.buka={};
   o.innerHTML=`<div class="row" style="justify-content:space-between"><b>Ingatkan lewat WhatsApp</b><button class="btn ghost sm" data-x="1">Tutup</button></div><p><small>Tekan Kirim: WhatsApp terbuka langsung ke nomor guru dengan pesan siap kirim. <span id="pw-c">0 dari ${bl.length} dibuka</span></small></p>`+
-  bl.map((b,i)=>{const r=nom[i]||{};return `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #e3e9ee"><div style="flex:1;min-width:0"><b>${esc(b.guru)}</b><br><small>${r.no?'WA '+esc(r.no):(r.ambigu?'Ada lebih dari satu guru bernama sama':'Nomor WA belum ada')}</small></div>${r.no?`<a class="btn sm" data-w="${i}" href="https://wa.me/${esc(r.no)}?text=${encodeURIComponent(b.teks)}" target="_blank" rel="noopener noreferrer">Kirim via WA</a>`:`<button class="btn ghost sm" data-s="${i}">Salin pesan</button>`}</div>`}).join('');
+  bl.map((b,i)=>{const r=nom[i]||{};return `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #e3e9ee"><div style="flex:1;min-width:0"><b>${esc(b.guru)}</b><br><small>${r.no?'WA '+esc(r.no):(r.ambigu?'Ada lebih dari satu guru bernama sama':r.ditemukan===false?'Nama tidak cocok dengan data guru':'Nomor WA belum diisi')}</small></div>${r.no?`<a class="btn sm" data-w="${i}" href="https://wa.me/${esc(r.no)}?text=${encodeURIComponent(b.teks)}" target="_blank" rel="noopener noreferrer">Kirim via WA</a>`:`<button class="btn ghost sm" data-s="${i}">Salin pesan</button>`}</div>`}).join('');
   o.onclick=e=>{const t=e.target,a=t.closest&&t.closest('a[data-w]');
     if(a){PW.buka[a.dataset.w]=1;a.className='btn sm ghost';a.textContent='Sudah dibuka';const c=document.getElementById('pw-c');if(c)c.textContent=Object.keys(PW.buka).length+' dari '+bl.length+' dibuka';return}
     if(t.dataset&&t.dataset.x){pwTutup();return}
     if(t.dataset&&t.dataset.s!==undefined)ptSalin(null,bl[Number(t.dataset.s)].teks)}}
 function ptIngatkanUjian(id){const l=(PANTAU_UJ.rows||[]).filter(x=>x.Ujian_ID===id);pwKirim(ptTeks(l),l[0]?{id:l[0].Guru_ID,nama:l[0].Guru}:null)}
-function ptIngatkanSemua(){pwPanel(pwBlok(ptTeks(ptSaring())))}
+function ptIngatkanSemua(){const l=ptSaring();pwPanel(pwBlokId(ptTeks(l),l,'Guru','Guru_ID'))}
 function pnIngatkan(id){const l=id?((PANTAU_NILAI.d.rows)||[]).filter(r=>r.Pengampu_ID===id):pnSaring();
-  if(id)pwKirim(pnTeks(l),l[0]?{id:l[0].Guru_ID,nama:l[0].Guru}:null);else pwPanel(pwBlok(pnTeks(l)))}
+  if(id)pwKirim(pnTeks(l),l[0]?{id:l[0].Guru_ID,nama:l[0].Guru}:null);else pwPanel(pwBlokId(pnTeks(l),l,'Guru','Guru_ID'))}
 function prIngatkan(id){const l=id?(PANTAU_RAPOR.d.rows).filter(r=>r.Kelas_ID===id):prSaring();
-  if(id)pwKirim(prTeks(l).teks,l[0]?{id:l[0].Wali_ID,nama:l[0].Wali}:null);else pwPanel(pwBlok(prTeks(l).teks))}
+  if(id)pwKirim(prTeks(l).teks,l[0]?{id:l[0].Wali_ID,nama:l[0].Wali}:null);else pwPanel(pwBlokId(prTeks(l).teks,l,'Wali','Wali_ID'))}
 function ptSalin(id,teks){const t=teks||ptTeks((PANTAU_UJ.rows||[]).filter(u=>u.Ujian_ID===id));if(!t)return;
   const ok=()=>toast('Pengingat disalin. Tempel di WhatsApp atau pesan lain.');
   const lama=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let b=false;try{b=document.execCommand('copy')}catch(e){}a.remove();b?ok():toast('Tidak bisa menyalin otomatis. Salin teks secara manual.',1)};
@@ -6925,7 +6928,7 @@ function mpNilai(){const b=$('#mp-body');GS.pair=MP.pair;NS.key='';
   nLoad()}
 async function mpSiswa(){const b=$('#mp-body'),p=MP.pair,[k,m]=p.split('|');b.innerHTML='<div class="skel"></div>';
   try{const l=await api('g.siswa',{Kelas_ID:k,Mapel_ID:m});if(MP.pair!==p||MP.tab!=='siswa'||!$('#mp-body'))return;
-    $('#mp-body').innerHTML=l.length?`<div class="tw"><table><tr><th>NIS</th><th>Nama</th></tr>`+l.map(x=>`<tr><td>${esc(x.NIS)}</td><td>${esc(x.Nama_Siswa)}</td></tr>`).join('')+'</table></div>':'<div class="empty">Belum ada siswa di kelas ini.</div>'}
+    $('#mp-body').innerHTML=l.length?`<div class="tw"><table><tr><th>NISN</th><th>Nama</th></tr>`+l.map(x=>`<tr><td>${esc(x.NIS)}</td><td>${esc(x.Nama_Siswa)}</td></tr>`).join('')+'</table></div>':'<div class="empty">Belum ada siswa di kelas ini.</div>'}
   catch(e){if(MP.pair!==p||MP.tab!=='siswa')return;if(typeof dsGagal==='function')dsGagal('#mp-body',mpSiswa,e);fail(e)}}
 /* dipanggil Fase3UI setelah simpan/batal/kembali: di halaman ini cukup gambar ulang isi tab (kartu dan lencana ikut segar) */
 function gHome(){if($('#mp-body')){mpTabs();mpBody()}else vGTugas()}
@@ -7519,7 +7522,7 @@ async function bmtSimpan(){const b=$('#bmf-sv');b.disabled=true;b.textContent='M
     await api('bm.save',{id:BMT.f.id,Mapel_ID:BMT.mapel,Bab:$('#bmf-b').value,Judul:$('#bmf-j').value,Isi:$('#bmf-i').value,File_URL:$('#bmf-l').value,Tag:$('#bmf-g').value,Status:$('#bmf-s').value,Bagikan:$('#bmf-bg').value,file:fl,hapusLampiran:!!($('#bmf-hf')&&$('#bmf-hf').checked),lain,hapusLain:hl});
     toast('Materi tersimpan');BMT.sel={};BMT.d=await api('bm.mapel');BMT.bab='';bmtDraw()}
   catch(e){fail(e);b.disabled=false;b.textContent='Simpan'}}
- 
+/* ---------- tarik ke kelas ---------- */
 async function bmtTarik(ids){MT('<div class="skel"></div>');let k;
   try{k=(await api('bm.kelas',{Mapel_ID:BMT.mapel})).kelas}catch(e){fail(e);bmtDraw();return}
   if(!k.length){toast('Anda belum mengampu kelas untuk mapel ini.',1);bmtDraw();return}
@@ -7610,6 +7613,7 @@ async function btTerapkan(){const items=Object.keys(BT.sel).map(k=>({Bank_ID:k,T
    Data dari rute bank.laporan. Dipakai Guru (tombol di layar Statistik soal) dan Admin (Pantau > Ujian > Statistik soal).
    Tiga lembar: Ringkasan, Analisis soal (siapa yang benar/salah/tidak menjawab per soal), Jawaban siswa (matriks murid x soal berwarna). */
 function lpXlsx(sheets){
+  const P='http:'+'/'+'/schemas.openxmlformats.org/';
   const L=n=>{let s='';n++;while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
   const sheetXml=sh=>{let sd='';
     sh.rows.forEach((r,ri)=>{let cs='';(r||[]).forEach((c,ci)=>{if(c==null||c==='')return;
@@ -7617,15 +7621,15 @@ function lpXlsx(sheets){
       cs+=typeof v==='number'&&isFinite(v)?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${bkxXe(v)}</t></is></c>`});
       sd+=`<row r="${ri+1}">${cs}</row>`});
     const f=sh.freeze,pane=f?`<sheetViews><sheetView workbookViewId="0"><pane${f.c?` xSplit="${f.c}"`:''}${f.r?` ySplit="${f.r}"`:''} topLeftCell="${L(f.c||0)}${(f.r||0)+1}" activePane="${f.r&&f.c?'bottomRight':f.r?'bottomLeft':'topRight'}" state="frozen"/></sheetView></sheetViews>`:'';
-    return BKX_X+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+pane+'<cols>'+sh.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>'+sd+'</sheetData></worksheet>'};
-  const files={},N=sheets.length,R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-  files['[Content_Types].xml']=BKX_X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>';
-  files['_rels/.rels']=BKX_X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
-  files['xl/workbook.xml']=BKX_X+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets>`+sheets.map((s,i)=>`<sheet name="${bkxXe(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>';
-  files['xl/_rels/workbook.xml.rels']=BKX_X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+`<Relationship Id="rId${N+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`;
+    return BKX_X+'<worksheet xmlns="'+P+'spreadsheetml/2006/main">'+pane+'<cols>'+sh.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>'+sd+'</sheetData></worksheet>'};
+  const files={},N=sheets.length,R=P+'officeDocument/2006/relationships';
+  files['[Content_Types].xml']=BKX_X+'<Types xmlns="'+P+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>';
+  files['_rels/.rels']=BKX_X+`<Relationships xmlns="${P}package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  files['xl/workbook.xml']=BKX_X+`<workbook xmlns="${P}spreadsheetml/2006/main" xmlns:r="${R}"><sheets>`+sheets.map((s,i)=>`<sheet name="${bkxXe(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>';
+  files['xl/_rels/workbook.xml.rels']=BKX_X+'<Relationships xmlns="'+P+'package/2006/relationships">'+sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+`<Relationship Id="rId${N+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`;
   const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/></patternFill></fill>`,al=(h,w)=>`<alignment${h?` horizontal="${h}"`:''} vertical="top"${w?' wrapText="1"':''}/>`;
   const xf=(o)=>`<xf numFmtId="${o.nf||0}" fontId="${o.f||0}" fillId="${o.fi||0}" borderId="${o.b||0}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${al(o.h,o.w)}</xf>`;
-  files['xl/styles.xml']=BKX_X+'<style'+'Sheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts>'+
+  files['xl/styles.xml']=BKX_X+'<style'+'Sheet xmlns="'+P+'spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts>'+
     '<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF0A2540"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF5F6B7A"/><name val="Calibri"/></font></fonts>'+
     '<fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('0A8F9D')+fill('DDF3E4')+fill('FADBD8')+fill('E9ECEF')+fill('FFF3C4')+fill('DCEBFA')+'</fills>'+
     '<borders count="2"><border/><border><left style="thin"><color rgb="FFB8C2CC"/></left><right style="thin"><color rgb="FFB8C2CC"/></right><top style="thin"><color rgb="FFB8C2CC"/></top><bottom style="thin"><color rgb="FFB8C2CC"/></bottom></border></borders>'+
@@ -7637,7 +7641,6 @@ function lpBangun(d,meta){
   meta=meta||{};const S=d.soal||[],M=(d.murid||[]).slice().sort((a,b)=>String(a.Nama).localeCompare(String(b.Nama),'id')),n=d.n,T={B:4,S:5,K:6,P:7};
   const info=[meta.kelas||d.Kelas,meta.mapel||d.Mapel,meta.guru?'Guru '+meta.guru:''].filter(Boolean).join(' - ');
   const cnt=(x,k)=>M.filter(m=>m.r[x][1]===k),nm=(m,j)=>m.Nama+(j?' ('+j+')':'');
-  
   const kat={Mudah:0,Sedang:0,Sulit:0};S.forEach(x=>{if(kat[x.saran]!=null)kat[x.saran]++});
   const alp=d.alpha==null?'Dihitung bila minimal 10 murid selesai':d.alpha+(d.alpha>=0.7?' (baik)':d.alpha>=0.5?' (cukup)':' (rendah)');
   const rows1=[[{v:'Laporan ujian: '+d.Judul,s:1}],[info?{v:info,s:13}:''],[],
@@ -7653,7 +7656,6 @@ function lpBangun(d,meta){
     [{v:'% benar = rata-rata nilai soal; jawaban sebagian ikut aturan ujian. Makin kecil makin sulit.',s:13}],
     [{v:'Daya pembeda = selisih nilai 27% murid teratas dan 27% terbawah (tampil mulai 10 murid). 0,40 ke atas sangat baik, 0,30 sampai 0,39 baik, 0,20 sampai 0,29 cukup, di bawah 0,20 perlu direvisi, negatif berarti periksa kunci atau kalimat soal.',s:13}],
     [{v:'Lembar Jawaban siswa: hijau = benar, merah = salah, kuning = benar sebagian, abu-abu (-) = tidak dijawab.',s:13}]);
-  
   const H2=['No','Jenis','Pertanyaan','Kunci','Benar (murid)','Sebagian','Salah','Tidak menjawab','% benar','Kategori','Daya pembeda','Arti daya pembeda','Sebaran jawaban','Catatan','Yang menjawab benar','Yang menjawab benar sebagian (jawaban)','Yang menjawab salah (jawaban)','Yang tidak menjawab'];
   const seb=x=>(x.dist||[]).map((v,i)=>x.Jenis==='BS'?`P${i+1}: ${v}%`:`${'ABCDE'[i]}: ${v}${String(x.Kunci).indexOf('ABCDE'[i])>=0?'*':''}`).join(' | ');
   const rows2=[[{v:'Analisis soal: '+d.Judul,s:1}],[{v:d.n+' murid selesai, skor rata-rata '+d.skorRata+(info?' | '+info:''),s:13}],[],H2.map(h=>({v:h,s:2}))];
@@ -7661,8 +7663,7 @@ function lpBangun(d,meta){
     rows2.push([{v:x.No,s:11},{v:x.Jenis||'',s:11},{v:x.Pertanyaan||'(tanpa teks)',s:3},{v:x.Kunci,s:12},{v:b.length,s:11},{v:p.length,s:11},{v:sl.length,s:11},{v:k.length,s:11},
       {v:x.pct,s:8},{v:x.saran||'-',s:11},x.pembeda==null?{v:'-',s:11}:{v:x.pembeda,s:9},{v:x.ketPembeda||'-',s:11},{v:seb(x),s:3},{v:(x.tanda||[]).join('; ')||'-',s:3},
       {v:b.map(m=>m.Nama).join(', ')||'-',s:3},{v:p.map(m=>nm(m,m.r[i][0])).join(', ')||'-',s:3},{v:sl.map(m=>nm(m,m.r[i][0])).join(', ')||'-',s:3},{v:k.map(m=>m.Nama).join(', ')||'-',s:3}])});
-  
-  const F=['No','NIS','Nama','Skor','Benar','Sebagian','Salah','Kosong'],rows3=[[{v:'Jawaban siswa: '+d.Judul,s:1}],[{v:'Hijau = benar, merah = salah, kuning = benar sebagian, abu-abu (-) = tidak dijawab',s:13}],[],
+  const F=['No','NISN','Nama','Skor','Benar','Sebagian','Salah','Kosong'],rows3=[[{v:'Jawaban siswa: '+d.Judul,s:1}],[{v:'Hijau = benar, merah = salah, kuning = benar sebagian, abu-abu (-) = tidak dijawab',s:13}],[],
     [...F.map(h=>({v:h,s:2})),...S.map(x=>({v:x.No,s:2}))],
     [{v:'',s:12},{v:'',s:12},{v:'KUNCI',s:12},{v:'',s:12},{v:'',s:12},{v:'',s:12},{v:'',s:12},{v:'',s:12},...S.map(x=>({v:x.Kunci,s:12}))]];
   M.forEach((m,mi)=>{const c=k=>m.r.filter(a=>a[1]===k).length;
@@ -7677,7 +7678,6 @@ function lpBangun(d,meta){
 function lpUnduh(d,meta){
   if(!d||!d.murid||!d.soal)throw new Error('Data laporan belum lengkap');
   bkxSimpanBerkas(lpXlsx(lpBangun(d,meta)),'laporan-ujian-'+(bkxNama(d.Judul)||'ujian')+'.xlsx')}
-
 async function btUnduh(){const d=BT.d;if(!d)return;const b=$('#bt-xl'),t=b?b.textContent:'';if(b){b.disabled=true;b.textContent='Menyiapkan...'}
   try{const r=await api('bank.laporan',{Ujian_ID:d.Ujian_ID});if(!r.n)toast('Belum ada murid yang selesai mengerjakan ujian ini',1);else{lpUnduh(r,{});toast('File diunduh')}}
   catch(e){fail(e)}
@@ -7763,9 +7763,9 @@ function waNomorBaris(){const q=WA.q.trim().toLowerCase();
   return WA.items.filter(x=>!q||(x.nama+' '+x.kode).toLowerCase().indexOf(q)>=0).map(x=>{const v=WA.edit[x.id]!==undefined?WA.edit[x.id]:x.no;
     return `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b>${esc(x.nama)}</b><br><small>${esc([x.kode,x.kelas].filter(Boolean).join(' · '))}</small></div><input type="tel" inputmode="tel" data-i="${esc(x.id)}" value="${esc(v)}" placeholder="0812..." aria-label="Nomor WA ${esc(x.nama)}" style="max-width:170px"><span data-s="${esc(x.id)}" style="width:1.4em;text-align:center">${waStatus(v)}</span></div>`}).join('')||'<p style="opacity:.7">Tidak ada data.</p>'}
 function waNomorHtml(){const n=Object.keys(WA.edit).length;
-  return `<input id="wa-q" placeholder="Cari nama atau NIS" value="${esc(WA.q)}" style="max-width:260px"><p><small>${WA.sum.adaNo} dari ${WA.sum.total} sudah punya nomor sah. Format bebas (0812..., +62812...); disimpan sebagai 62812...</small></p><div id="wa-rows">${waNomorBaris()}</div>
+  return `<input id="wa-q" placeholder="Cari nama atau NISN" value="${esc(WA.q)}" style="max-width:260px"><p><small>${WA.sum.adaNo} dari ${WA.sum.total} sudah punya nomor sah. Format bebas (0812..., +62812...); disimpan sebagai 62812...</small></p><div id="wa-rows">${waNomorBaris()}</div>
   <p style="margin-top:10px"><button class="btn" id="wa-sv" ${n?'':'disabled'}>Simpan perubahan${n?' ('+n+')':''}</button></p>
-  <details style="margin-top:12px"><summary>Tempel dari Excel</summary><p><small>Satu orang per baris: ${WA.peran==='Siswa'?'NIS':'nama guru persis'}, lalu nomor, dipisah tab atau titik koma.</small></p><textarea id="wa-imp" style="width:100%;min-height:110px" placeholder="1001;0812-1111-2222"></textarea><p><button class="btn ghost sm" id="wa-ig">Impor</button></p></details><div id="wa-lap">${WA.laporan||''}</div>`}
+  <details style="margin-top:12px"><summary>Tempel dari Excel</summary><p><small>Satu orang per baris: ${WA.peran==='Siswa'?'NISN':'nama guru persis'}, lalu nomor, dipisah tab atau titik koma.</small></p><textarea id="wa-imp" style="width:100%;min-height:110px" placeholder="1001;0812-1111-2222"></textarea><p><button class="btn ghost sm" id="wa-ig">Impor</button></p></details><div id="wa-lap">${WA.laporan||''}</div>`}
 function waSvBtn(){const b=$('#wa-sv');if(!b)return;const n=Object.keys(WA.edit).length;b.disabled=!n;b.textContent='Simpan perubahan'+(n?' ('+n+')':'')}
 function waLaporan(r){const l=[],pot=(a,f)=>(a||[]).slice(0,10).map(f).join('<br>');
   const bag=[pot(r.tidakDitemukan,x=>'Baris '+x.baris+': "'+esc(x.kunci)+'" tidak ditemukan'),pot(r.namaGanda,x=>'Baris '+x.baris+': "'+esc(x.kunci)+'" cocok dengan lebih dari satu orang'),pot(r.formatRusak,x=>'Baris '+x.baris+': format tidak dikenali ('+esc(x.isi)+')'),pot(r.nomorTidakValid||r.gagal,x=>esc(x.pesan))].filter(Boolean);
