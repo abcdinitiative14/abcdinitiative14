@@ -3421,7 +3421,7 @@ async function sSave(sid){const c=UJ.cur,b=$('#ssv'),j=UJX_FORM.jenis;let n=UJX_
 /* ---------- impor soal: template CSV, berkas CSV, atau tempelan dari Excel / Google Sheets ---------- */
 const UJX_IMP={rows:[],cek:null};
 const UJX_TPL=[
- ['Jenis','Pertanyaan','Opsi_A','Opsi_B','Opsi_C','Opsi_D','Opsi_E','Kunci','Label','Pembahasan'],
+ ['Jenis','Pertanyaan','Opsi_A','Opsi_B','Opsi_C','Opsi_D','Opsi_E','Kunci','Label','Pembahasan','Poin'],
  ['#','PETUNJUK. Baris yang diawali tanda # diabaikan, boleh dihapus.'],
  ['#','Jenis: PG = pilihan ganda (1 jawaban benar). PGK = pilihan ganda kompleks (lebih dari 1 jawaban benar). BS = benar/salah untuk tiap pernyataan.'],
  ['#','Opsi_A sampai Opsi_E: isi berurutan dari A (PG dan PGK minimal 2, BS minimal 1). Untuk BS, kolom ini berisi PERNYATAAN.'],
@@ -3429,13 +3429,14 @@ const UJX_TPL=[
  ['#','Label: khusus BS, boleh kosong. BS = Benar/Salah, ST = Sesuai/Tidak sesuai.'],
  ['#','Rumus matematika ditulis di antara tanda dolar, contoh $\\frac{1}{2}$ atau $x^2+2x$. Pecahan biasa seperti 1/2 bisa berubah jadi tanggal di Excel, jadi tulis sebagai rumus. Gambar dan audio ditambahkan lewat tombol Edit pada soal.'],
  ['#','SESI = pembatas bagian ujian, bukan soal. Pertanyaan = petunjuk, Opsi_A = judul sesi, Opsi_B = durasi sesi (menit; 0 = hanya judul bagian). Kolom lain kosong.'],
- ['SESI','Kerjakan dengan teliti.','Bagian 1','0','','','','','',''],
+ ['SESI','Kerjakan dengan teliti.','Bagian 1','0','','','','','','',''],
  ['#','Pembahasan (kolom paling kanan) opsional. Murid melihatnya bila guru membuka tinjauan setelah ujian.'],
- ['PG','Berapakah hasil dari $\\frac{1}{2}+\\frac{1}{3}$ ?','$\\frac{2}{5}\x24','$\\frac{5}{6}\x24','$\\frac{1}{6}\x24','$\\frac{3}{5}\x24','','B','','Samakan penyebut: $\\frac{3}{6}+\\frac{2}{6}=\\frac{5}{6}$.'],
+ ['#','Poin (kolom paling kanan) opsional: nilai soal, angka lebih dari 0, boleh desimal (0,5). Kosong = 1. Untuk membagi total poin sekaligus, pakai tombol Atur Poin Massal di daftar soal. Soal uraian tidak diimpor, tambahkan lewat tombol Tambah soal.'],
+ ['PG','Berapakah hasil dari $\\frac{1}{2}+\\frac{1}{3}$ ?','$\\frac{2}{5}\x24','$\\frac{5}{6}\x24','$\\frac{1}{6}\x24','$\\frac{3}{5}\x24','','B','','Samakan penyebut: $\\frac{3}{6}+\\frac{2}{6}=\\frac{5}{6}$.','2'],
  ['#','Bahasa Arab: tulis langsung hurufnya (boleh dengan harakat) dan simpan dari Excel sebagai "CSV UTF-8". Pilihan berhuruf Arab otomatis tampil ke murid dengan huruf \u0623 \u0628 \u062c \u062f \u0647\u0640, dan soal benar/salah dengan \u0635\u062d / \u062e\u0637\u0623. Kunci tetap A-E atau B,S.'],
- ['PG','\u0645\u064e\u0627 \u0639\u064e\u0627\u0635\u0650\u0645\u064e\u0629\u064f \u0645\u0650\u0635\u0652\u0631\u064e\u061f','\u0627\u0644\u0642\u0627\u0647\u0631\u0629','\u0627\u0644\u0625\u0633\u0643\u0646\u062f\u0631\u064a\u0629','\u0623\u0633\u0648\u0627\u0646','\u0627\u0644\u0623\u0642\u0635\u0631','','A',''],
- ['PGK','Pilih semua bilangan prima berikut.','2','4','5','9','11','A,C,E',''],
- ['BS','Diketahui $f(x)=x^2-4$. Tentukan setiap pernyataan berikut.','$f(2)=0\x24','Grafik $f$ terbuka ke bawah.','$f(0)=-4\x24','','','B,S,B','BS']];
+ ['PG','\u0645\u064e\u0627 \u0639\u064e\u0627\u0635\u0650\u0645\u064e\u0629\u064f \u0645\u0650\u0635\u0652\u0631\u064e\u061f','\u0627\u0644\u0642\u0627\u0647\u0631\u0629','\u0627\u0644\u0625\u0633\u0643\u0646\u062f\u0631\u064a\u0629','\u0623\u0633\u0648\u0627\u0646','\u0627\u0644\u0623\u0642\u0635\u0631','','A','','','2'],
+ ['PGK','Pilih semua bilangan prima berikut.','2','4','5','9','11','A,C,E','','','3'],
+ ['BS','Diketahui $f(x)=x^2-4$. Tentukan setiap pernyataan berikut.','$f(2)=0\x24','Grafik $f$ terbuka ke bawah.','$f(0)=-4\x24','','','B,S,B','BS','','3']];
 const ujCsvCell=c=>{c=String(c==null?'':c);return /[;"\r\n,\t]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c};
 const ujTplText=d=>UJX_TPL.map(r=>r.map(ujCsvCell).join(d)).join('\r\n');
 
@@ -3456,9 +3457,9 @@ function ujImpRows(txt){
   const R=ujCsv(txt).map((r,i)=>({r:r,baris:i+1})).filter(x=>x.r.some(c=>String(c).trim()));
   if(!R.length)throw new Error('Belum ada data. Pilih berkas atau tempel isi tabel, termasuk baris judul.');
   const nm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''),H=R[0].r.map(nm),al=(...k)=>{for(const x of k){const i=H.indexOf(x);if(i>=0)return i}};
-  const cJ=al('jenis','tipe','bentuk'),cQ=al('pertanyaan','soal'),cK=al('kunci','kuncijawaban'),cL=al('label'),cP=al('pembahasan','penjelasan'),cO=['a','b','c','d','e'].map((h,i)=>al('opsi'+h,'pilihan'+h,'opsi'+(i+1),'pernyataan'+(i+1),h));
+  const cJ=al('jenis','tipe','bentuk'),cQ=al('pertanyaan','soal'),cK=al('kunci','kuncijawaban'),cL=al('label'),cP=al('pembahasan','penjelasan'),cPo=al('poin','point'),cO=['a','b','c','d','e'].map((h,i)=>al('opsi'+h,'pilihan'+h,'opsi'+(i+1),'pernyataan'+(i+1),h));
   if(cQ===undefined||cK===undefined||cO[0]===undefined)throw new Error('Baris judul tidak dikenali. Pakai template: kolom Jenis, Pertanyaan, Opsi_A sampai Opsi_E, Kunci, Label.');
-  const out=R.slice(1).filter(x=>!String(x.r[0]||'').trim().startsWith('#')).map(x=>({baris:x.baris+(+(($('#sit')||{dataset:{}}).dataset.off)||0),Jenis:cJ==null?'':x.r[cJ]||'',Pertanyaan:x.r[cQ]||'',Opsi:cO.map(i=>i==null?'':x.r[i]||''),Kunci:x.r[cK]||'',Label:cL==null?'':x.r[cL]||'',Pembahasan:cP==null?'':x.r[cP]||''}));
+  const out=R.slice(1).filter(x=>!String(x.r[0]||'').trim().startsWith('#')).map(x=>({baris:x.baris+(+(($('#sit')||{dataset:{}}).dataset.off)||0),Jenis:cJ==null?'':x.r[cJ]||'',Pertanyaan:x.r[cQ]||'',Opsi:cO.map(i=>i==null?'':x.r[i]||''),Kunci:x.r[cK]||'',Label:cL==null?'':x.r[cL]||'',Pembahasan:cP==null?'':x.r[cP]||'',Poin:cPo==null?'':x.r[cPo]||''}));
   if(!out.length)throw new Error('Tidak ada baris soal di bawah baris judul.');
   return out}
 function ujImport(){const c=UJ.cur;UJX_IMP.rows=[];UJX_IMP.cek=null;
@@ -3492,7 +3493,7 @@ async function ujImpCek(){const b=$('#sib'),out=$('#sir');let rows;
   try{const r=await api('soal.import',{Ujian_ID:UJ.cur.ujian.Ujian_ID,rows:rows,cek:true});UJX_IMP.rows=rows;UJX_IMP.cek=r;
     const bad=r.hasil.filter(x=>x.error).length,good=r.hasil.length-bad,lebih=r.ada+good>200;
     out.innerHTML=`<p><b>${good}</b> soal siap diimpor${bad?`, <b style="color:var(--bad)">${bad}</b> bermasalah`:''}. Ujian ini sudah punya ${r.ada} soal.</p>`+(lebih?uWarn('Melebihi batas 200 soal per ujian.'):'')+
-     `<div class="tw"><table><tr><th>Baris</th><th>Bentuk</th><th>Pertanyaan</th><th>Kunci</th><th>Status</th></tr>`+r.hasil.map(x=>`<tr><td>${esc(x.baris)}</td><td>${x.error?'-':esc(UJX_JENIS[x.jenis]||x.jenis)}</td><td>${x.tanya?ujIn(x.tanya):'-'}</td><td>${x.error?'-':'<b>'+esc(x.kunci.split('').join(x.jenis==='BS'?' ':', '))+'</b>'}</td><td>${x.error?`<span style="color:var(--bad)">${esc(x.error)}</span>`:'<span style="color:var(--teal)">Siap</span>'}</td></tr>`).join('')+'</table></div>'+
+     `<div class="tw"><table><tr><th>Baris</th><th>Bentuk</th><th>Pertanyaan</th><th>Kunci</th><th>Poin</th><th>Status</th></tr>`+r.hasil.map(x=>`<tr><td>${esc(x.baris)}</td><td>${x.error?'-':esc(UJX_JENIS[x.jenis]||x.jenis)}</td><td>${x.tanya?ujIn(x.tanya):'-'}</td><td>${x.error?'-':'<b>'+esc(x.kunci.split('').join(x.jenis==='BS'?' ':', '))+'</b>'}</td><td>${x.error||x.poin===undefined?'-':esc(String(x.poin).replace('.',','))}</td><td>${x.error?`<span style="color:var(--bad)">${esc(x.error)}</span>`:'<span style="color:var(--teal)">Siap</span>'}</td></tr>`).join('')+'</table></div>'+
      (!bad&&good&&!lebih?`<p><button class="btn" id="sik" type="button" onclick="ujImpKirim()">Impor ${good} soal</button></p>`:bad?'<p><small>Perbaiki baris yang bermasalah di berkas, lalu klik Periksa lagi. Soal baru diimpor hanya bila semua baris benar.</small></p>':'')}
   catch(e){fail(e)}
   b.disabled=false;b.textContent='Periksa'}
@@ -3516,7 +3517,7 @@ async function uPlay(uid,sid,b){const t=b.textContent;b.disabled=true;b.textCont
 async function uHasil(id){UJ.hid=id;MT(uSkel);
   try{await ujSbSinkron(id);UJ.res=await api('u.hasil',{id,Semester:UJ.sem});uHasilDraw()}catch(e){fail(e);uHome()}}
 function uHasilDraw(){const r=UJ.res,u=r.ujian;
-  MT(`<div class="row" style="justify-content:space-between"><h2>Hasil: ${esc(u.Judul)}</h2><span class="row"><button class="btn ghost" onclick="uHasilXlsx()">Unduh Excel</button>${uRemAda()?'<button class="btn ghost" onclick="uRemXlsx()">Excel remedial/pengayaan</button>':''}<button class="btn ghost" onclick="uHasil(UJ.hid)">Muat ulang</button><button class="btn ghost" onclick="uHapusPerm()">Hapus permanen</button><button class="btn ghost" onclick="uHome()">Kembali</button></span></div>
+  MT(`<div class="row" style="justify-content:space-between"><h2>Hasil: ${esc(u.Judul)}</h2><span class="row"><button class="btn ghost" onclick="uHasilXlsx()">Unduh Excel</button>${u.Ada_Uraian||u.Semua_Uraian?'<button class="btn ghost" onclick="uAnalisisUra()">Analisis uraian</button>':''}${uRemAda()?'<button class="btn ghost" onclick="uRemXlsx()">Excel remedial/pengayaan</button>':''}<button class="btn ghost" onclick="uHasil(UJ.hid)">Muat ulang</button><button class="btn ghost" onclick="uHapusPerm()">Hapus permanen</button><button class="btn ghost" onclick="uHome()">Kembali</button></span></div>
   <p><small>${esc(u.Kelas)} &middot; ${esc(u.Mapel)} &middot; ${ujJt(u)} &middot; ${u.Selesai_N} dari ${u.Siswa} siswa selesai</small></p>${ujSbInfo(u.Ujian_ID)}${uRemInfo(r)}
   <div class="row" style="margin:10px 0"><span>Salin skor ke Nilai:</span><select id="hs" style="max-width:130px" onchange="UJ.sem=this.value;uHasil(UJ.hid)">${USEM.map(x=>`<option ${x===UJ.sem?'selected':''}>${x}</option>`).join('')}</select><select id="hk" style="max-width:190px">${r.komponen.map(k=>`<option>${esc(k)}</option>`).join('')}</select><button class="btn sm" onclick="uKeNilai()">Salin skor</button></div>
   <p><small>Hanya murid yang sudah selesai yang disalin. Nilai lama pada komponen itu diganti dan perlu diverifikasi ulang wali kelas. Tidak bisa jika rapor sudah final.</small></p>`+
@@ -3553,6 +3554,38 @@ async function uHasilXlsx(){
     const rc=await api('u.hasilRinci',{id}),h=uHasilBaris(UJ.res,rc);
     bkxSimpanBerkas(unXlsx('Hasil',h.a,3,h.lebar,{4:2}),'hasil-'+unNama(UJ.res.ujian.Judul)+'.xlsx');toast('File diunduh')}
   catch(e){fail(e)}}
+/* ---------- GURU: analisis soal uraian (rute u.analisisUraian di Ujian.gs). Hanya membaca. ---------- */
+const UA={d:null};
+async function uAnalisisUra(){const id=UJ.hid;if(!id)return;
+  try{toast('Menghitung analisis...');
+    if(typeof ujSbSinkron==='function'&&typeof ujSbOf==='function'){const s=ujSbOf(id)||{};if(s.Mode==='supabase'&&s.Terbit){try{await ujSbSinkron(id)}catch(e){}}}
+    UA.d=await api('u.analisisUraian',{id});uaDraw()}
+  catch(e){fail(e)}}
+const uaA=v=>v===null||v===undefined||v===''?'-':String(v).replace('.',',');
+function uaDraw(){const d=UA.d,sel=['Poin penuh','Setengah atau lebih','Kurang dari setengah','Nol'];
+  const kartu=x=>`<div class="card" style="margin-bottom:12px"><div class="cb"><h3 style="margin-top:0">Soal ${x.No} <small>(maks ${uaA(x.maks)} poin)</small></h3><div>${ujPa(x.Pertanyaan)}</div>
+    <p>Rata-rata <b>${uaA(x.rata)}</b> poin (<b>${x.pct===null?'-':uaA(x.pct)+'%'}</b>)${x.tingkat?' &middot; tingkat <b>'+x.tingkat+'</b>':''} &middot; daya pembeda <b>${uaA(x.pembeda)}</b>${x.ketPembeda?' ('+x.ketPembeda+')':''}</p>
+    <p><small>Median ${uaA(x.median)} &middot; terendah ${uaA(x.min)} &middot; tertinggi ${uaA(x.maksDapat)} &middot; simpangan baku ${uaA(x.sb)}<br>Dijawab ${x.dijawab}, tidak dijawab ${x.kosong}, sudah dinilai ${x.dinilai}, belum dinilai ${x.belum}</small></p>
+    <div class="tw"><table><tr><th>Sebaran poin</th><th>Murid</th><th style="width:45%"></th></tr>${sel.map((t,i)=>{const w=x.dinilai?Math.round(x.sebaran[i]/x.dinilai*100):0;return `<tr><td>${t}</td><td>${x.sebaran[i]} (${w}%)</td><td><div style="height:10px;border-radius:5px;background:var(--teal,#0d7a73);width:${w}%"></div></td></tr>`}).join('')}</table></div>
+    ${x.tanda.length?'<p style="color:var(--bad,#b3261e)"><small>'+x.tanda.map(esc).join('<br>')+'</small></p>':''}</div></div>`;
+  MT(`<div class="row" style="justify-content:space-between"><h2>Analisis uraian: ${esc(d.Judul)}</h2><span class="row"><button class="btn ghost" onclick="uaXlsx()">Unduh Excel</button><button class="btn ghost" onclick="uHasilDraw()">Kembali</button></span></div>`+
+    (!d.n?'<div class="empty">Belum ada murid yang selesai mengerjakan.</div>':!d.soal.length?'<div class="empty">Ujian ini tidak memiliki soal uraian.</div>':
+    `<p>${d.n} murid selesai, ${d.lengkap} sudah dinilai lengkap${d.n>d.lengkap?', <b>'+(d.n-d.lengkap)+' masih menunggu penilaian</b>':''}.<br>Total uraian: rata-rata <b>${uaA(d.totRata)}</b> dari ${uaA(d.totMaks)}${d.totPct===null?'':' ('+uaA(d.totPct)+'%)'} &middot; terendah ${uaA(d.totMin)} &middot; tertinggi ${uaA(d.totMax)}</p>
+    <p><small>Jawaban yang belum dinilai tidak dihitung sebagai nol. Tingkat kesukaran muncul bila minimal 5 jawaban dinilai: Mudah 80% ke atas, Sedang 40% sampai di bawah 80%, Sulit di bawah 40%. Daya pembeda ${d.adaPembeda?'membandingkan 27% murid dengan skor akhir tertinggi dan terendah':'baru dihitung bila minimal '+d.minPembeda+' murid skornya sudah final'}.</small></p>`+
+    d.soal.map(kartu).join('')+
+    `<h3>Poin tiap murid</h3><div class="tw"><table><tr><th>Nama</th>${d.soal.map(x=>'<th>Soal '+x.No+'</th>').join('')}<th>Total uraian</th></tr>${d.murid.map(m=>`<tr><td>${esc(m.Nama)}</td>${m.poin.map((v,i)=>'<td>'+(v===''?(m.isi[i]?'<small>belum dinilai</small>':'<small>kosong, belum dinilai</small>'):uaA(v))+'</td>').join('')}<td><b>${uaA(m.total)}</b></td></tr>`).join('')}</table></div>`))}
+function uaBaris(d){const n=v=>v===null||v===undefined?'':v;
+  const kepala=['No soal','Pertanyaan','Poin maks','Dijawab','Tidak dijawab','Sudah dinilai','Belum dinilai','Rata-rata poin','Persen','Median','Terendah','Tertinggi','Simpangan baku','Poin penuh','Setengah atau lebih','Kurang dari setengah','Nol','Tingkat','Daya pembeda','Keterangan pembeda','Catatan'];
+  const a=[['Analisis soal uraian: '+d.Judul],[d.n+' murid selesai, '+d.lengkap+' dinilai lengkap'+(d.totRata===null?'':' | rata-rata total uraian '+d.totRata+' dari '+d.totMaks)+(d.n>d.lengkap?' | angka masih sementara':'')],[],kepala];
+  d.soal.forEach(x=>a.push([x.No,String(x.Pertanyaan).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim(),x.maks,x.dijawab,x.kosong,x.dinilai,x.belum,n(x.rata),n(x.pct),n(x.median),n(x.min),n(x.maksDapat),n(x.sb)].concat(x.sebaran,[x.tingkat,n(x.pembeda),x.ketPembeda,x.tanda.join('; ')])));
+  a.push([],['Poin tiap murid (kosong = belum dinilai)'],['No','Nama','NISN'].concat(d.soal.map(x=>'Soal '+x.No),['Total uraian','Skor akhir']));
+  d.murid.forEach((m,i)=>a.push([i+1,m.Nama,String(m.NIS)].concat(m.poin,[m.total,m.Skor])));
+  const lebar=[9,44,16];while(lebar.length<Math.max(kepala.length,d.soal.length+5))lebar.push(14);lebar[20]=Math.max(lebar[20],60);
+  return {a:a,lebar:lebar}}
+function uaXlsx(){const d=UA.d;if(!d||!d.soal.length){toast('Belum ada data analisis',1);return}
+  if(typeof unXlsx!=='function'||typeof bkxSimpanBerkas!=='function'){toast('Fitur unduh Excel belum tersedia.',1);return}
+  try{const h=uaBaris(d);bkxSimpanBerkas(unXlsx('Analisis uraian',h.a,3,h.lebar,{}),'analisis-uraian-'+unNama(d.Judul)+'.xlsx');toast('File diunduh')}catch(e){fail(e)}}
+
 /* ---------- MURID: tinjauan ujian uraian ----------
    mTinjauKartu (kartu soal di layar Tinjauan murid) ada di berkas lain; di sini kartu soal uraian dipasang lewat pembungkus setelah halaman termuat, sehingga soal pilihan ganda/benar-salah tetap memakai kartu bawaan. */
 window.mTinjauUra=function(q){const bw=Number(q.Bobot)||0,np=Number(q.NilaiPoin)||0,r=bw>0?np/bw:0,c=r>=1?'var(--teal)':r>0?'#b7791f':'var(--bad)',
@@ -3627,7 +3660,7 @@ async function uRemXlsx(){
       ['Kelas',': '+kelas],['Mata Pelajaran',': '+u.Mapel],['Tanggal Pelaksanaan',': '+tgl],['KKM',': '+r.KKM],[],
       ['No','Nama Siswa','KD/Materi','Nilai','Remedial','Pengayaan','Nilai Remedial','Ket']];
     ls.forEach((x,i)=>{const rm=x.Program==='Remedial',tun=rm&&x.Skor_Baru!==''?Number(x.Skor_Baru)>=Number(r.KKM):null;
-      a.push([i+1,x.Nama_Siswa||'',u.Judul,rm?x.Skor_Awal:(x.Skor_Awal!==''?x.Skor_Awal:x.Skor),rm?ck:'',rm?'':ck,rm&&x.Skor_Baru!==''?x.Skor:'',
+      a.push([i+1,x.Nama_Siswa||'',u.Judul,x.Skor_Awal!==''?x.Skor_Awal:x.Skor,rm?ck:'',rm?'':ck,rm&&x.Skor_Baru!==''?x.Skor:'',
         rm?(x.Skor_Baru===''?(x.Status==='Selesai'?'Menunggu penilaian':'Menunggu remedial'):(tun?'Tuntas':'Belum tuntas')):(x.Catatan||'')])});
     bkxSimpanBerkas(unXlsx('Remedial',a,9,[5,34,30,10,10,11,15,40],{}),'remedial-pengayaan-'+unNama(u.Judul)+'.xlsx');toast('File diunduh')}
   catch(e){fail(e)}}
