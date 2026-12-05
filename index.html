@@ -8695,29 +8695,29 @@ Object.assign(VIEWS,{'w-capaian':vWCapaian,'w-cetak':vWCetak,'w-icp':vWICP,'g-ic
 <script>
 
 
-const STN={sem:'Ganjil',gl:null,wd:null,ad:null,th:''};
+const ST={sem:'Ganjil',gl:null,wd:null,ad:null,th:''};
 const stChip=s=>{const c={Draf:'var(--line)',Dikirim:'#ffe8a3',Diterima:'#c9f3ee',Dikembalikan:'#ffd0cc'}[s]||'var(--line)';return `<span style="background:${c};color:var(--ink);padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600">${esc(s)}</span>`};
-const stSemSel=fn=>`<select id="stsem" onchange="STN.sem=this.value;${fn}()">${['Ganjil','Genap'].map(x=>`<option ${x===STN.sem?'selected':''}>${x}</option>`).join('')}</select>`;
+const stSemSel=fn=>`<select id="stsem" onchange="ST.sem=this.value;${fn}()">${['Ganjil','Genap'].map(x=>`<option ${x===ST.sem?'selected':''}>${x}</option>`).join('')}</select>`;
 const stIsi=(b)=>`${b.terisi}/${b.siswa} terisi, ${b.lengkap}/${b.siswa} lengkap`;
 
 /* ---------- GURU ---------- */
 function vGStatus(){
   MT(`<h2>Kirim Nilai ke Wali Kelas</h2><p><small>Setelah nilai selesai diisi, kirim ke wali kelas. Nilai yang sudah dikirim atau diterima terkunci. Bila dikembalikan, perbaiki lalu kirim lagi.</small></p><div class="row" style="gap:8px">${stSemSel('stGMuat')}</div><div id="stb" style="margin-top:12px"><div class="skel"></div></div>`);
   stGMuat()}
-async function stGMuat(){const sem=STN.sem;$('#stb').innerHTML='<div class="skel"></div>';
-  try{const l=await api('g.statusDaftar',{Semester:sem});if(STN.sem!==sem||!$('#stb'))return;STN.gl=l;stGGambar()}
+async function stGMuat(){const sem=ST.sem;$('#stb').innerHTML='<div class="skel"></div>';
+  try{const l=await api('g.statusDaftar',{Semester:sem});if(ST.sem!==sem||!$('#stb'))return;ST.gl=l;stGGambar()}
   catch(e){if($('#stb'))$('#stb').innerHTML='';fail(e)}}
-function stGGambar(){const l=STN.gl;
+function stGGambar(){const l=ST.gl;
   if(!l.length){$('#stb').innerHTML='<p>Anda belum mengampu mata pelajaran di kelas mana pun.</p>';return}
   $('#stb').innerHTML=`<div class="tw"><table><tr><th>Kelas</th><th>Mata pelajaran</th><th>Kelengkapan</th><th>Status</th><th></th></tr>${l.map((b,i)=>`<tr><td>${esc(b.Kelas)}</td><td>${esc(b.Mapel)}</td><td>${stIsi(b)}</td><td>${stChip(b.Status)}${b.Status==='Dikembalikan'&&b.Catatan?`<div><small>Catatan wali kelas: ${esc(b.Catatan)}</small></div>`:''}</td>
     <td>${b.Status==='Draf'||b.Status==='Dikembalikan'?`<button class="btn sm" onclick="stKirim(${i},this)">Kirim</button>`:b.Status==='Dikirim'?`<button class="btn sm ghost" onclick="stTarik(${i},this)">Tarik kembali</button>`:'<small>Diterima</small>'}</td></tr>`).join('')}</table></div>`}
-async function stKirim(i,b,konf){const x=STN.gl[i];b.disabled=true;
-  try{const r=await api('g.statusKirim',{Kelas_ID:x.Kelas_ID,Mapel_ID:x.Mapel_ID,Semester:STN.sem,Konfirmasi:konf===true});
+async function stKirim(i,b,konf){const x=ST.gl[i];b.disabled=true;
+  try{const r=await api('g.statusKirim',{Kelas_ID:x.Kelas_ID,Mapel_ID:x.Mapel_ID,Semester:ST.sem,Konfirmasi:konf===true});
     if(r.perlu){b.disabled=false;if(await ask(r.peringatan.join('\n')+'\n\nTetap kirim?',{title:'Nilai belum lengkap',ok:'Tetap kirim'}))return stKirim(i,b,true);return}
     toast('Nilai dikirim ke wali kelas');stGMuat()}
   catch(e){fail(e);b.disabled=false}}
-async function stTarik(i,b){const x=STN.gl[i];b.disabled=true;
-  try{await api('g.statusTarik',{Kelas_ID:x.Kelas_ID,Mapel_ID:x.Mapel_ID,Semester:STN.sem});toast('Nilai ditarik kembali');stGMuat()}
+async function stTarik(i,b){const x=ST.gl[i];b.disabled=true;
+  try{await api('g.statusTarik',{Kelas_ID:x.Kelas_ID,Mapel_ID:x.Mapel_ID,Semester:ST.sem});toast('Nilai ditarik kembali');stGMuat()}
   catch(e){fail(e);b.disabled=false}}
 
 /* ---------- WALI KELAS ---------- */
@@ -8725,13 +8725,13 @@ function vWStatus(){
   MT(`<h2>Terima Nilai dari Guru</h2><p><small>Periksa nilai tiap mata pelajaran, lalu terima atau kembalikan dengan catatan. Rapor dan ekspor e-rapor sebaiknya dibuat setelah semua berstatus Diterima.</small></p><div id="rlbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="rlbox" style="margin-top:12px"></div>`);
   rlBar('stWMuat').then(ok=>{if(ok)stWMuat()})}
 async function stWMuat(){const k=RL.wk,s=RL.sem;$('#rlbox').innerHTML='<div class="skel"></div>';
-  try{const d=await api('w.statusKelas',{Kelas_ID:k,Semester:s});if(RL.wk!==k||RL.sem!==s||!$('#rlbox'))return;STN.wd=d;stWGambar()}
+  try{const d=await api('w.statusKelas',{Kelas_ID:k,Semester:s});if(RL.wk!==k||RL.sem!==s||!$('#rlbox'))return;ST.wd=d;stWGambar()}
   catch(e){if($('#rlbox'))$('#rlbox').innerHTML='';fail(e)}}
-function stWGambar(){const d=STN.wd,r=d.ringkas;
+function stWGambar(){const d=ST.wd,r=d.ringkas;
   $('#rlbox').innerHTML=`<p><b>${esc(d.Kelas)}</b> &middot; ${r.Diterima} dari ${r.total} diterima &middot; ${r.Dikirim} menunggu &middot; ${r.Dikembalikan} dikembalikan &middot; ${r.Draf} belum dikirim</p>
   <div class="tw"><table><tr><th>Mata pelajaran</th><th>Guru</th><th>Kelengkapan</th><th>Status</th><th></th></tr>${d.baris.map((b,i)=>`<tr><td>${esc(b.Mapel)}</td><td>${esc(b.Guru)}</td><td>${stIsi(b)}${b.kurang.length&&b.Status!=='Diterima'?`<div><small>Belum lengkap: ${esc(b.kurang.slice(0,5).join(', '))}${b.kurang.length>5?' ...':''}</small></div>`:''}</td><td>${stChip(b.Status)}</td>
     <td>${b.Status==='Dikirim'?`<button class="btn sm" onclick="stPutus(${i},'terima',this)">Terima</button> `:''}${b.Status==='Dikirim'||b.Status==='Diterima'?`<input id="stc${i}" placeholder="Catatan untuk guru" maxlength="500" style="width:170px"> <button class="btn sm ghost" onclick="stPutus(${i},'kembali',this)">Kembalikan</button>`:''}</td></tr>`).join('')}</table></div>`}
-async function stPutus(i,aksi,b,konf){const x=STN.wd.baris[i];b.disabled=true;const c=$('#stc'+i);
+async function stPutus(i,aksi,b,konf){const x=ST.wd.baris[i];b.disabled=true;const c=$('#stc'+i);
   try{const r=await api('w.statusPutus',{Kelas_ID:RL.wk,Mapel_ID:x.Mapel_ID,Guru_ID:x.Guru_ID,Semester:RL.sem,Aksi:aksi,Catatan:c?c.value:'',Konfirmasi:konf===true});
     if(r.perlu){b.disabled=false;if(await ask(r.peringatan.join('\n')+'\n\nTetap diterima?',{title:'Nilai belum lengkap',ok:'Tetap terima'}))return stPutus(i,aksi,b,true);return}
     toast(aksi==='terima'?'Nilai diterima':'Nilai dikembalikan ke guru');stWMuat()}
@@ -8741,16 +8741,17 @@ async function stPutus(i,aksi,b,konf){const x=STN.wd.baris[i];b.disabled=true;co
 function vAStatus(){
   M(`<h2>Pemantauan Nilai</h2><div id="stab"><div class="skel"></div></div>`);stAMuat()}
 async function stAMuat(){
-  try{const d=await api('a.statusRekap',{Tahun_Ajaran:STN.th,Semester:STN.sem});if(!$('#stab'))return;STN.ad=d;
-    $('#stab').innerHTML=`<div class="row" style="gap:8px;flex-wrap:wrap">${stSemSel('stAMuat')}<select id="stth" onchange="STN.th=this.value;stAMuat()"><option value="">Semua tahun ajaran</option>${d.tahunList.map(t=>`<option ${t===STN.th?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+  try{const d=await api('a.statusRekap',{Tahun_Ajaran:ST.th,Semester:ST.sem});if(!$('#stab'))return;ST.ad=d;
+    $('#stab').innerHTML=`<div class="row" style="gap:8px;flex-wrap:wrap">${stSemSel('stAMuat')}<select id="stth" onchange="ST.th=this.value;stAMuat()"><option value="">Semua tahun ajaran</option>${d.tahunList.map(t=>`<option ${t===ST.th?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="tw" style="margin-top:12px"><table><tr><th>Kelas</th><th>Mapel x guru</th><th>Diterima</th><th>Dikirim</th><th>Dikembalikan</th><th>Belum dikirim</th></tr>${d.kelas.map(k=>`<tr><td>${esc(k.Kelas)}</td><td>${k.total}</td><td><b>${k.Diterima}</b></td><td>${k.Dikirim}</td><td>${k.Dikembalikan}</td><td>${k.Draf}</td></tr>`).join('')||'<tr><td colspan="6">Belum ada data.</td></tr>'}</table></div>`}
   catch(e){if($('#stab'))$('#stab').innerHTML='';fail(e)}}
 
 rlMenu('Guru','g-status','Kirim Nilai','g-icp');rlMenu('Wali Kelas','g-status','Kirim Nilai','g-icp');
 rlMenu('Wali Kelas','w-status','Terima Nilai','w-binaan');rlMenu('Admin','a-status','Pemantauan Nilai','a-nilai');
-(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{STN.gl=STN.wd=STN.ad=null;STN.th=''});
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{ST.gl=ST.wd=ST.ad=null;ST.th=''});
 Object.assign(VIEWS,{'g-status':vGStatus,'w-status':vWStatus,'a-status':vAStatus});
 </script>
+
 <script>
 
 
@@ -8863,6 +8864,7 @@ rlMenu('Guru','g-impor','Impor Form Nilai','g-status');rlMenu('Wali Kelas','g-im
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{NFU.list=null;NFU.file=null;NFU.cek=null;NFU.data=null;NFU.sel='';NFU.wb=null;NFU.grid=null});
 Object.assign(VIEWS,{'g-impor':vGImpor});
 </script>
+
 <script>
 
 
@@ -8891,8 +8893,8 @@ function erGambar(){const d=ER.d;ER.salin=[];
   $('#rlbox').innerHTML=tabs+h}
 function erEkskulHtml(d){
   const baris=[];d.siswa.forEach(x=>x.ekskul.forEach(e=>baris.push([x,e])));
-  return `<datalist id="erdl"><option>Sangat Baik</option><option>Baik</option><option>Cukup</option><option>Kurang</option></datalist>
-  <p><small>Nama ekskul dan keterangan diisi di layar ekskul rapor semester (Wali Kelas). Di sini hanya nilainya. Pilih dari saran atau ketik sesuai pilihan di e-Rapor.</small></p>
+  return `<datalist id="erdl"><option value="4">4 = Sangat Baik</option><option value="3">3 = Baik</option><option value="2">2 = Cukup</option><option value="1">1 = Kurang</option></datalist>
+  <p><small>Nama ekskul dan keterangan diisi di layar ekskul rapor semester (Wali Kelas). Di sini hanya nilainya. Nilai di e-Rapor berupa angka 1 sampai 4 (asumsi: 4 Sangat Baik, 3 Baik, 2 Cukup, 1 Kurang). Teks Sangat Baik/Baik/Cukup/Kurang otomatis diubah ke angka saat template diisi.</small></p>
   ${baris.length?`<div class="tw"><table><tr><th>Nama siswa</th><th>Ekskul</th><th>Keterangan</th><th>Nilai</th></tr>${baris.map(([x,e],i)=>`<tr><td>${esc(x.Nama_Siswa)}</td><td>${esc(e.n)}</td><td>${esc(e.k)}</td><td><input list="erdl" maxlength="40" style="width:140px" data-s="${esc(x.Siswa_ID)}" data-k="${esc(e.kunci)}" value="${esc(e.v)}"></td></tr>`).join('')}</table></div><p><button class="btn" onclick="erEkskulSimpan(this)">Simpan nilai ekskul</button></p>`:'<p>Belum ada ekskul yang diisi untuk siswa kelas ini.</p>'}
   <h3 style="margin-top:20px">Isi template ekskul e-Rapor</h3>
   <p><small>Unduh template "Format Import Nilai Ekstra Kurikuler" dari e-Rapor (menu Input Nilai Ekskul), lalu unggah di sini. LMS mengisi kolom NILAI dan DESKRIPSI baris yang cocok (NISN lalu nama siswa, dan nama ekskul). Unduh hasilnya dan impor kembali ke e-Rapor. Bila template tidak berisi baris siswa, daftarkan peserta ekskul di e-Rapor dulu.</small></p>
@@ -8904,7 +8906,7 @@ function erBaca(f){return new Promise((ok,ng)=>{const r=new FileReader();r.onloa
 async function erIsiTemplate(b){const f=$('#erf').files[0];if(!f){toast('Pilih template ekskul dulu',1);return}b.disabled=true;
   try{const r=await api('w.ekskulIsi',{Kelas_ID:RL.wk,Semester:RL.sem,file:{name:f.name,data:await erBaca(f)}});dl(r);
     const l=(t,a)=>a.length?`<div><small>${t}: ${a.map(esc).join('; ')}</small></div>`:'';
-    $('#erlap').innerHTML=`<p><b>${r.terisi} dari ${r.baris} baris terisi.</b> File sudah diunduh.</p>${l('Siswa tidak cocok',r.tanpaSiswa)}${l('Ekskul tidak ada di LMS',r.tanpaEkskul)}${l('Nilai ekskul belum diisi',r.tanpaNilai)}`}
+    $('#erlap').innerHTML=`<p><b>${r.terisi} dari ${r.baris} baris terisi.</b> File sudah diunduh.</p>${l('Siswa tidak cocok',r.tanpaSiswa)}${l('Ekskul tidak ada di LMS',r.tanpaEkskul)}${l('Nilai ekskul belum diisi',r.tanpaNilai)}${l('Nilai tidak dikenal (harus 1-4)',r.nilaiTakDikenal||[])}`}
   catch(e){fail(e)}b.disabled=false}
 rlMenu('Wali Kelas','w-erapor','Bantuan e-Rapor','w-cetak');
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{ER.d=null;ER.salin=[]});
@@ -8936,12 +8938,15 @@ async function vAErAkun(){
 function eaGambar(){const d=EA.d,P={};d.pemegang.forEach(x=>{P[x]=1});
   $('#eabox').innerHTML=`<h3>Pemegang akun e-Rapor</h3><p><small>Hanya guru yang dicentang (dan Admin) boleh mengunggah template e-Rapor. Jika tidak ada yang dicentang, semua Wali Kelas boleh.</small></p>
   <div class="tw" style="max-height:260px;overflow:auto"><table>${d.guru.map(g=>`<tr><td><label><input type="checkbox" data-g="${esc(g.Guru_ID)}" ${P[g.Guru_ID]?'checked':''}> ${esc(g.Nama)}</label></td></tr>`).join('')}</table></div>
+  <h3 style="margin-top:18px">Kop dan penandatangan rapor (dari fitur Surat)</h3><p><small>Pilih template kop Surat untuk tiap jenjang. Nama sekolah, alamat, kota, kepala sekolah, dan NIY di rapor diambil dari template itu. Logo dan watermark tetap diatur di menu Surat. Kosong = memakai data sekolah lama.</small></p>
+  ${['SMP','SMA'].map(j=>`<p>${j} (${j==='SMP'?'kelas VII-IX':'kelas X-XII'}): <select data-st="${j}"><option value="">(bawaan lama)</option>${d.surat.template.map(t=>`<option value="${esc(t.id)}" ${d.surat.pilih[j]===t.id?'selected':''}>${esc(t.nama)} - ${esc(t.judul)} (${esc(t.kepala)}${t.kepalaId?', '+esc(t.kepalaId):''})</option>`).join('')}</select></p>`).join('')}
   <h3 style="margin-top:18px">Nama kelas di e-Rapor</h3><p><small>Tulis nama kelas seperti di e-Rapor, misalnya "X (Abu Ubaidah bin Jarrah)". Beberapa kelas LMS boleh memakai nama yang sama asal tingkatnya sama. Kosong = belum dipetakan.</small></p>
   <div class="tw" style="max-height:320px;overflow:auto"><table><tr><th>Kelas LMS</th><th>Tahun</th><th>Kelas di e-Rapor</th></tr>${d.kelas.map(k=>`<tr><td>${esc(k.Nama)}</td><td>${esc(k.Tahun_Ajaran)}</td><td><input data-k="${esc(k.Kelas_ID)}" maxlength="80" value="${esc(d.peta[k.Kelas_ID]||'')}" style="width:100%"></td></tr>`).join('')}</table></div>
   <p><button class="btn" onclick="eaSimpan(this)">Simpan</button></p>`}
 async function eaSimpan(b){const pemegang=[...document.querySelectorAll('#eabox input[data-g]:checked')].map(i=>i.dataset.g),peta={};
+  const suratTpl={};document.querySelectorAll('#eabox select[data-st]').forEach(i=>{if(i.value)suratTpl[i.dataset.st]=i.value});
   document.querySelectorAll('#eabox input[data-k]').forEach(i=>{const v=i.value.trim();if(v)peta[i.dataset.k]=v});b.disabled=true;
-  try{await api('a.erAkunSimpan',{pemegang:pemegang,peta:peta});toast('Tersimpan');EA.d=await api('a.erAkun',{});eaGambar()}catch(e){fail(e)}b.disabled=false}
+  try{await api('a.erAkunSimpan',{pemegang:pemegang,peta:peta,suratTpl:suratTpl});toast('Tersimpan');EA.d=await api('a.erAkun',{});eaGambar()}catch(e){fail(e)}b.disabled=false}
 
 rlMenu('Wali Kelas','w-pilmapel','Pilihan Mapel Rapor','w-erapor');
 rlMenu('Admin','a-erakun','Akun dan Kelas e-Rapor','a-rl');
@@ -14145,6 +14150,7 @@ async function uSbCek(){const b=$('#usbcek'),t=b?b.textContent:'';if(b){b.disabl
   try{if(typeof mnuRedash==='function')mnuRedash()}catch(e){}
 })();
 </script>
+
 <script id="guru-menu">
 /* ===== Menu Dashboard Guru dan Wali Kelas =====
    1. Artikel: kelompok sendiri, ikon menulis.
