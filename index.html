@@ -14420,8 +14420,10 @@ async function uSbCek(){const b=$('#usbcek'),t=b?b.textContent:'';if(b){b.disabl
   const IKON={
     'a-nilai':['r_kktp','<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.5 6.5h7"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/>'],
     'a-status':['r_pantau','<path d="M3 3v18h18"/><path d="M7 15l3.5-4 3 2.5L20 6"/><path d="M16 6h4v4"/>'],
+    'a-pengingat':['r_ingat','<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.700 21a2 2 0 0 1-3.400 0"/>'],
     'a-rl':['r_atur','<path d="M11 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l5 5v3"/><path d="M14 3v5h5M8 12h4M8 16h2"/><circle cx="17" cy="17" r="2.2"/><path d="M17 13v1.8M17 19.2V21M13 17h1.8M19.2 17H21M14.2 14.2l1.2 1.2M18.6 18.6l1.2 1.2M19.8 14.2l-1.2 1.2M15.4 18.6l-1.2 1.2"/>'],
-    'a-erakun':['r_akun','<rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5.5 16c.4-1.8 1.5-2.7 3-2.7s2.6.9 3 2.7M14 10h4.5M14 14h4.5"/>']};
+    'a-erakun':['r_akun','<rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5.5 16c.4-1.8 1.5-2.7 3-2.7s2.6.9 3 2.7M14 10h4.5M14 14h4.5"/>'],
+    'a-pilbawaan':['r_bawaan','<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8l1.500 1.500L11 7M7 15l1.500 1.500L11 14M14 8.500h4M14 15.500h4"/>']};
   Object.keys(IKON).forEach(k=>{DS_P[IKON[k][0]]=IKON[k][1];DS_K[k]=IKON[k][0]});
   const asli=dsGroups;
   dsGroups=function(role,menus){
@@ -14444,7 +14446,6 @@ async function uSbCek(){const b=$('#usbcek'),t=b?b.textContent:'';if(b){b.disabl
   try{if(typeof mnuRedash==='function')mnuRedash()}catch(e){}
 })();
 </script>
-
 <script id="guru-menu">
 /* ===== Menu Dashboard Guru dan Wali Kelas =====
    1. Artikel: kelompok sendiri, ikon menulis.
@@ -14478,7 +14479,11 @@ async function uSbCek(){const b=$('#usbcek'),t=b?b.textContent:'';if(b){b.disabl
     'w-pilmapel':['w_pilih','<path d="M3 6l2 2 3-3M3 12l2 2 3-3M3 18l2 2 3-3M12 6h9M12 12h9M12 18h9"/>'],
     'w-cetak':['w_cetak','<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/>'],
     'w-icp':['w_icp','<circle cx="12" cy="8" r="6"/><path d="M6 8h12M12 2c2 2 2 10 0 12M12 2c-2 2-2 10 0 12"/><path d="M5 18h14M8 22h8"/>'],
-    'w-erapor':['w_erapor','<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>']};
+    'w-erapor':['w_erapor','<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'],
+    'w-kesiapan':['w_siap','<path d="M12 3l8 3v6c0 4.500-3.200 8-8 9-4.800-1-8-4.500-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/>'],
+    'w-tempel':['w_tempel','<path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M8 11h8M8 15h8M12 11v8"/>'],
+    'w-salin':['w_salin','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="M8 15h7M12.500 12.500L15 15l-2.500 2.500"/>'],
+    'w-pengingat':['w_ingat','<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.700 21a2 2 0 0 1-3.400 0"/>']};
   Object.keys(IKON_WALI).forEach(k=>{DS_P[IKON_WALI[k][0]]=IKON_WALI[k][1];DS_K[k]=IKON_WALI[k][0]});
   DS_P.g_wali='<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11l2 2 4-4"/>';
 
@@ -14507,9 +14512,11 @@ async function uSbCek(){const b=$('#usbcek'),t=b?b.textContent:'';if(b){b.disabl
   (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{H.uid='';H.data=null;H.waktu=0;H.sibuk=false});
 
   /* ---- susunan kelompok ---- */
+  /* fitur kelas yang ditempatkan di "Penilaian Mapel"; bila wali tidak mengampu mapel (kelompok itu disembunyikan) ia pindah ke kelompok Wali Kelas agar tidak hilang */
+  const WALI_PEN=['w-kesiapan','w-tempel','w-salin','w-pengingat'];
   const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-status','w-capaian','w-pilmapel','w-cetak','w-icp','w-erapor']};
   const SUSUN=[
-    {id:'g-penilaian',l:'Penilaian',i:'g_nilai',k:['g-tp','g-status','g-impor']},
+    {id:'g-penilaian',l:'Penilaian',i:'g_nilai',k:['g-tp','g-status','g-impor'].concat(WALI_PEN)},
     {id:'g-komentar',l:'Komentar ICP',i:'g_icp',k:['g-icp']},
     {id:'g-alquran',l:'Rapor Tahfidz',i:'g_tahfidz',k:['g-tahfidz']},
     {id:'g-tulis',l:'Artikel',i:'edit',k:['artikel']}];
@@ -14529,7 +14536,7 @@ async function uSbCek(){const b=$('#usbcek'),t=b?b.textContent:'';if(b){b.disabl
       const mengajar=SUSUN.filter(tampil).map(buat).filter(x=>x.items.length);
       let p=g.findIndex(x=>x.id==='mapel');p=p<0?g.length:p+1;
       g.splice(p,0,...mengajar);
-      if(wk){const w=buat(WALI);if(w.items.length){const r=g.findIndex(x=>x.id==='ringkasan');g.splice(r+1,0,w)}}
+      if(wk){const w=buat(h.ajar!==false?WALI:Object.assign({},WALI,{k:WALI.k.concat(WALI_PEN)}));if(w.items.length){const r=g.findIndex(x=>x.id==='ringkasan');g.splice(r+1,0,w)}}
       g=g.filter(x=>x.items.length);
       const m=(typeof MNU==='object'&&MNU)||{},it=(m.dash||{})[role],gr=(m.grp||{})[role];
       if(it&&typeof mnuUrut==='function')g.forEach(x=>{if(/^g-/.test(x.id))x.items=mnuUrut(x.items,it,y=>y[0])});
