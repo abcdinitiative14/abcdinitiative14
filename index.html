@@ -14150,7 +14150,8 @@ async function uSbCek(){const b=$('#usbcek'),t=b?b.textContent:'';if(b){b.disabl
    1. Artikel: kelompok sendiri, ikon menulis.
    2. Penilaian: Tujuan Pembelajaran, Kirim Nilai, Impor Form Nilai.
    3. Rapor Tahfidz: hanya untuk pengampu mapel Al-Qur'an / Tahfidz.
-   4. Komentar ICP: hanya untuk pengampu mapel Math, Science, atau English.
+   4. Komentar ICP: hanya untuk pengampu mapel Math, Science, atau English DI KELAS ICP.
+      Rapor ICP (wali): hanya bila kelas binaannya kelas ICP. SMA (kelas X, XI, XII) tidak punya ICP.
    5. Wali Kelas: fitur wali dikumpulkan terpisah dari fitur mengajar. Penilaian disembunyikan bila wali tidak mengampu mapel.
    Ini hanya mengatur tampilan menu; hak akses data tetap diperiksa server.
    Include PALING AKHIR (setelah TemaDashboard, UrutMenuUI, dan pembungkus dsGroups lain). */
@@ -14184,21 +14185,25 @@ async function uSbCek(){const b=$('#usbcek'),t=b?b.textContent:'';if(b){b.disabl
   /* ---- mapel yang diampu pengguna yang sedang masuk ---- */
   const H={uid:'',data:null,waktu:0,sibuk:false};
   const idku=()=>String((S.user&&(S.user.id||S.user.name))||'');
-  const hitung=ampu=>({ajar:ampu.length>0,tahfidz:ampu.some(a=>MAPEL_TAHFIDZ(a.Mapel)),icp:ampu.some(a=>MAPEL_ICP(a.Mapel))});
+  /* kelas ICP = nama memuat "ICP" (sama dengan cara server mengenalinya) dan bukan tingkat SMA */
+  const KELAS_ICP=n=>{n=String(n||'').trim();return /icp/i.test(n)&&!/^(kelas\s+)?(xii|xi|x|1[012])(?![a-z0-9])/i.test(n)};
+  const hitung=(ampu,binaan)=>({ajar:ampu.length>0,tahfidz:ampu.some(a=>MAPEL_TAHFIDZ(a.Mapel)),
+    icp:ampu.some(a=>MAPEL_ICP(a.Mapel)&&KELAS_ICP(a.Kelas)),waliIcp:binaan.some(k=>KELAS_ICP(k.Kelas))});
   function hak(){
     const u=idku();
-    if(H.uid!==u){H.uid=u;H.waktu=0;H.sibuk=false;H.data=null;try{H.data=JSON.parse(localStorage.getItem('gmhak|'+u))}catch(e){}}
+    if(H.uid!==u){H.uid=u;H.waktu=0;H.sibuk=false;H.data=null;try{H.data=JSON.parse(localStorage.getItem('gmhak2|'+u))}catch(e){}}
     if(!H.sibuk&&Date.now()-H.waktu>300000){
       H.sibuk=true;
-      Promise.resolve().then(()=>api('g.data')).then(d=>{
+      const wali=S.user.role==='Wali Kelas';
+      Promise.resolve().then(()=>Promise.all([api('g.data'),wali?api('w.kelas'):[]])).then(([d,k])=>{
         if(idku()!==u)return;
-        const baru=hitung((d&&d.ampu)||[]),beda=JSON.stringify(baru)!==JSON.stringify(H.data||{ajar:true,tahfidz:false,icp:false});
+        const baru=hitung((d&&d.ampu)||[],k||[]),beda=JSON.stringify(baru)!==JSON.stringify(H.data||{ajar:true,tahfidz:false,icp:false,waliIcp:false});
         H.data=baru;H.waktu=Date.now();H.sibuk=false;
-        try{localStorage.setItem('gmhak|'+u,JSON.stringify(baru))}catch(e){}
+        try{localStorage.setItem('gmhak2|'+u,JSON.stringify(baru))}catch(e){}
         if(beda&&typeof mnuRedash==='function')mnuRedash();
       }).catch(e=>{if(idku()!==u)return;H.waktu=Date.now()-270000;H.sibuk=false;console.warn('menu guru:',e&&e.message)});   // gagal: coba lagi sekitar 30 detik kemudian
     }
-    return H.data||{ajar:true,tahfidz:false,icp:false}}
+    return H.data||{ajar:true,tahfidz:false,icp:false,waliIcp:false}}
   (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{H.uid='';H.data=null;H.waktu=0;H.sibuk=false});
 
   /* ---- susunan kelompok ---- */
@@ -14218,9 +14223,9 @@ async function uSbCek(){const b=$('#usbcek'),t=b?b.textContent:'';if(b){b.disabl
       const pindah=susun.reduce((a,s)=>a.concat(s.k),[]);
       g.forEach(x=>{x.items=x.items.filter(y=>pindah.indexOf(y[0])<0)});
       /* saring hanya untuk pengguna dengan peran itu; Admin yang sedang mengatur Urutan Menu tetap melihat semua */
-      const sendiri=typeof S!=='undefined'&&S.user&&S.user.role===role,h=sendiri?hak():{ajar:true,tahfidz:true,icp:true};
+      const sendiri=typeof S!=='undefined'&&S.user&&S.user.role===role,h=sendiri?hak():{ajar:true,tahfidz:true,icp:true,waliIcp:true};
       const tampil=s=>s.id==='g-alquran'?h.tahfidz:s.id==='g-komentar'?h.icp:(s.id==='g-penilaian'&&wk)?h.ajar!==false:true;
-      const buat=s=>({id:s.id,l:(wk&&s.id==='g-penilaian')?'Penilaian Mapel':s.l,i:s.i,items:s.k.map(k=>semua[k]).filter(Boolean)});
+      const buat=s=>({id:s.id,l:(wk&&s.id==='g-penilaian')?'Penilaian Mapel':s.l,i:s.i,items:s.k.filter(k=>k!=='w-icp'||h.waliIcp).map(k=>semua[k]).filter(Boolean)});
       const mengajar=SUSUN.filter(tampil).map(buat).filter(x=>x.items.length);
       let p=g.findIndex(x=>x.id==='mapel');p=p<0?g.length:p+1;
       g.splice(p,0,...mengajar);
