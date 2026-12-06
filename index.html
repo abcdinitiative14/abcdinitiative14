@@ -14136,6 +14136,80 @@ Object.assign(VIEWS,{'g-impor':vGImpor});
 <script>
 
 
+const NWU={mapel:[],wb:null,batch:null,kelasTeks:{}};
+const nwP=r=>({Kelas_ID:RL.wk,Mapel_ID:r.key,Semester:RL.sem});
+function vWImpor(){
+  MT(`<h2>Impor Nilai Mapel Lain</h2><p><small>Unggah form nilai sekolah yang sudah diisi guru mapel (satu berkas, banyak lembar). Nilai formatif, STS, SAS, dan tanda TP masuk atas nama guru pengampu masing-masing, jadi langsung terisi di layar guru dan di layar Anda. Guru tetap perlu menekan Kirim Nilai. Nilai yang sudah Dikirim atau Diterima terkunci: kembalikan dulu lewat Terima Nilai.</small></p><div id="rlbar" class="row" style="margin:8px 0"></div><div id="rlbox"></div>`);
+  rlBar('nwMuat').then(ok=>{if(ok)nwMuat()})}
+async function nwMuat(){
+  NWU.batch=null;NWU.wb=null;NWU.mapel=[];
+  try{const d=await api('w.statusKelas',{Kelas_ID:RL.wk,Semester:RL.sem}),m={};
+    d.baris.forEach(b=>{const o=m[b.Mapel_ID]=m[b.Mapel_ID]||{Mapel_ID:b.Mapel_ID,Mapel:b.Mapel,guru:[]};o.guru.push({nama:b.Guru,status:b.Status})});
+    NWU.mapel=Object.keys(m).map(k=>m[k]).sort((a,b)=>a.Mapel.localeCompare(b.Mapel))}catch(e){fail(e);return}
+  nwGambar()}
+const nwKunci=m=>m.guru.some(g=>g.status==='Dikirim'||g.status==='Diterima');
+function nwGambar(){
+  if(!$('#rlbox'))return;
+  if(NWU.batch){nwBatch();return}
+  $('#rlbox').innerHTML=`<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="nwf" accept=".xlsx,.csv" onchange="nwPilihFile(this)"></div>
+  <h3 style="margin-top:18px">Mata pelajaran di kelas ini</h3>
+  <div class="tw"><table><tr><th>Mapel</th><th>Guru pengampu</th><th>Status nilai</th></tr>${NWU.mapel.map(m=>`<tr><td>${esc(m.Mapel)}</td><td>${m.guru.map(g=>esc(g.nama)).join(', ')}</td><td>${m.guru.map(g=>esc(g.status)).join(', ')}${nwKunci(m)?' <small>(terkunci)</small>':''}</td></tr>`).join('')||'<tr><td colspan="3">Belum ada guru pengampu di kelas ini.</td></tr>'}</table></div>`}
+async function nwPilihFile(inp){const f=inp.files[0];if(!f)return;NWU.wb=null;NWU.batch=null;
+  try{
+    if(/\.csv$/i.test(f.name)){const g=nfCsvGrid(await f.text());NWU.wb={nama:['CSV'],baca:async()=>g}}
+    else{if(typeof ujZip!=='function')throw new Error('Pembaca xlsx belum termuat. Muat ulang halaman.');
+      if(f.size>6*1024*1024)throw new Error('Berkas terlalu besar (maksimal 6 MB)');
+      NWU.wb=await nfXlsxBuka(await f.arrayBuffer())}
+    const lembar=[];NWU.kelasTeks={};
+    for(const n of NWU.wb.nama){lembar.push({nama:n});try{NWU.kelasTeks[n]=String(((await NWU.wb.baca(n))[6]||{}).C||'').replace(/^[:\s]+/,'')}catch(e){NWU.kelasTeks[n]=''}}
+    const r=await api('nw.petaSheet',{Kelas_ID:RL.wk,Semester:RL.sem,lembar:lembar});
+    NWU.batch=r.map(x=>({sheet:x.nama,key:x.pasti?x.Mapel_ID:'',kand:x.kandidat.map(k=>k.split('|')[1]),alias:{},cek:null,hasil:'',galat:''}));nwGambar()}
+  catch(e){fail(e)}}
+const nwM=id=>NWU.mapel.find(m=>m.Mapel_ID===id)||null;
+function nwKelasCocok(sheet){const t=nfNorm(NWU.kelasTeks[sheet]),k=RL.kelas&&RL.kelas.find(x=>x.Kelas_ID===RL.wk),n=nfNorm(k&&k.Kelas);return !t||!n||t.indexOf(n)>=0||n.indexOf(t)>=0}
+function nwBatch(){const B=NWU.batch;
+  const opsi=r=>`<option value="">(lewati lembar ini)</option>`+NWU.mapel.map(m=>`<option value="${esc(m.Mapel_ID)}" ${m.Mapel_ID===r.key?'selected':''}>${r.kand.indexOf(m.Mapel_ID)>=0?'★ ':''}${esc(m.Mapel)} (${esc(m.guru.map(g=>g.nama).join(', '))})</option>`).join('');
+  const siap=B.filter(r=>r.key&&r.cek&&r.cek.cocok&&!r.hasil&&!(r.cek.kunci||[]).length).length,adaKom=B.some(r=>r.cek&&r.cek.adaKomentar);
+  $('#rlbox').innerHTML=`<p><b>Pasangkan lembar dengan mapel.</b> <small>★ = usulan dari nama lembar. Ubah bila keliru atau pilih "lewati". Tahap: Periksa semua, lalu Impor yang siap.</small></p>
+  <div class="tw"><table><tr><th>Lembar</th><th>Mapel</th><th>Hasil pemeriksaan</th></tr>${B.map((r,i)=>`<tr><td>${esc(r.sheet)}${nwKelasCocok(r.sheet)?'':`<br><small style="color:#c0392b">Lembar menyebut kelas "${esc(NWU.kelasTeks[r.sheet])}", bukan kelas ini</small>`}</td><td><select style="max-width:300px" onchange="nwPilih(${i},this.value)">${opsi(r)}</select></td><td>${nwStatus(r,i)}</td></tr>`).join('')}</table></div>
+  <p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" id="nwtr" checked> Impor tanda TP optimal / perlu ditingkatkan</label>${adaKom?'<label><input type="checkbox" id="nwkom"> Impor komentar guru (khusus mapel ICP)</label>':''}
+  <button class="btn sm" onclick="nwPeriksaSemua(this)">Periksa semua</button><button class="btn" onclick="nwImporSemua(this)" ${siap?'':'disabled'}>Impor yang siap (${siap})</button><button class="btn sm ghost" onclick="NWU.batch=null;NWU.wb=null;nwGambar()">Ganti berkas</button></p>`}
+function nwStatus(r,i){
+  if(!r.key)return '<small>Dilewati</small>';
+  if(r.hasil)return `<small>${esc(r.hasil)}</small>`;
+  if(r.galat)return `<small style="color:#c0392b">${esc(r.galat)}</small>`;
+  const c=r.cek;if(!c)return '<small>Belum diperiksa</small>';
+  const l=(t,a)=>a&&a.length?`<div><small>${t}: ${a.map(esc).join('; ')}</small></div>`:'';
+  return `<small>Guru: ${(c.guru||[]).map(esc).join(', ')}. ${c.cocok} siswa cocok, ${c.baru} nilai baru, ${c.ubah} diubah, ${c.sama} sama. T/R untuk ${c.siswaTanda} siswa.</small>`
+    +((c.kunci||[]).length?`<div><small style="color:#c0392b">Terkunci: ${c.kunci.map(esc).join(', ')}. Kembalikan dulu lewat Terima Nilai.</small></div>`:'')
+    +l('Nama tidak cocok (dilewati)',c.tidak)+l('Nama kembar',c.kembar)+l('TP tidak ditemukan',c.tpTidak)+l('Perlu dicek',c.galat)
+    +(c.saran||[]).map((q,j)=>`<div><small>Mirip: "${esc(q.nama)}" dengan <b>${esc(q.Nama_Siswa)}</b> <button class="btn sm ghost" onclick="nwPakai(${i},${j})">Pakai</button></small></div>`).join('')}
+function nwPilih(i,v){const r=NWU.batch[i];r.key=v;r.cek=null;r.hasil='';r.galat='';r.alias={};nwBatch()}
+async function nwPeriksa(i){const r=NWU.batch[i];if(!r.key)return;r.galat='';r.cek=null;
+  try{r.cek=await api('nw.cek',Object.assign(nwP(r),{grid:await NWU.wb.baca(r.sheet),Sheet:r.sheet,alias:r.alias}));if(r.cek.sheets)r.cek=null}
+  catch(e){r.galat=String(e&&e.message||e)}}
+async function nwPeriksaSemua(b){b.disabled=true;const B=NWU.batch,pakai={};
+  for(let i=0;i<B.length;i++){const r=B[i];if(!r.key||r.hasil)continue;
+    if(pakai[r.key]){r.galat='Lembar "'+pakai[r.key]+'" sudah dipetakan ke mapel yang sama';r.cek=null}else{pakai[r.key]=r.sheet;await nwPeriksa(i)}
+    nwBatch()}
+  b.disabled=false;nwBatch()}
+async function nwPakai(i,j){const r=NWU.batch[i],q=(r.cek.saran||[])[j];if(!q)return;r.alias[q.nama]=q.Siswa_ID;await nwPeriksa(i);nwBatch()}
+async function nwImporSemua(b){b.disabled=true;const B=NWU.batch,tr=!!($('#nwtr')&&$('#nwtr').checked),kom=!!($('#nwkom')&&$('#nwkom').checked);let ok=0,gagal=0;
+  for(let i=0;i<B.length;i++){const r=B[i];if(!r.key||!r.cek||!r.cek.cocok||r.hasil||(r.cek.kunci||[]).length)continue;
+    try{const h=await api('nw.impor',Object.assign(nwP(r),{grid:await NWU.wb.baca(r.sheet),Sheet:r.sheet,alias:r.alias,tandaTR:tr,komentar:kom}));
+      r.hasil='Terimpor: '+h.nilaiDiubah+' nilai, '+h.tanda+' siswa bertanda'+(h.komentar?', '+h.komentar+' komentar':'');r.galat=''; ok++}
+    catch(e){r.galat=String(e&&e.message||e);gagal++}
+    nwBatch()}
+  toast(ok+' lembar terimpor'+(gagal?', '+gagal+' gagal':''),gagal?1:0);nwBatch()}
+
+rlMenu('Wali Kelas','w-impor','Impor Nilai Mapel Lain','w-status');
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{NWU.mapel=[];NWU.wb=null;NWU.batch=null;NWU.kelasTeks={}});
+Object.assign(VIEWS,{'w-impor':vWImpor});
+</script>
+
+<script>
+
+
 const ER={tab:'nilai',d:null,mapel:'',salin:[],files:[],fkey:''};
 const erTabs=[['nilai','Nilai Rapor'],['hadir','Kehadiran'],['catatan','Catatan Wali Kelas'],['kokur','Kokurikuler'],['ekskul','Ekskul']];
 function vWErapor(){
@@ -14899,6 +14973,7 @@ Object.assign(VIEWS,{'g-icp':vGIcp});
   DS_P.g_nilai='<path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M8.500 14l2.500 2.500 4.500-5"/>';
   DS_K.artikel='edit';
   const IKON_WALI={
+    'w-impor':['w_impor','<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/><path d="M21 15h-8M16 12l-3 3 3 3"/>'],   /* revisi 28: tabel nilai + panah masuk; sebelumnya nampan panah-naik yang mirip ikon Terima Nilai (nampan panah-turun) di sebelahnya */
     'w-status':['w_terima','<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>'],
     'w-capaian':['w_capaian','<path d="M4 20L15 9"/><path d="M13 7l4 4"/><path d="M18 2v4M16 4h4M7 4v3M5.500 5.500h3M20 14v3M18.500 15.500h3"/>'],
     'w-pilmapel':['w_pilih','<path d="M3 6l2 2 3-3M3 12l2 2 3-3M3 18l2 2 3-3M12 6h9M12 12h9M12 18h9"/>'],
@@ -14939,7 +15014,7 @@ Object.assign(VIEWS,{'g-icp':vGIcp});
   /* ---- susunan kelompok ---- */
   /* fitur kelas yang ditempatkan di "Penilaian Mapel"; bila wali tidak mengampu mapel (kelompok itu disembunyikan) ia pindah ke kelompok Wali Kelas agar tidak hilang */
   const WALI_PEN=['w-kesiapan','w-tempel','w-salin','w-pengingat'];
-  const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-status','w-capaian','w-pilmapel','w-cetak','w-icp','w-erapor']};
+  const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-status','w-impor','w-capaian','w-pilmapel','w-cetak','w-icp','w-erapor']};
   const SUSUN=[
     {id:'g-penilaian',l:'Penilaian',i:'g_nilai',k:['g-tp','g-status','g-impor'].concat(WALI_PEN)},
     {id:'g-komentar',l:'Komentar ICP',i:'g_icp',k:['g-icp']},
