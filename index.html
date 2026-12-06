@@ -14141,7 +14141,7 @@ Object.assign(VIEWS,{'g-impor':vGImpor});
 const NWU={mapel:[],wb:null,batch:null,kelasTeks:{}};
 const nwP=r=>({Kelas_ID:RL.wk,Mapel_ID:r.key,Semester:RL.sem});
 function vWImpor(){
-  MT(`<h2>Impor Nilai Mapel Lain</h2><p><small>Unggah form nilai sekolah yang sudah diisi guru mapel (satu berkas, banyak lembar). Nilai formatif, STS, SAS, dan tanda TP masuk atas nama guru pengampu masing-masing, jadi langsung terisi di layar guru dan di layar Anda. Guru tetap perlu menekan Kirim Nilai. Nilai yang sudah Dikirim atau Diterima terkunci: kembalikan dulu lewat Terima Nilai.</small></p><div id="rlbar" class="row" style="margin:8px 0"></div><div id="rlbox"></div>`);
+  MT(`<h2>Impor Nilai Mapel Lain</h2><p><small>Unggah form nilai sekolah yang sudah diisi guru mapel (satu berkas, banyak lembar). Nilai formatif, STS, SAS, dan tanda TP masuk atas nama guru pengampu masing-masing, jadi langsung terisi di layar guru dan di layar Anda. Guru tetap perlu menekan Kirim Nilai. Nilai yang sudah Dikirim atau Diterima terkunci: kembalikan dulu lewat Terima Nilai. Salah impor? Gunakan menu Bersihkan Nilai Mapel.</small></p><div id="rlbar" class="row" style="margin:8px 0"></div><div id="rlbox"></div>`);
   rlBar('nwMuat').then(ok=>{if(ok)nwMuat()})}
 async function nwMuat(){
   NWU.batch=null;NWU.wb=null;NWU.mapel=[];
@@ -14204,11 +14204,51 @@ async function nwImporSemua(b){b.disabled=true;const B=NWU.batch,tr=!!($('#nwtr'
     nwBatch()}
   toast(ok+' lembar terimpor'+(gagal?', '+gagal+' gagal':''),gagal?1:0);nwBatch()}
 
-rlMenu('Wali Kelas','w-impor','Impor Nilai Mapel Lain','w-status');
-(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{NWU.mapel=[];NWU.wb=null;NWU.batch=null;NWU.kelasTeks={}});
-Object.assign(VIEWS,{'w-impor':vWImpor});
-</script>
+/* ---------- bersihkan nilai (revisi 28) ---------- */
+const NBU={baris:[],pilih:{},tr:true,kom:false,siap:null};
+function vWBersih(){
+  MT(`<h2>Bersihkan Nilai Mapel</h2><p><small>Menghapus nilai mata pelajaran di kelas binaan dan semester ini, misalnya setelah salah impor. Sistem tidak menandai asal nilai, jadi <b>semua</b> nilai mapel yang dipilih ikut terhapus, termasuk yang diisi guru sendiri. Status kirim/terima tidak berubah. Mapel yang sudah Dikirim atau Diterima tidak bisa dibersihkan: kembalikan dulu lewat Terima Nilai. Sebelum menghapus, unduh cadangan CSV dulu.</small></p><div id="rlbar" class="row" style="margin:8px 0"></div><div id="rlbox"></div>`);
+  rlBar('nbMuat').then(ok=>{if(ok)nbMuat()})}
+async function nbMuat(){NBU.baris=[];NBU.pilih={};NBU.siap=null;
+  try{NBU.baris=(await api('nw.hapusRingkas',{Kelas_ID:RL.wk,Semester:RL.sem})).baris||[]}catch(e){fail(e);return}
+  nbGambar()}
+const nbAda=r=>r.nilai>0||(NBU.tr&&r.tanda>0)||(NBU.kom&&r.komentar>0);
+const nbBisa=r=>!(r.kunci||[]).length&&nbAda(r);
+const nbIds=()=>NBU.baris.filter(r=>NBU.pilih[r.Mapel_ID]&&nbBisa(r)).map(r=>r.Mapel_ID);
+const nbKunciPilih=()=>nbIds().join(',')+'|'+NBU.tr+'|'+NBU.kom;
+function nbGambar(){
+  if(!$('#rlbox'))return;
+  const ids=nbIds(),sel=NBU.baris.filter(r=>ids.indexOf(r.Mapel_ID)>=0),sum=f=>sel.reduce((a,r)=>a+(f(r)||0),0);
+  const siap=NBU.siap&&NBU.siap.key===nbKunciPilih();
+  $('#rlbox').innerHTML=`<div class="tw"><table><tr><th></th><th>Mapel</th><th>Guru pengampu</th><th>Nilai tersimpan</th><th>Tanda T/R</th><th>Komentar</th><th>Keterangan</th></tr>${NBU.baris.map(r=>{const kunci=(r.kunci||[]).length,bisa=nbBisa(r);
+    return `<tr><td><input type="checkbox" ${NBU.pilih[r.Mapel_ID]&&bisa?'checked':''} ${bisa?'':'disabled'} onchange="nbCentang('${esc(r.Mapel_ID)}',this.checked)"></td><td>${esc(r.Mapel)}</td><td>${r.guru.map(esc).join(', ')||'-'}</td><td>${r.nilai} (${r.siswa} siswa)</td><td>${r.tanda}</td><td>${r.komentar}</td><td><small>${kunci?`<span style="color:#c0392b">Terkunci: ${r.kunci.map(esc).join(', ')}</span>`:bisa?'':'Tidak ada data'}</small></td></tr>`}).join('')||'<tr><td colspan="7">Belum ada mata pelajaran dengan guru pengampu di kelas ini.</td></tr>'}</table></div>
+  <p class="row" style="gap:12px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" ${NBU.tr?'checked':''} onchange="nbOpsi('tr',this.checked)"> Hapus juga tanda TP optimal / perlu ditingkatkan</label><label><input type="checkbox" ${NBU.kom?'checked':''} onchange="nbOpsi('kom',this.checked)"> Hapus juga komentar guru (mapel ICP)</label></p>
+  <p><small>${ids.length?`Dipilih ${ids.length} mapel: ${sum(r=>r.nilai)} nilai${NBU.tr?', '+sum(r=>r.tanda)+' tanda T/R':''}${NBU.kom?', '+sum(r=>r.komentar)+' komentar':''}.`:'Centang mapel yang akan dibersihkan.'}</small></p>
+  <p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm" onclick="nbCadangan(this)" ${ids.length?'':'disabled'}>1. Unduh cadangan (CSV)</button><button class="btn" style="background:#c0392b" onclick="nbHapus(this)" ${siap?'':'disabled'}>2. Hapus yang dipilih</button>${siap?'<small>Cadangan sudah diunduh untuk pilihan ini.</small>':'<small>Tombol hapus aktif setelah cadangan diunduh. Mengubah pilihan mengharuskan unduh ulang.</small>'}</p>`}
+function nbCentang(id,v){NBU.pilih[id]=v;nbGambar()}
+function nbOpsi(k,v){NBU[k]=v;nbGambar()}
+function nbCsv(c){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';return '\ufeff'+[c.kolom].concat(c.baris).map(r=>r.map(q).join(',')).join('\r\n')}
+function nbUnduh(nama,teks){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([teks],{type:'text/csv;charset=utf-8'}));a.download=nama;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const nbParam=ids=>({Kelas_ID:RL.wk,Semester:RL.sem,Mapel_IDs:ids,tanda:NBU.tr,komentar:NBU.kom});
+async function nbCadangan(b){const ids=nbIds();if(!ids.length)return;b.disabled=true;
+  try{const r=await api('nw.hapus',Object.assign(nbParam(ids),{Uji:true})),k=RL.kelas&&RL.kelas.find(x=>x.Kelas_ID===RL.wk);
+    nbUnduh('cadangan-nilai-'+String((k&&k.Kelas)||'kelas').replace(/[^\w\-]+/g,'_')+'-'+RL.sem+'.csv',nbCsv(r.cadangan));
+    NBU.siap={key:nbKunciPilih(),hit:{nilai:r.nilai,tanda:r.tanda,komentar:r.komentar}};
+    toast('Cadangan diunduh: '+r.nilai+' nilai'+(NBU.tr?', '+r.tanda+' tanda':'')+(NBU.kom?', '+r.komentar+' komentar':''))}
+  catch(e){fail(e)}
+  b.disabled=false;nbGambar()}
+async function nbHapus(b){const ids=nbIds();if(!ids.length||!NBU.siap||NBU.siap.key!==nbKunciPilih())return;
+  const h=NBU.siap.hit;
+  if(!confirm('Hapus '+h.nilai+' nilai'+(NBU.tr?', '+h.tanda+' tanda T/R':'')+(NBU.kom?', '+h.komentar+' komentar':'')+' dari '+ids.length+' mata pelajaran? Tindakan ini tidak bisa dibatalkan (cadangan CSV sudah Anda unduh).'))return;
+  b.disabled=true;
+  try{const r=await api('nw.hapus',Object.assign(nbParam(ids),{Konfirmasi:true}));toast('Terhapus: '+r.nilai+' nilai, '+r.tanda+' tanda, '+r.komentar+' komentar');await nbMuat()}
+  catch(e){fail(e);b.disabled=false}}
 
+rlMenu('Wali Kelas','w-impor','Impor Nilai Mapel Lain','w-status');
+rlMenu('Wali Kelas','w-bersih','Bersihkan Nilai Mapel','w-impor');
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{NWU.mapel=[];NWU.wb=null;NWU.batch=null;NWU.kelasTeks={};NBU.baris=[];NBU.pilih={};NBU.siap=null});
+Object.assign(VIEWS,{'w-impor':vWImpor,'w-bersih':vWBersih});
+</script>
 <script>
 
 
