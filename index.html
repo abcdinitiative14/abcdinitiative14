@@ -5782,6 +5782,7 @@ const SV_CSS=`.sv-paper{position:relative;z-index:0;background:#fff;color:#000;f
 .sv-l{position:absolute;transform:translate(-50%,-50%);height:auto;max-width:none;user-select:none;-webkit-user-drag:none;touch-action:none}
 .sv-kop{position:relative;z-index:0;display:flex;align-items:center;justify-content:center;min-height:var(--kh,26mm);padding-bottom:3mm;margin-bottom:6mm;font-family:Arial,Helvetica,sans-serif}
 .sv-kop.g{border-bottom:3px double var(--w,#0b3a5b)}
+.sv-kop.g1{border-bottom:1.5px solid var(--w,#0b3a5b)}
 .sv-kop .t{text-align:center;width:100%}
 .sv-kop .n{white-space:pre-line;font-weight:bold;font-size:17pt;letter-spacing:.4px;text-transform:uppercase;color:var(--w,#0b3a5b);line-height:1.15}
 .sv-kop .s{font-size:9.5pt;font-style:italic;margin-top:.5mm}
@@ -5876,7 +5877,7 @@ function svKop(t,lapis,edit){
   const alamat=[t.alamat,t.kontak,t.web].filter(Boolean).join('\n');   // alamat, telepon/email, dan situs web masing-masing satu baris
   const rata=t.kop_rata==='kiri'?'left':t.kop_rata==='kanan'?'right':'center';
   const pl=+t.kop_pad||0, pr=t.kop_pad_kanan===undefined?pl:(+t.kop_pad_kanan||0);
-  return `<div class="sv-kop${t.garis===false?'':' g'}" style="--kh:${+t.kop_tinggi||26}mm"><div class="t" style="text-align:${rata};padding:0 ${pr}mm 0 ${pl}mm">${ln('n',t.judul,ukr(t.uk_judul,17),t.warna)}${ln('s',t.slogan,ukr(t.uk_slogan,9.5),t.warna_slogan)}${ln('a',alamat,ukr(t.uk_alamat,9.5),t.warna_alamat)}</div>${svLayers(lapis,'kop',edit)}</div>`}
+  return `<div class="sv-kop${t.garis===false?'':t.garis_gaya==='satu'?' g1':' g'}" style="--kh:${+t.kop_tinggi||26}mm"><div class="t" style="text-align:${rata};padding:0 ${pr}mm 0 ${pl}mm">${ln('n',t.judul,ukr(t.uk_judul,17),t.warna)}${ln('s',t.slogan,ukr(t.uk_slogan,9.5),t.warna_slogan)}${ln('a',alamat,ukr(t.uk_alamat,9.5),t.warna_alamat)}</div>${svLayers(lapis,'kop',edit)}</div>`}
 function svTtd(t,tanggal,lapis,edit,mengetahui,tanpaTgl){const mk=mengetahui===true?'Mengetahui,':(typeof mengetahui==='string'?mengetahui:'');
   return `<div class="tt">${tanpaTgl?'':esc(t.kota||'')+', '+esc(tanggal)+'<br>'}${mk?esc(mk)+'<br>':''}${esc(t.ttd_jabatan||'')}<div class="sp"></div><b class="n">${esc(t.kepala_nama||'')}</b>${t.kepala_id?`<br>${esc(t.kepala_idlabel||'NIY')}. ${esc(t.kepala_id)}`:''}${svLayers(lapis,'ttd',edit)}</div>`}
 // satu halaman: gambar belakang, kop + isi, gambar depan. isi = HTML isi surat (sudah termasuk svTtd bila perlu).
@@ -6109,6 +6110,8 @@ function svTaHapus(i){if(!SV.p)return;const l=(SV.p.ta_list||[]).slice();l.splic
 // judul kop: paling banyak 2 baris; baris ke-3 dan seterusnya dipotong saat mengetik
 function svJudul(el){const v=String(el.value).split('\n').slice(0,2).join('\n');if(v!==el.value)el.value=v;svSet('judul',v)}
 function svSet(k,v){if(!SV.p)return;SV.p[k]=v;SV.kotor=true;svPrev()}
+// garis kop: tidak | satu | dua. Disimpan sebagai garis (boolean) + garis_gaya ('satu' atau 'dua')
+function svGaris(v){if(!SV.p)return;SV.p.garis=v!=='tidak';SV.p.garis_gaya=v==='satu'?'satu':'dua';SV.kotor=true;svPrev()}
 // profil disalin supaya simpanan template (SV.tc) tidak ikut berubah saat diedit
 const svApply=(d,salin)=>{SV.tid=d.id;SV.p=Object.assign({},d.profil);SV.lapis=(d.lapis||[]).map(l=>Object.assign({},l,salin?{_baru:true}:{}));SV.pilih=-1;SV.ada=d.tersimpan;SV.kotor=!!salin;
   if(d.id&&SV.sid){try{localStorage.setItem('svPair',JSON.stringify({s:SV.sid,t:d.id}))}catch(e){}}};
@@ -6222,14 +6225,14 @@ function svForm(){
   $('#svb').innerHTML=atas+sub+`<div class="sv-box" style="max-width:560px"><label for="sv_tpl" style="margin-top:0">Template ${JN[J]}</label>
    <select id="sv_tpl" onchange="svPilihTpl(this.value)">${topt}</select>
    <p class="row" style="margin-top:8px"><button class="btn ghost sm" id="sv_bt" onclick="svBaruTpl()">+ Tambah template</button>${SV.tid?'<button class="btn ghost sm" id="sv_st" onclick="svSalinTpl()">Salin template ini</button><button class="btn bad sm" id="sv_ht" onclick="svHapusTpl()">Hapus template</button>':''}</p>
-   <small>Template = ${JN[J]}, gambar${SU?', dan penandatangan':''}. Satu sekolah boleh punya beberapa template (misalnya kop resmi dan kop tanpa nama sekolah).</small>
+   <small>Template = ${JN[J]}, gambar${SU||RA?', dan penandatangan':''}. Satu sekolah boleh punya beberapa template (misalnya kop resmi dan kop tanpa nama sekolah).</small>
    ${!SU&&!SV.tid&&svTplDi(SV.sid,'surat').length?'<p style="margin-top:8px"><button class="btn sm" onclick="svDariSurat()">Salin dari kop surat</button> <small>mengisi teks, warna, dan gambar dari kop surat, lalu Anda sesuaikan</small></p>':''}
    ${SU&&p.soal_b2||SU&&p.soal_b3?'<p style="margin-top:8px"><small style="color:#c98a00">Template ini masih menyimpan isian kop soal lama. Isian itu tidak hilang, tetapi kini diatur di tab Kop Ujian ("Salin dari kop surat").</small></p>':''}</div>
   <div class="sv-g" style="margin-top:6px"><div>
    <h3 class="sv-h">Template</h3>${fld('nama_template','Nama template (contoh: Kop resmi)','in','Kop resmi',100)}
    <h3 class="sv-h">Teks ${JN[J]}</h3>
    <label for="sv_judul">Judul kop (bebas, maksimal 2 baris: Enter = baris baru, atau kosongkan)</label><textarea id="sv_judul" rows="2" maxlength="200" style="min-height:56px" placeholder="INTERNATIONAL CLASS PROGRAMME REPORT&#10;AL-BIRUNI MANDIRI SCHOOL" oninput="svJudul(this)">${esc(p.judul)}</textarea>${fld('slogan','Slogan (boleh kosong)','in',"Leadership - Entrepreneurship - Qur'anic",100)}
-   ${UJ?'':fld('alamat','Alamat (Enter = baris baru)','ta','Jl. Jipang No. 11 Kel. Karunrung\nKec. Rappocini, Kota Makassar',250)+fld('kontak','Telepon / email (boleh kosong)','in','+62 411 8205500',150)+fld('web','Situs web (boleh kosong)','in','www.sitalbirunimakassar.sch.id',100)}
+   ${UJ?'':fld('alamat','Alamat (Enter = baris baru)','ta','Jl. Jipang No. 11 Kel. Karunrung\nKec. Rappocini, Kota Makassar',250)+(RA?'<small>Rapor sekolah tidak mencetak alamat di kop: alamat ini otomatis diisikan ke data siswa (di bawah kop, di atas garis). Rapor ICP tetap mencetaknya di kop, seperti pratinjau.</small>':'')+fld('kontak','Telepon / email (boleh kosong)','in','+62 411 8205500',150)+fld('web','Situs web (boleh kosong)','in','www.sitalbirunimakassar.sch.id',100)}
    <div class="row" style="align-items:flex-end;margin-top:6px"><div><label for="sv_warna" style="margin:0">Warna judul dan garis kop</label><input id="sv_warna" type="color" value="${esc(p.warna)}" style="width:64px;padding:2px" oninput="svSet('warna',this.value)"></div>
     <div><label for="sv_warna_slogan" style="margin:0">Warna slogan</label><input id="sv_warna_slogan" type="color" value="${esc(p.warna_slogan||'#000000')}" style="width:64px;padding:2px" oninput="svSet('warna_slogan',this.value)"></div>
     <div><label for="sv_warna_alamat" style="margin:0">Warna alamat dan kontak</label><input id="sv_warna_alamat" type="color" value="${esc(p.warna_alamat||'#000000')}" style="width:64px;padding:2px" oninput="svSet('warna_alamat',this.value)"></div>
@@ -6245,7 +6248,8 @@ ${!RA?`   <h3 class="sv-h">Margin halaman (mm)</h3><small>Ruang kosong di tepi k
    <div class="row"><div style="flex:1;min-width:90px">${numd('mg_kiri','Kiri',5,60,18)}</div><div style="flex:1;min-width:90px">${numd('mg_kanan','Kanan',5,60,18)}</div><div style="flex:1;min-width:90px">${numd('mg_atas','Atas',5,60,14)}</div><div style="flex:1;min-width:90px">${numd('mg_bawah','Bawah',5,60,14)}</div></div>`:''}
 ${SU?`   <label for="sv_kertas">Ukuran kertas cetak (bawaan; bisa diubah per surat)</label><select id="sv_kertas" style="max-width:260px" onchange="svSet('kertas',this.value)"><option value="A4"${p.kertas==='F4'?'':' selected'}>A4 (210 x 297 mm)</option><option value="F4"${p.kertas==='F4'?' selected':''}>F4 (215 x 330 mm)</option></select>
    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="sv_qr" type="checkbox" style="width:auto" ${p.qr===false?'':'checked'} onchange="svSet('qr',this.checked)"> Cantumkan QR verifikasi di surat (bawaan; bisa diubah per surat saat mencetak)</label>
-   <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="sv_garis" type="checkbox" style="width:auto" ${p.garis===false?'':'checked'} onchange="svSet('garis',this.checked)"> Garis ganda di bawah kop</label>`:''}
+`:''}
+${UJ?'':`   <label for="sv_garis" style="margin-top:8px">Garis di bawah kop</label><select id="sv_garis" style="max-width:260px" onchange="svGaris(this.value)">${[['tidak','Tanpa garis'],['satu','Satu garis'],['dua','Dua garis (ganda)']].map(o=>`<option value="${o[0]}"${(p.garis===false?'tidak':p.garis_gaya==='satu'?'satu':'dua')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><small>Warna garis mengikuti warna judul kop.${RA?' Rapor sekolah memakai garis tetap di bawah data siswa.':''}</small>`}
    <h3 class="sv-h">Gambar (logo, tanda tangan, cap, watermark)</h3>${RA?'<small>Di rapor, gambar pertama yang berjangkar kop dipakai sebagai logo (logo dari Drive di Pengaturan Rapor Lanjutan, bila diisi, didahulukan). Watermark tetap dipasang sekali di template Docs.</small>':''}<div id="sv_lp"></div>
 ${UJ?`   <h3 class="sv-h">Kop soal ujian</h3><small>Dipakai guru saat mencetak soal ujian (menu Ujian, tombol Cetak soal). Kolom yang dikosongkan memakai judul dan slogan di atas atau teks bawaan. Pratinjau di kanan menampilkan lembar soal.</small>
    ${fld('soal_b2','Baris 2 (nama sekolah)','in',String(p.judul||'').replace(/\n/g,' ')||'SEKOLAH ISLAM TERPADU AL-BIRUNI MANDIRI',120)}${fld('soal_b3','Baris 3 (slogan, boleh kosong)','in',p.slogan||'ISLAMIC FULL DAY SCHOOL',120)}${fld('soal_ta_awalan','Awalan baris tahun ajaran (bawaan: TAHUN AJARAN)','in','TAHUN AJARAN',40)}
@@ -6257,8 +6261,8 @@ ${UJ?`   <h3 class="sv-h">Kop soal ujian</h3><small>Dipakai guru saat mencetak s
 ${SU?`   <h3 class="sv-h">Isi surat</h3>${fld('kota','Kota tempat surat dibuat','in','Makassar',60)}${fld('kode_lokasi','Kode lokasi di nomor surat (contoh: JIPANG)','in','JIPANG',30)}
    <label for="sv_ta_n">Daftar tahun ajaran (muncul sebagai pilihan di formulir surat)</label>
    <div class="row" style="align-items:center"><input id="sv_ta_n" maxlength="20" autocomplete="off" placeholder="2026-2027" style="flex:1;min-width:120px" onkeydown="if(event.key==='Enter'){event.preventDefault();svTaTambah()}"><button class="btn ghost sm" type="button" id="sv_ta_b" onclick="svTaTambah()">+ Tambah</button></div>
-   <div id="sv_ta" class="row" style="margin-top:6px"></div>
-   <h3 class="sv-h">Penandatangan</h3>
+   <div id="sv_ta" class="row" style="margin-top:6px"></div>`:''}
+${SU||RA?`   <h3 class="sv-h">Penandatangan</h3>${RA?'<small>Dipakai di tanda tangan rapor. Bila dikosongkan, rapor mengambil penandatangan dari Kop Surat sekolah yang sama (atau yang jenjangnya sama).</small>':''}
    ${fld('kepala_nama','Nama penandatangan (beserta gelar)','in','Muhammad Irham, S.Pd.I',100)}${fld('kepala_jabatan','Jabatan (bagian "Yang bertanda tangan di bawah ini")','in','Kepala Sekolah',60)}
    ${fld('ttd_jabatan','Jabatan di blok tanda tangan','in','Kepala SMP IT Al Biruni Mandiri',100)}${fld('kepala_idlabel','Label nomor induk','in','NIY',10)}${fld('kepala_id','Nomor induk','in','13 14 003',40)}`:''}
    <p class="row" style="margin-top:18px"><button class="btn" id="sv_sv" onclick="svSimpan()">${SV.tid?'Simpan perubahan':'Simpan template'}</button>${SU?'<button class="btn ghost" onclick="svCetakContoh()">Cetak contoh</button>':''}</p>
@@ -6276,8 +6280,8 @@ async function svSimpan(){const b=$('#sv_sv'),t=b.textContent;b.disabled=true;b.
   b.disabled=false;b.textContent=t}
 
 
- 
-
+/* ---------- buat surat: formulir dibuat dari spesifikasi jenis (S2 sampai S4) ---------- */
+// SB = keadaan tab "Buat surat". Template dimuat sendiri (SB.t, SB.lapis) supaya tidak mengganggu editor template (SV.p).
 
 const SB={cc:{},massal:false,mode:'urut',tid:'',want:'',arsipId:'',cekN:0,cekTm:0,t:null,lapis:[],hasil:{},imp:{},kl:{},klList:[],tm:0,f:{jenis:'aktif',no:'',bln:0,thn:0,tgl:'',v:{}}};
 const SV_ROM=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'],SV_TERB=['','Satu','Dua','Tiga','Empat','Lima','Enam','Tujuh','Delapan','Sembilan','Sepuluh','Sebelas','Dua Belas'];
@@ -14710,6 +14714,7 @@ const rcFontCss=f=>f==='Calibri'?"Calibri,Carlito,'Segoe UI',Arial,sans-serif":"
 const RC_FONT_SEK="'Arial Narrow','Liberation Sans Narrow','Nimbus Sans Narrow',Arial,Helvetica,sans-serif";   
 function rcCssPasang(){if(document.getElementById('rc_css'))return;const s=document.createElement('style');s.id='rc_css';
   s.textContent=`.rp{color:#000;font-size:10pt;line-height:1.25}
+.rp .sv-kop{line-height:1.4}    
 .rp-p{white-space:pre-line}
 table.rp-t{width:100%;border-collapse:collapse;table-layout:fixed;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 table.rp-t td{border:.75pt solid #444;padding:.7mm 1.5mm;vertical-align:top;white-space:pre-line;overflow-wrap:anywhere}
@@ -14757,7 +14762,8 @@ function rcBlokHtml(m,lapis){
 // satu halaman = satu unit untuk svPdf (kertas Surat: gambar belakang, kop, isi, gambar depan).
 // opt: {sek (rapor sekolah: kop tanpa garis, garis ada di blok ident), html (isi siap pakai), first (false = tanpa kop), tinggi (mm, halaman tetap), foot, n, kertas}
 // background:transparent -> svPdf menggambar watermark 'belakang' lebih dulu lalu menempelkan isi halaman di atasnya; kertas putih opak akan menutupinya (diuji)
-function rcPaper(tpl,model,opt){opt=opt||{};const t=tpl.profil,lapis=tpl.lapis,tk=opt.sek?Object.assign({},t,{garis:false}):t;
+function rcPaper(tpl,model,opt){opt=opt||{};const t=tpl.profil,lapis=tpl.lapis,tk=opt.sek?Object.assign({},t,{garis:false,alamat:''}):t;   // rapor sekolah: alamat tidak dicetak di kop, hanya di data siswa (blok ident)
+ 
   const kop=opt.first===false?'':svKop(tk,lapis,false),isi=opt.html!==undefined?opt.html:model.map(m=>rcBlokHtml(m,lapis)).join('');
   const mg=rcMg(t),foot=opt.foot?`<div class="rp-foot" style="left:${mg.k}mm;right:${mg.r}mm;bottom:${Math.max(4,mg.b-9)}mm"><span>${esc(opt.foot)}</span><span>Halaman&nbsp;&nbsp;: ${opt.n||1}</span></div>`:'';
   const st=opt.tinggi?`;position:relative;height:${opt.tinggi}mm;min-height:0;overflow:hidden`:'';
@@ -14830,7 +14836,7 @@ function rcZip(files){const enc=new TextEncoder(),parts=[],cd=[],DT=((2026-1980)
 /* ---------- DOCX: potongan XML ---------- */
 const rcX=s=>String(s==null?'':s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;').split('').filter(c=>{const k=c.charCodeAt(0);return k>31||k===9||k===10||k===13}).join('');
 function rcRun(t,o){o=o||{};const sz=Math.round((o.sz||10)*2),
-  fn=o.f||RC_FONT_DOCX,rp=`<w:rPr><w:rFonts w:ascii="${fn}" w:hAnsi="${fn}" w:cs="${fn}"/>${o.b?'<w:b/>':''}${o.i?'<w:i/>':''}${o.caps?'<w:caps/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${o.u?'<w:u w:val="single"/>':''}</w:rPr>`;
+  fn=o.f||RC_FONT_DOCX,rp=`<w:rPr><w:rFonts w:ascii="${fn}" w:hAnsi="${fn}" w:cs="${fn}"/>${o.b?'<w:b/>':''}${o.i?'<w:i/>':''}${o.caps?'<w:caps/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}${o.sp?`<w:spacing w:val="${o.sp}"/>`:''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${o.u?'<w:u w:val="single"/>':''}</w:rPr>`;
   return '<w:r>'+rp+String(t==null?'':t).split('\n').map((s,i)=>(i?'<w:br/>':'')+`<w:t xml:space="preserve">${rcX(s)}</w:t>`).join('')+'</w:r>'}
 function rcPar(inner,o){o=o||{};const jc=o.al==='CENTER'?'center':o.al==='RIGHT'?'right':o.al==='BOTH'?'both':'left',sz=Math.round((o.sz||10)*2);
   return `<w:p><w:pPr>${o.kn?'<w:keepNext/>':''}${o.pb?'<w:pageBreakBefore/>':''}<w:spacing w:before="${Math.round((o.sb||0)*20)}" w:after="${Math.round((o.sa||0)*20)}"${o.line?` w:line="${o.line}" w:lineRule="exact"`:''}/>${o.indL||o.indR?`<w:ind w:left="${Math.round((o.indL||0)*RC_TW)}" w:right="${Math.round((o.indR||0)*RC_TW)}"/>`:''}<w:jc w:val="${jc}"/><w:rPr><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr></w:pPr>${inner||''}</w:p>`}
@@ -14873,24 +14879,26 @@ async function rcDocx(tpl,hal,nama,kertas,jenis){
     else{const bw=CW,bh=PH-mg.t-mg.b;w=(+l.w||30)/100*bw;h=w*ar(x);px=mg.k+(+l.x)/100*bw-w/2;py=mg.t+(+l.y)/100*bh-h/2}
     hd.push(rcAnchor(rid(relHdr,x),Math.round(w*RC_EMU),Math.round(h*RC_EMU),++did,'page','page',px*RC_EMU,py*RC_EMU,l.z==='belakang'))});
   const headerXml=hd.length?`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${RC_NS}><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>${hd.join('')}</w:p></w:hdr>`:'';
-  /* kop: tabel [logo kiri | teks | logo kanan], logo sebaris. tanpaGaris = garis kop digambar sesudah data siswa (rapor sekolah) */
-  const kopL=gb.filter(x=>x.l.jangkar==='kop'),kiri=kopL.filter(x=>+x.l.x<50),kanan=kopL.filter(x=>+x.l.x>=50);
-  const lebarLogo=x=>Math.min(Math.max(2,(+x.l.w||14)/100*CW),CW*0.3);
-  const sisiMm=a=>a.reduce((s,x)=>s+lebarLogo(x),0)+(a.length?2:0);
-  const sisi=Math.min(Math.max(sisiMm(kiri),sisiMm(kanan)),(CW-60)/2),ada=kopL.length>0&&sisi>0;
+  /* kop: SAMA dengan pratinjau Surat (svKop). Teks memakai seluruh lebar kop dengan jarak kiri/kanan (kop_pad), logo TIDAK menyita ruang: logo mengambang di titik tengah x%,y% dari kop selebar w%
+     (dibuat di paragraf kecil sebelum kop, relatif terhadap halaman, supaya tidak bergeser oleh isi tabel). tanpaGaris = garis kop digambar sesudah data siswa (rapor sekolah). */
+  const kopL=gb.filter(x=>x.l.jangkar==='kop');
   const warna=rcHex(t.warna)||'0B3A5B',rata=t.kop_rata==='kiri'?'LEFT':t.kop_rata==='kanan'?'RIGHT':'CENTER';
-  const logoPar=(a,al)=>{if(!a.length)return rcPar('',{sz:6});const lebarTotal=a.reduce((s,x)=>s+lebarLogo(x),0),skala=Math.min(1,(sisi-2*(a.length?1:0))/Math.max(1,lebarTotal));
-    return rcPar(a.map(x=>{const w=lebarLogo(x)*skala;return rcInline(rid(relDoc,x),Math.round(w*RC_EMU),Math.round(w*ar(x)*RC_EMU),++did)}).join(''),{al:al,sz:6})};
-  const sb=[];const pd=ada?0:+t.kop_pad||0,pdr=ada?0:(t.kop_pad_kanan===undefined?pd:(+t.kop_pad_kanan||0));
-  if(t.judul)sb.push(rcPar(rcRun(t.judul,{sz:+t.uk_judul||17,b:true,caps:true,color:rcHex(t.warna)||'0B3A5B'}),{al:rata,sz:+t.uk_judul||17,sa:0,indL:pd,indR:pdr}));
-  if(t.slogan)sb.push(rcPar(rcRun(t.slogan,{sz:+t.uk_slogan||9.5,i:true,color:rcHex(t.warna_slogan)}),{al:rata,sz:+t.uk_slogan||9.5,sb:1.5,sa:0,indL:pd,indR:pdr}));
-  const al=[t.alamat,t.kontak,t.web].filter(Boolean).join('\n');
-  if(al)sb.push(rcPar(rcRun(al,{sz:+t.uk_alamat||9.5,color:rcHex(t.warna_alamat)}),{al:rata,sz:+t.uk_alamat||9.5,sb:3,sa:0,indL:pd,indR:pdr}));
+  const sb=[];const pd=+t.kop_pad||0,pdr=t.kop_pad_kanan===undefined?pd:(+t.kop_pad_kanan||0);
+  const kf=f=>typeof SV_FONT!=='undefined'&&SV_FONT.indexOf(f)>=0?f:'Arial';   // font kop sama dengan preview Surat (bawaan Arial), bukan font isi rapor
+  if(t.judul)sb.push(rcPar(rcRun(t.judul,{sz:+t.uk_judul||17,b:true,caps:true,color:rcHex(t.warna)||'0B3A5B',f:kf(t.font_judul),sp:6}),{al:rata,sz:+t.uk_judul||17,sa:0,indL:pd,indR:pdr}));
+  if(t.slogan)sb.push(rcPar(rcRun(t.slogan,{sz:+t.uk_slogan||9.5,i:true,color:rcHex(t.warna_slogan),f:kf(t.font_teks)}),{al:rata,sz:+t.uk_slogan||9.5,sb:1.5,sa:0,indL:pd,indR:pdr}));
+  const al=[sek?'':t.alamat,t.kontak,t.web].filter(Boolean).join('\n');   // rapor sekolah: alamat tidak di kop, hanya di data siswa
+  if(al)sb.push(rcPar(rcRun(al,{sz:+t.uk_alamat||9.5,color:rcHex(t.warna_alamat),f:kf(t.font_teks)}),{al:rata,sz:+t.uk_alamat||9.5,sb:3,sa:0,indL:pd,indR:pdr}));
   if(!sb.length)sb.push(rcPar('',{}));
-  const kopBawah=t.garis===false?'':`<w:bottom w:val="double" w:sz="12" w:space="0" w:color="${warna}"/>`,kopTinggi=(+t.kop_tinggi||26)*RC_TW;
+  // tinggi kop (mm) untuk menaruh logo: setinggi minimal kop, atau tinggi teks bila lebih tinggi (sama dengan .sv-kop: min-height + padding bawah 3 mm)
+  const nBaris=v=>String(v||'').split('\n').filter(Boolean).length;
+  const tTeks=((nBaris(t.judul)||1)*(+t.uk_judul||17)*1.15+(t.slogan?(+t.uk_slogan||9.5)*1.4+1.4:0)+(al?nBaris(al)*(+t.uk_alamat||9.5)*1.4+2.8:0))*0.3528+3;
+  const kopMm=Math.max(+t.kop_tinggi||26,tTeks);
+  const logoKop=()=>kopL.map(x=>{const l=x.l,w=Math.max(2,(+l.w||14)/100*CW),h=w*ar(x),px=mg.k+(+l.x)/100*CW-w/2,py=mg.t+0.35+(+l.y)/100*kopMm-h/2;
+    return rcAnchor(rid(relDoc,x),Math.round(w*RC_EMU),Math.round(h*RC_EMU),++did,'page','page',px*RC_EMU,py*RC_EMU,l.z==='belakang')}).join('');
+  const kopBawah=t.garis===false?'':t.garis_gaya==='satu'?`<w:bottom w:val="single" w:sz="8" w:space="0" w:color="${warna}"/>`:`<w:bottom w:val="double" w:sz="6" w:space="0" w:color="${warna}"/>`,kopTinggi=(+t.kop_tinggi||26)*RC_TW;
   const kopXml=tanpaGaris=>{const bw=tanpaGaris?'':kopBawah,mb=tanpaGaris?40:170;
-    return ada?rcTbl(CWt,[sisi*RC_TW,CWt-2*sisi*RC_TW,sisi*RC_TW],[rcTr([rcTc(sisi*RC_TW,logoPar(kiri,'LEFT'),{va:'center'}),rcTc(CWt-2*sisi*RC_TW,sb.join(''),{va:'center'}),rcTc(sisi*RC_TW,logoPar(kanan,'RIGHT'),{va:'center'})],kopTinggi)],{bawah:bw,ml:0,mt:0,mb:mb})
-    :rcTbl(CWt,[CWt],[rcTr([rcTc(CWt,sb.join(''),{va:'center'})],kopTinggi)],{bawah:bw,ml:0,mt:0,mb:mb})};
+    return rcTbl(CWt,[CWt],[rcTr([rcTc(CWt,sb.join(''),{va:'center'})],kopTinggi)],{bawah:bw,ml:0,mt:0,mb:mb})};
   /* tabel isi (satu sumber untuk tabel biasa dan tabel di dalam blok berdampingan) */
   const tabelXml=(m,W)=>{const o=m.o||{},sz=o.sz||9,w=o.w||[],nk=m.rows[0].length,tot=w.reduce((a,b)=>a+b,0)||nk,fill=o.fill||{},tebal=o.tebal||[],tengah=o.tengah||[],vm=o.vm||[],jus=o.jus||[],gab=o.gabung||{},tg=o.tinggi||{};
     const gr=m.rows[0].map((_,j)=>(w[j]||tot/nk)/tot*W);
@@ -14927,7 +14935,7 @@ async function rcDocx(tpl,hal,nama,kertas,jenis){
   const tw=v=>Math.round(v*RC_TW),sectPr=i=>`<w:sectPr><w:headerReference w:type="default" r:id="rIdHdr"/><w:footerReference w:type="default" r:id="rIdFt${i+1}"/><w:pgSz w:w="${tw(PW)}" w:h="${tw(PH)}"/><w:pgMar w:top="${tw(mg.t)}" w:right="${tw(mg.r)}" w:bottom="${tw(mg.b)}" w:left="${tw(mg.k)}" w:header="0" w:footer="${tw(Math.min(7,Math.max(3,mg.b-6)))}" w:gutter="0"/><w:pgNumType w:start="1"/></w:sectPr>`;
   const body=[];
   hal.forEach((h,i)=>{
-    body.push(rcPar('',{pb:!sek&&i>0,sz:1,line:20}));
+    body.push(rcPar(logoKop(),{pb:!sek&&i>0,sz:1,line:20}));   // logo kop mengambang di paragraf ini (awal halaman)
     const ident=h.model.length&&h.model[0].k==='ident';
     body.push(kopXml(sek&&ident));
     body.push(rcPar('',{sz:1,line:sek&&ident?60:340}));   // jarak di bawah kop (kop Surat: 6 mm; rapor sekolah: data siswa langsung di bawah kop)
@@ -14969,7 +14977,7 @@ async function rcAmbil(jenis){
 function rcInfoKop(R,tampil){const tpl=R.tpl;
   if(tpl.sumber!=='surat'){console.log('Diagnosis kop rapor (kirim ke pengembang):',JSON.stringify(tpl.diag||{}));if(tampil)toast('Kop rapor dari Surat tidak ditemukan'+(tpl.diag&&tpl.diag.alasan?' ('+tpl.diag.alasan+')':'')+'. Rapor memakai kop teks bawaan, tanpa logo dan watermark.')}
   else if(tampil)toast('Kop rapor: '+(tpl.namaTpl||'(tanpa nama)')+(R.kop?'':' (otomatis)'));
-  if(tampil&&R.dat.masalah&&R.dat.masalah.length)toast(R.dat.masalah.length+' hal perlu diperiksa: '+R.dat.masalah[0])}
+  if(tampil&&R.dat.masalah&&R.dat.masalah.length)toast(R.dat.masalah.length+' hal perlu diperiksa: '+R.dat.masalah.slice(0,3).join(' | '))}
 // membuat berkas dari data yang sudah diambil
 async function rcBuat(R,fm,b){
   if(fm==='pdf2'){const n=await rcPdf(R.tpl,R.dat.halaman,R.dat.nama,R.dat.kertas,b);toast('PDF selesai ('+n+' berkas, '+R.dat.total+' siswa)')}
