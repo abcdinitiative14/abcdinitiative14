@@ -14213,9 +14213,9 @@ Object.assign(VIEWS,{'w-impor':vWImpor});
 
 
 const ER={tab:'nilai',d:null,mapel:'',salin:[],files:[],fkey:''};
-const erTabs=[['nilai','Nilai Rapor'],['hadir','Kehadiran'],['catatan','Catatan Wali Kelas'],['kokur','Kokurikuler'],['ekskul','Ekskul']];
+const erTabs=[['nilai','Nilai Rapor'],['hadir','Kehadiran'],['catatan','Catatan Wali Kelas'],['kokur','Kokurikuler'],['ekskul','Ekskul'],['templat','Isi Template Excel']];
 function vWErapor(){
-  MT(`<h2>Bantuan Input e-Rapor</h2><p><small>Nilai, deskripsi, kehadiran, catatan, dan kokurikuler harus diketik manual di e-Rapor. Di sini datanya disusun sama seperti layar e-Rapor: klik sebuah sel untuk menyalinnya, lalu tempel di e-Rapor. Ekskul bisa diisikan ke template e-Rapor.</small></p><div id="rlbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="rlbox" style="margin-top:12px"></div>`);
+  MT(`<h2>Bantuan Input e-Rapor</h2><p><small>Dua cara: (1) <b>Isi template Excel</b>: nilai rapor (dengan tanda T/R per TP) dan nilai ekskul diisikan otomatis ke template impor asli dari e-Rapor, lalu diunduh dan diimpor; buka tab <b>Isi Template Excel</b>. (2) <b>Salin per sel</b>: untuk bagian yang tidak punya template impor di e-Rapor (deskripsi capaian, kehadiran, catatan wali kelas, kokurikuler), data disusun seperti layar e-Rapor: klik sebuah sel untuk menyalinnya, lalu tempel di e-Rapor.</small></p><div id="rlbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="rlbox" style="margin-top:12px"></div>`);
   rlBar('erMuat').then(ok=>{if(ok)erMuat()})}
 async function erMuat(){const k=RL.wk,s=RL.sem;$('#rlbox').innerHTML='<div class="skel"></div>';
   try{const d=await api('w.erData',{Kelas_ID:k,Semester:s});if(RL.wk!==k||RL.sem!==s||!$('#rlbox'))return;ER.d=d;if(ER.fkey!==k+'|'+s){ER.files=[];ER.fkey=k+'|'+s}if(!d.mapel.some(m=>m.Mapel_ID===ER.mapel))ER.mapel=d.mapel[0]?d.mapel[0].Mapel_ID:'';erGambar()}
@@ -14229,15 +14229,19 @@ function erGambar(){const d=ER.d;ER.salin=[];
   const tabs=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${erTabs.map(([k,n])=>`<button class="btn sm ${ER.tab===k?'':'ghost'}" onclick="ER.tab='${k}';erGambar()">${n}</button>`).join('')}</div>`;
   let h='';const sis=d.siswa;
   if(ER.tab==='nilai'){const m=d.mapel.find(x=>x.Mapel_ID===ER.mapel);
-    h=`<p>Mata pelajaran: <select onchange="ER.mapel=this.value;erGambar()">${d.mapel.map(x=>`<option value="${esc(x.Mapel_ID)}" ${x.Mapel_ID===ER.mapel?'selected':''}>${esc(x.Mapel)}</option>`).join('')}</select></p>`+(m?`<div class="tw"><table><tr><th>No</th><th>Nama siswa</th><th>NISN</th><th>Nilai</th><th>Deskripsi capaian tertinggi</th><th>Deskripsi capaian terendah</th></tr>${sis.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.Nama_Siswa)}</td><td>${esc(x.NIS)}</td>${erC(m.nilai[x.Siswa_ID])}${erC(m.tinggi[x.Siswa_ID])}${erC(m.rendah[x.Siswa_ID])}</tr>`).join('')}</table></div>`:'<p>Belum ada mata pelajaran.</p>')+`<p><small>Deskripsi diambil dari Capaian Otomatis (tanda T/R guru). Terapkan dulu di menu Capaian Otomatis bila masih kosong. Mapel ICP tidak ikut.</small></p>`+erNilaiHtml()}
+    h=erPengumuman()+`<p>Mata pelajaran: <select onchange="ER.mapel=this.value;erGambar()">${d.mapel.map(x=>`<option value="${esc(x.Mapel_ID)}" ${x.Mapel_ID===ER.mapel?'selected':''}>${esc(x.Mapel)}</option>`).join('')}</select></p>`+(m?`<div class="tw"><table><tr><th>No</th><th>Nama siswa</th><th>NISN</th><th>Nilai</th><th>Deskripsi capaian tertinggi</th><th>Deskripsi capaian terendah</th></tr>${sis.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.Nama_Siswa)}</td><td>${esc(x.NIS)}</td>${erC(m.nilai[x.Siswa_ID])}${erC(m.tinggi[x.Siswa_ID])}${erC(m.rendah[x.Siswa_ID])}</tr>`).join('')}</table></div>`:'<p>Belum ada mata pelajaran.</p>')+`<p><small>Deskripsi diambil dari Capaian Otomatis (tanda T/R guru). Terapkan dulu di menu Capaian Otomatis bila masih kosong. Mapel ICP tidak ikut.</small></p>`}
   else if(ER.tab==='hadir')h=`<div class="tw"><table><tr><th>No</th><th>Nama siswa</th><th>NISN</th><th>Sakit</th><th>Izin</th><th>Tanpa keterangan</th></tr>${sis.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.Nama_Siswa)}</td><td>${esc(x.NIS)}</td>${erC(x.s===''?0:x.s)}${erC(x.i===''?0:x.i)}${erC(x.a===''?0:x.a)}</tr>`).join('')}</table></div>`;
   else if(ER.tab==='catatan')h=`<div class="tw"><table><tr><th>No</th><th>Nama siswa</th><th>NISN</th><th>Catatan wali kelas</th></tr>${sis.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.Nama_Siswa)}</td><td>${esc(x.NIS)}</td>${erC(x.c)}</tr>`).join('')}</table></div>`;
   else if(ER.tab==='kokur')h=`<div class="tw"><table><tr><th>No</th><th>Nama siswa</th><th>Kokurikuler</th></tr>${sis.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.Nama_Siswa)}</td>${erC(x.kokur)}</tr>`).join('')}</table></div><p><small>Tema, kegiatan, dan kelompok kokurikuler didaftarkan dulu oleh admin di e-Rapor (Data Kokurikuler).</small></p>`;
+  else if(ER.tab==='templat')h=erTemplatHtml();
   else h=erEkskulHtml(d);
   $('#rlbox').innerHTML=tabs+h}
+// pengumuman di atas tab Nilai Rapor: arahkan ke tab Isi Template Excel (sebelumnya bagian itu tersembunyi di dasar halaman)
+function erPengumuman(){return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border:1px solid var(--line,#cfe3e0);border-radius:10px;background:var(--mist,#eef8f6)"><span><b>Mau langsung mengisi Excel e-Rapor?</b> Nilai dan tanda T/R bisa diisikan otomatis ke template impor dari e-Rapor.</span><button class="btn sm" onclick="ER.tab='templat';erGambar()">Isi Template Excel</button></div>`}
+// tab Isi Template Excel: template nilai rapor (banyak berkas) dan petunjuk ke template ekskul
+function erTemplatHtml(){return `<h3 style="margin-top:0">Isi template nilai rapor e-Rapor</h3>`+erNilaiHtml()+`<h3 style="margin-top:20px">Isi template nilai ekskul e-Rapor</h3><p><small>Template ekskul diisi di tab Ekskul: isi nilai ekskul dulu di sana, lalu unggah template "Format Import Nilai Ekstra Kurikuler" di bagian bawahnya.</small></p><p><button class="btn sm ghost" onclick="ER.tab='ekskul';erGambar()">Buka tab Ekskul</button></p>`}
 function erNilaiHtml(){
-  return `<h3 style="margin-top:20px">Isi template nilai e-Rapor</h3>
-  <p><small>Mapel yang diekspor adalah mapel yang Anda centang di <b>Pilihan Mapel Rapor</b> (kolom "Masuk e-Rapor"). Unduh template "Format Import Nilai Rapor" tiap mapel dari e-Rapor (menu Input Nilai), lalu <b>unggah sekaligus banyak berkas</b> di sini. LMS mengenali mapel tiap berkas dari judulnya (bila tidak terbaca, pilih sendiri), lalu Anda centang mapel mana yang diisi (tersedia Pilih semua / Kosongkan). Kolom NILAI RAPOR dan tanda T/R diisi untuk baris yang sudah ada, dicocokkan lewat NISN; siswa kelas gabungan ikut terisi (diatur admin di Akun dan Kelas e-Rapor). Hasilnya diunduh satu berkas per mapel untuk diimpor ke e-Rapor; bila peramban menanyakan izin unduh banyak berkas, pilih Izinkan.</small></p>
+  return `<p><small>Mapel yang diekspor adalah mapel yang Anda centang di <b>Pilihan Mapel Rapor</b> (kolom "Masuk e-Rapor"). Unduh template "Format Import Nilai Rapor" tiap mapel dari e-Rapor (menu Input Nilai), lalu <b>unggah sekaligus banyak berkas</b> di sini. LMS mengenali mapel tiap berkas dari judulnya (bila tidak terbaca, pilih sendiri), lalu Anda centang mapel mana yang diisi (tersedia Pilih semua / Kosongkan). Kolom NILAI RAPOR dan tanda T/R diisi untuk baris yang sudah ada, dicocokkan lewat NISN; siswa kelas gabungan ikut terisi (diatur admin di Akun dan Kelas e-Rapor). Hasilnya diunduh satu berkas per mapel untuk diimpor ke e-Rapor; bila peramban menanyakan izin unduh banyak berkas, pilih Izinkan.</small></p>
   <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ernf" accept=".xlsx" multiple onchange="erNilaiPilih(this)"></div><div id="ernlist" style="margin-top:10px">${erNilaiDaftar()}</div><div id="ernlap" style="margin-top:10px"></div>`}
 const erNilaiSegar=()=>{const e=$('#ernlist');if(e)e.innerHTML=erNilaiDaftar()};
 function erNilaiDaftar(){const F=ER.files||[],M=(ER.d&&ER.d.mapel)||[];if(!F.length)return M.length?`<p><small>Mapel e-Rapor kelas ini (${M.length}): ${M.map(m=>esc(m.Mapel)).join(', ')}. Belum ada template diunggah.</small></p>`:'';
@@ -14301,7 +14305,6 @@ rlMenu('Wali Kelas','w-erapor','Bantuan e-Rapor','w-cetak');
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{ER.d=null;ER.salin=[];ER.files=[];ER.fkey=''});
 Object.assign(VIEWS,{'w-erapor':vWErapor});
 </script>
-
 <script>
  
 const PL={d:null};
@@ -14662,7 +14665,8 @@ function rcGrafik(o){
 function rcSiapHal(hal){(hal||[]).forEach(h=>{h.model=(h.model||[]).map(m=>m.k==='chart'?{k:'img',src:rcGrafik(m.o),w:m.o.w,h:m.o.h}:m)});return hal}
 
  
-const RC_FONT_ICP="Arial,Helvetica,sans-serif";
+const RC_FONT_ICP="'Arial Narrow','Liberation Sans Narrow','Nimbus Sans Narrow',Arial,Helvetica,sans-serif";   
+const rcFontCss=f=>f==='Calibri'?"Calibri,Carlito,'Segoe UI',Arial,sans-serif":"'"+f+"',Arial,sans-serif";
 const RC_FONT_SEK="'Arial Narrow','Liberation Sans Narrow','Nimbus Sans Narrow',Arial,Helvetica,sans-serif";   
 function rcCssPasang(){if(document.getElementById('rc_css'))return;const s=document.createElement('style');s.id='rc_css';
   s.textContent=`.rp{color:#000;font-size:10pt;line-height:1.25}
@@ -14690,17 +14694,25 @@ function rcTabelHtml(m,pick,rep,noTt){
     if(gab[i])return `<tr${ikut?' class="tt"':''}><td colspan="${nk}" style="${st(0)}">${r[0]===''?'&nbsp;':esc(r[0])}</td></tr>`;
     return `<tr${ikut?' class="tt"':''}>`+r.map((c,j)=>`<td style="${st(j)}">${c===''?'&nbsp;':esc(c)}</td>`).join('')+'</tr>'}).join('');
   return `<table class="rp-t${o.tanpaGaris?' n':''}"><colgroup>${cols}</colgroup>${rows}</table>`}
+// tabel bebas (rapor ICP): lebar kolom (pt) relatif, sel boleh menggabung kolom (cs) dan punya garis per sisi (bd: huruf l,t,r,b)
+function rcTbxHtml(m){const w=m.w,tot=w.reduce((a,b)=>a+b,0);
+  const cols=w.map(x=>`<col style="width:${(x/tot*100).toFixed(3)}%">`).join('');
+  const rows=m.rows.map(r=>`<tr style="${r.h?'height:'+r.h+'pt':''}">`+r.c.map(c=>{const bd=c.bd||'',B=k=>bd.indexOf(k)>=0?'.75pt solid #000':'0';
+    return `<td${c.cs>1?` colspan="${c.cs}"`:''} style="font-size:${c.sz||11}pt;${c.f?'font-family:'+rcFontCss(c.f)+';':''}${c.b?'font-weight:bold;':''}text-align:${c.al==='c'?'center':c.al==='r'?'right':'left'};vertical-align:${c.va==='t'?'top':'middle'};border-left:${B('l')};border-right:${B('r')};border-top:${B('t')};border-bottom:${B('b')};padding:0 1mm">${c.t===''||c.t==null?'&nbsp;':esc(c.t)}</td>`}).join('')+'</tr>').join('');
+  return `<table class="rp-t n">${'<colgroup>'+cols+'</colgroup>'}${rows}</table>`}
 function rcBlokHtml(m,lapis){
   if(m.k==='gap')return '<div style="height:3mm"></div>';
-  if(m.k==='p'){const o=m.o||{};return `<div class="rp-p" style="font-size:${o.sz||10}pt;margin:${o.sb||0}pt 0 ${o.sa===undefined?2:o.sa}pt;text-align:${rcAl(o.al)};${o.b?'font-weight:bold;':''}${o.u?'text-decoration:underline;':''}">${esc(m.t)}</div>`}
+  if(m.k==='p'){const o=m.o||{};return `<div class="rp-p" style="${o.f?'font-family:'+rcFontCss(o.f)+';':''}font-size:${o.sz||10}pt;margin:${o.sb||0}pt 0 ${o.sa===undefined?2:o.sa}pt;text-align:${rcAl(o.al)};${o.b?'font-weight:bold;':''}${o.u?'text-decoration:underline;':''}">${esc(m.t)}</div>`}
   if(m.k==='ident')return `<div>${rcTabelHtml({rows:m.rows,o:Object.assign({tanpaGaris:true},m.o)},null,false,true)}<div class="rp-rule"></div></div>`;   
   if(m.k==='tb')return rcTabelHtml(m);
+  if(m.k==='tbx')return rcTbxHtml(m);
   if(m.k==='sisi'){const w=m.w,tot=w.reduce((a,b)=>a+b,0);return `<div class="rp-sisi"><div style="width:${(w[0]/tot*100).toFixed(3)}%">${rcTabelHtml(m.kiri,null,false,true)}</div><div style="width:${(w[1]/tot*100).toFixed(3)}%"></div><div style="width:${(w[2]/tot*100).toFixed(3)}%">${rcTabelHtml(m.kanan,null,false,true)}</div></div>`}
   if(m.k==='img')return `<div style="text-align:center;margin:0 0 1mm"><img src="${esc(m.src)}" alt="" style="width:${m.w}mm;height:${m.h}mm"></div>`;
   if(m.k==='ttd'){const tk=rcTtdKol(m),kol=tk.kol,ly=svLayers(lapis,'ttd',false),td=f=>'<tr>'+kol.map((c,j)=>f(c,j)).join('')+'</tr>';
-    return `<table class="rp-t ttb rp-tt tt" style="font-size:9.5pt"><colgroup>${kol.map(()=>`<col style="width:${(100/kol.length).toFixed(3)}%">`).join('')}</colgroup>`+
-      td(c=>`<td>${esc(c.jabatan)}</td>`)+td((c,j)=>`<td style="height:${RC_TTD_H}mm">${j===tk.cap&&ly?`<div class="rp-tb">${ly}</div>`:''}</td>`)+
-      td(c=>`<td style="font-weight:bold${c.u?';text-decoration:underline':''}">${esc(c.nama)}</td>`)+td(c=>`<td>${c.niy?esc(c.niy):'&nbsp;'}</td>`)+'</table>'}
+    const wt=m.w&&m.w.length===kol.length?m.w:kol.map(()=>1),tw=wt.reduce((a,b)=>a+b,0),kr=m.left?'text-align:left;':'',nb=m.polos?'':'font-weight:bold';
+    return `<table class="rp-t ttb rp-tt tt" style="font-size:${m.sz||9.5}pt;${m.f?'font-family:'+rcFontCss(m.f)+';':''}"><colgroup>${wt.map(x=>`<col style="width:${(x/tw*100).toFixed(3)}%">`).join('')}</colgroup>`+
+      td(c=>`<td style="${kr}">${esc(c.jabatan).replace(/\n/g,'<br>')}</td>`)+td((c,j)=>`<td style="${kr}height:${RC_TTD_H}mm">${j===tk.cap&&ly?`<div class="rp-tb"${m.left?' style="margin:0"':''}>${ly}</div>`:''}</td>`)+
+      td(c=>`<td style="${kr}${nb}${c.u?';text-decoration:underline':''}">${c.nama?esc(c.nama):'&nbsp;'}</td>`)+td(c=>`<td style="${kr}">${c.niy?esc(c.niy):'&nbsp;'}</td>`)+'</table>'}
   return ''}
 // satu halaman = satu unit untuk svPdf (kertas Surat: gambar belakang, kop, isi, gambar depan).
 // opt: {sek (rapor sekolah: kop tanpa garis, garis ada di blok ident), html (isi siap pakai), first (false = tanpa kop), tinggi (mm, halaman tetap), foot, n, kertas}
@@ -14709,13 +14721,14 @@ function rcPaper(tpl,model,opt){opt=opt||{};const t=tpl.profil,lapis=tpl.lapis,t
   const kop=opt.first===false?'':svKop(tk,lapis,false),isi=opt.html!==undefined?opt.html:model.map(m=>rcBlokHtml(m,lapis)).join('');
   const mg=rcMg(t),foot=opt.foot?`<div class="rp-foot" style="left:${mg.k}mm;right:${mg.r}mm;bottom:${Math.max(4,mg.b-9)}mm"><span>${esc(opt.foot)}</span><span>Halaman&nbsp;&nbsp;: ${opt.n||1}</span></div>`:'';
   const st=opt.tinggi?`;position:relative;height:${opt.tinggi}mm;min-height:0;overflow:hidden`:'';
-  return `<div class="sv-paper" style="--w:${esc(t.warna||'#0b3a5b')};${svMgGaya(t)}background:transparent;${st}"><div class="sv-lay bg">${svLayers(lapis,'halaman',false,'belakang')}</div><div class="sv-body rp" style="font-family:${opt.sek?RC_FONT_SEK:RC_FONT_ICP}">${kop}${isi}</div><div class="sv-lay fg">${svLayers(lapis,'halaman',false,'depan')}</div>${foot}</div>`}
+  return `<div class="sv-paper" style="--w:${esc(t.warna||'#0b3a5b')};${svMgGaya(t)};background:transparent;${st}"><div class="sv-lay bg">${svLayers(lapis,'halaman',false,'belakang')}</div><div class="sv-body rp" style="font-family:${opt.sek?RC_FONT_SEK:RC_FONT_ICP}">${kop}${isi}</div><div class="sv-lay fg">${svLayers(lapis,'halaman',false,'depan')}</div>${foot}</div>`}
 
 /* ---------- PDF: pembagian halaman sendiri (footer "VIII | NAMA | NIS ... Halaman : n" harus ada di setiap halaman, mesin svPdf tidak punya footer) ----------
    Halaman diukur di peramban dengan gaya Surat yang sama: tinggi kop, tinggi tiap blok dan tiap baris tabel. Baris tabel dibagi antar halaman, baris judul diulang,
    judul/kelompok tidak tertinggal sendirian, kotak Tanggapan dan tanda tangan satu halaman. Tiap halaman dibuat setinggi kertas sehingga svPdf tidak memotongnya lagi. */
 function rcPages(tpl,h,kertas){
-  if(!h.foot)return [rcPaper(tpl,h.model,{})];
+  if(!h.foot){const ix=h.model.findIndex(m=>m.k==='pb');if(ix<0)return [rcPaper(tpl,h.model,{})];
+    return [rcPaper(tpl,h.model.slice(0,ix),{}),rcPaper(tpl,h.model.slice(ix+1),{first:false})]}
   const t=tpl.profil,dim=rcKertas(kertas),model=h.model,lapis=tpl.lapis;
   const pr=document.createElement('div');pr.style.cssText='position:fixed;left:-20000px;top:0;visibility:hidden';
   pr.innerHTML=rcPaper(tpl,model,{sek:true,kertas:kertas});document.body.appendChild(pr);
@@ -14777,7 +14790,7 @@ function rcZip(files){const enc=new TextEncoder(),parts=[],cd=[],DT=((2026-1980)
 /* ---------- DOCX: potongan XML ---------- */
 const rcX=s=>String(s==null?'':s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;').split('').filter(c=>{const k=c.charCodeAt(0);return k>31||k===9||k===10||k===13}).join('');
 function rcRun(t,o){o=o||{};const sz=Math.round((o.sz||10)*2),
-  rp=`<w:rPr><w:rFonts w:ascii="${RC_FONT_DOCX}" w:hAnsi="${RC_FONT_DOCX}" w:cs="${RC_FONT_DOCX}"/>${o.b?'<w:b/>':''}${o.i?'<w:i/>':''}${o.caps?'<w:caps/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${o.u?'<w:u w:val="single"/>':''}</w:rPr>`;
+  fn=o.f||RC_FONT_DOCX,rp=`<w:rPr><w:rFonts w:ascii="${fn}" w:hAnsi="${fn}" w:cs="${fn}"/>${o.b?'<w:b/>':''}${o.i?'<w:i/>':''}${o.caps?'<w:caps/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${o.u?'<w:u w:val="single"/>':''}</w:rPr>`;
   return '<w:r>'+rp+String(t==null?'':t).split('\n').map((s,i)=>(i?'<w:br/>':'')+`<w:t xml:space="preserve">${rcX(s)}</w:t>`).join('')+'</w:r>'}
 function rcPar(inner,o){o=o||{};const jc=o.al==='CENTER'?'center':o.al==='RIGHT'?'right':o.al==='BOTH'?'both':'left',sz=Math.round((o.sz||10)*2);
   return `<w:p><w:pPr>${o.kn?'<w:keepNext/>':''}${o.pb?'<w:pageBreakBefore/>':''}<w:spacing w:before="${Math.round((o.sb||0)*20)}" w:after="${Math.round((o.sa||0)*20)}"${o.line?` w:line="${o.line}" w:lineRule="exact"`:''}/>${o.indL||o.indR?`<w:ind w:left="${Math.round((o.indL||0)*RC_TW)}" w:right="${Math.round((o.indR||0)*RC_TW)}"/>`:''}<w:jc w:val="${jc}"/><w:rPr><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr></w:pPr>${inner||''}</w:p>`}
@@ -14789,7 +14802,7 @@ const rcInline=(rid,cx,cy,id)=>`<w:r><w:drawing><wp:inline distT="0" distB="0" d
 const rcAnchor=(rid,cx,cy,id,rh,rv,x,y,behind)=>`<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${251650000+id}" behindDoc="${behind?1:0}" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="${rh}"><wp:posOffset>${Math.round(x)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="${rv}"><wp:posOffset>${Math.round(y)}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="Gambar ${id}"/><wp:cNvGraphicFramePr/>${rcPic(rid,cx,cy,id)}</wp:anchor></w:drawing></w:r>`;
 
 // satu sel. isi = XML paragraf. w = lebar twip
-const rcTc=(w,isi,o)=>{o=o||{};return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(w)}" w:type="dxa"/>${o.span>1?`<w:gridSpan w:val="${o.span}"/>`:''}${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:''}<w:vAlign w:val="${o.va||'top'}"/></w:tcPr>${isi}</w:tc>`};
+const rcTc=(w,isi,o)=>{o=o||{};return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(w)}" w:type="dxa"/>${o.span>1?`<w:gridSpan w:val="${o.span}"/>`:''}${o.bd?`<w:tcBorders>${[['top','t'],['left','l'],['bottom','b'],['right','r']].map(x=>o.bd.indexOf(x[1])>=0?`<w:${x[0]} w:val="single" w:sz="6" w:space="0" w:color="000000"/>`:`<w:${x[0]} w:val="nil"/>`).join('')}</w:tcBorders>`:''}${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:''}<w:vAlign w:val="${o.va||'top'}"/></w:tcPr>${isi}</w:tc>`};
 const rcTbl=(lebar,grid,rows,o)=>{o=o||{};const b=o.garis?['top','left','bottom','right','insideH','insideV'].map(s=>`<w:${s} w:val="single" w:sz="6" w:space="0" w:color="444444"/>`).join(''):(o.bawah||'');
   return `<w:tbl><w:tblPr><w:tblW w:w="${Math.round(lebar)}" w:type="dxa"/>${b?`<w:tblBorders>${b}</w:tblBorders>`:''}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${o.mt===undefined?30:o.mt}" w:type="dxa"/><w:left w:w="${o.ml===undefined?70:o.ml}" w:type="dxa"/><w:bottom w:w="${o.mb===undefined?30:o.mb}" w:type="dxa"/><w:right w:w="${o.ml===undefined?70:o.ml}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid.map(g=>`<w:gridCol w:w="${Math.round(g)}"/>`).join('')}</w:tblGrid>${rows.join('')}</w:tbl>`};
 const rcTr=(sel,tinggi,judul)=>`<w:tr><w:trPr><w:cantSplit/>${tinggi?`<w:trHeight w:val="${Math.round(tinggi)}" w:hRule="atLeast"/>`:''}${judul?'<w:tblHeader/>':''}</w:trPr>${sel.join('')}</w:tr>`;
@@ -14806,7 +14819,7 @@ async function rcSiapkanGambar(l){const el=await rcMuatGambar(l.img);if(!el.natu
 /* ---------- DOCX: susun berkas ---------- */
 async function rcDocx(tpl,hal,nama,kertas,jenis){
   const sek=jenis==='sekolah'&&hal.length&&hal[0].foot!==undefined;
-  RC_FONT_DOCX=sek?'Arial Narrow':'Arial';
+  RC_FONT_DOCX='Arial Narrow';   // rapor sekolah dan ICP sama-sama Arial Narrow (template)
   const t=tpl.profil,dim=rcKertas(kertas),PW=dim[0],PH=dim[1],mg=rcMg(t),CW=PW-mg.k-mg.r,CWt=CW*RC_TW;
   const media=[],relDoc=[],relHdr=[];let did=0;
   const gb=[];for(const l of (tpl.lapis||[]))if(l.img)gb.push(await rcSiapkanGambar(l));
@@ -14845,26 +14858,31 @@ async function rcDocx(tpl,hal,nama,kertas,jenis){
       const al=j=>head?'CENTER':gab[i]?'LEFT':(tengah.indexOf(j)>=0?'CENTER':(jus.indexOf(j)>=0?'BOTH':'LEFT'));
       if(gab[i])return rcTr([rcTc(W,rcPar(rcRun(r[0],{sz:sz,b:bold}),{al:al(0),sz:sz,sa:0,kn:true}),{fill:bg,span:nk})],tgi,head);
       return rcTr(r.map((c,j)=>rcTc(gr[j],rcPar(rcRun(c,{sz:sz,b:bold}),{al:al(j),sz:sz,sa:0,kn:kn}),{fill:bg,va:vm.indexOf(j)>=0?'center':'top'})),tgi,head)}),{garis:!o.tanpaGaris})};
+  const tbxXml=(m,W)=>{const w=m.w,tot=w.reduce((a,b)=>a+b,0),gr=w.map(x=>x/tot*W);
+    return rcTbl(W,gr,m.rows.map(r=>{let j=0;return rcTr(r.c.map(c=>{const cs=c.cs||1,wd=gr.slice(j,j+cs).reduce((a,b)=>a+b,0);j+=cs;
+      return rcTc(wd,rcPar(c.t===''||c.t==null?'':rcRun(c.t,{sz:c.sz||11,b:c.b,f:c.f}),{al:c.al==='c'?'CENTER':c.al==='r'?'RIGHT':'LEFT',sz:c.sz||11,sa:0,kn:true}),{span:cs,va:c.va==='t'?'top':'center',bd:c.bd||'-'})}),(r.h||0)*20)}),{ml:40,mt:0,mb:0})};
   const garisKop=()=>`<w:p><w:pPr><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="000000"/></w:pBdr><w:spacing w:before="0" w:after="100" w:line="40" w:lineRule="exact"/></w:pPr></w:p>`;
   /* blok isi rapor */
   const blok=m=>{
     if(m.k==='gap')return rcPar('',{sz:8});
-    if(m.k==='p'){const o=m.o||{};return rcPar(rcRun(m.t,{sz:o.sz||10,b:o.b,u:o.u}),{al:o.al,sz:o.sz||10,sa:o.sa===undefined?2:o.sa,sb:o.sb||0,kn:true})}
+    if(m.k==='pb')return rcPar('',{pb:true,sz:1,line:20});
+    if(m.k==='tbx')return tbxXml(m,CWt);
+    if(m.k==='p'){const o=m.o||{};return rcPar(rcRun(m.t,{sz:o.sz||10,b:o.b,u:o.u,f:o.f}),{al:o.al,sz:o.sz||10,sa:o.sa===undefined?2:o.sa,sb:o.sb||0,kn:true})}
     if(m.k==='tb')return tabelXml(m,CWt);
     if(m.k==='ident')return tabelXml({rows:m.rows,o:Object.assign({tanpaGaris:true},m.o)},CWt)+garisKop();
     if(m.k==='sisi'){const w=m.w,tot=w.reduce((a,b)=>a+b,0),g=w.map(x=>x/tot*CWt),cell=(W,tb)=>rcTc(W,tb?tabelXml(tb,W)+rcPar('',{sz:1,line:20}):rcPar('',{sz:1,line:20}),{});
       return rcTbl(CWt,g,[rcTr([cell(g[0],m.kiri),cell(g[1],null),cell(g[2],m.kanan)])],{ml:0,mt:0,mb:0})}
     if(m.k==='img'){const b=rcDariDataUrl(m.src),x={l:{},w:0,h:0,d:b.d,ext:b.ext,ix:gb.length};gb.push(x);   // gambar sebaris (grafik)
       return rcPar(rcInline(rid(relDoc,x),Math.round(m.w*RC_EMU),Math.round(m.h*RC_EMU),++did),{al:'CENTER',sz:10,sa:1})}
-    if(m.k==='ttd'){const tk=rcTtdKol(m),kol=tk.kol,nk=kol.length,cw=CWt/nk,gr=kol.map(()=>cw),sz=9.5,tt=gb.filter(x=>x.l.jangkar==='ttd');
-      const par=(txt,b,kn,u)=>rcPar(txt?rcRun(txt,{sz:sz,b:b,u:u}):'',{al:'CENTER',sz:sz,sa:0,kn:kn});
-      const ttdRuns=tt.map(x=>{const l=x.l,w=(+l.w||60)/100*RC_TTD_W,h=w*ar(x),px=(CW/nk-RC_TTD_W)/2+(+l.x)/100*RC_TTD_W-w/2,py=(+l.y)/100*RC_TTD_H-h/2;
+    if(m.k==='ttd'){const tk=rcTtdKol(m),kol=tk.kol,nk=kol.length,wt=m.w&&m.w.length===nk?m.w:kol.map(()=>1),twt=wt.reduce((a,b)=>a+b,0),gr=wt.map(x=>x/twt*CWt),sz=m.sz||9.5,tt=gb.filter(x=>x.l.jangkar==='ttd'),aj=m.left?'LEFT':'CENTER',tb=m.polos?false:true;
+      const par=(txt,b,kn,u)=>rcPar(txt?rcRun(txt,{sz:sz,b:b,u:u,f:m.f}):'',{al:aj,sz:sz,sa:0,kn:kn});
+      const ttdRuns=tt.map(x=>{const l=x.l,w=(+l.w||60)/100*RC_TTD_W,h=w*ar(x),px=(m.left?0:(gr[tk.cap]/RC_TW-RC_TTD_W)/2)+(+l.x)/100*RC_TTD_W-w/2,py=(+l.y)/100*RC_TTD_H-h/2;
         return rcAnchor(rid(relDoc,x),Math.round(w*RC_EMU),Math.round(h*RC_EMU),++did,'column','paragraph',px*RC_EMU,py*RC_EMU,l.z==='belakang')}).join('');
       return rcTbl(CWt,gr,[
-        rcTr(kol.map(c=>rcTc(cw,par(c.jabatan,false,true),{va:'center'}))),
-        rcTr(kol.map((c,j)=>rcTc(cw,j===tk.cap?rcPar(ttdRuns,{al:'CENTER',sz:sz,sa:0,kn:true}):par('',false,true))),RC_TTD_H*RC_TW),
-        rcTr(kol.map(c=>rcTc(cw,par(c.nama,true,true,c.u),{va:'center'}))),
-        rcTr(kol.map(c=>rcTc(cw,par(c.niy,false,m.kn&&false),{va:'center'})))],{})}
+        rcTr(kol.map((c,j)=>rcTc(gr[j],par(c.jabatan,false,true),{va:'center'}))),
+        rcTr(kol.map((c,j)=>rcTc(gr[j],j===tk.cap?rcPar(ttdRuns,{al:aj,sz:sz,sa:0,kn:true}):par('',false,true))),RC_TTD_H*RC_TW),
+        rcTr(kol.map((c,j)=>rcTc(gr[j],par(c.nama,tb,true,c.u),{va:'center'}))),
+        rcTr(kol.map((c,j)=>rcTc(gr[j],par(c.niy,false,m.kn&&false),{va:'center'})))],m.left?{ml:40}:{})}
     return ''};
   const tw=v=>Math.round(v*RC_TW),sectPr=i=>`<w:sectPr><w:headerReference w:type="default" r:id="rIdHdr"/><w:footerReference w:type="default" r:id="rIdFt${i+1}"/><w:pgSz w:w="${tw(PW)}" w:h="${tw(PH)}"/><w:pgMar w:top="${tw(mg.t)}" w:right="${tw(mg.r)}" w:bottom="${tw(mg.b)}" w:left="${tw(mg.k)}" w:header="0" w:footer="${tw(Math.min(7,Math.max(3,mg.b-6)))}" w:gutter="0"/><w:pgNumType w:start="1"/></w:sectPr>`;
   const body=[];
