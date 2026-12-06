@@ -14613,6 +14613,7 @@ Object.assign(VIEWS,{'a-hapus':vAHapus});
 
 
 const RC_PDF_PER=8;            
+let RC_FONT_DOCX='Arial';
 const RC_EMU=36000, RC_TW=56.6929;   
 const RC_TTD_W=78, RC_TTD_H=24;      
 const rcKertas=k=>k==='F4'?[215,330]:[210,297];
@@ -14641,41 +14642,98 @@ function rcGrafik(o){
 function rcSiapHal(hal){(hal||[]).forEach(h=>{h.model=(h.model||[]).map(m=>m.k==='chart'?{k:'img',src:rcGrafik(m.o),w:m.o.w,h:m.o.h}:m)});return hal}
 
  
+const RC_FONT_ICP="Arial,Helvetica,sans-serif";
+const RC_FONT_SEK="'Arial Narrow','Liberation Sans Narrow','Nimbus Sans Narrow',Arial,Helvetica,sans-serif";   
 function rcCssPasang(){if(document.getElementById('rc_css'))return;const s=document.createElement('style');s.id='rc_css';
-  s.textContent=`.rp{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:10pt;line-height:1.25}
+  s.textContent=`.rp{color:#000;font-size:10pt;line-height:1.25}
 .rp-p{white-space:pre-line}
 table.rp-t{width:100%;border-collapse:collapse;table-layout:fixed;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 table.rp-t td{border:.75pt solid #444;padding:.7mm 1.5mm;vertical-align:top;white-space:pre-line;overflow-wrap:anywhere}
 table.rp-t.n td,table.rp-t.ttb td{border:0}
 table.rp-t.ttb td{text-align:center;vertical-align:middle}
 .rp-tb{position:relative;width:${RC_TTD_W}mm;height:${RC_TTD_H}mm;margin:0 auto}
+.rp-rule{border-top:.75pt solid #000;margin:1.2mm 0 3mm;height:0}
+.rp-sisi{display:flex;align-items:flex-start}
+.rp-foot{position:absolute;display:flex;justify-content:space-between;border-top:.75pt solid #000;padding-top:1mm;font:italic bold 8pt 'Courier New',Courier,monospace;color:#000}
 .sv-paper table.rp-t.tt{margin:0;width:100%}
 .sv-paper table.rp-t tr.tt{position:static;margin:0;width:auto}`;
    
   document.head.appendChild(s)}
+
+function rcTabelHtml(m,pick,rep,noTt){
+  const o=m.o||{},sz=o.sz||9,w=o.w||[],nk=m.rows[0].length,tot=w.reduce((a,b)=>a+b,0)||nk,fill=o.fill||{},tebal=o.tebal||[],tengah=o.tengah||[],vm=o.vm||[],jus=o.jus||[],gab=o.gabung||{},tg=o.tinggi||{};
+  const cols=m.rows[0].map((_,j)=>`<col style="width:${((w[j]||tot/nk)/tot*100).toFixed(3)}%">`).join('');
+  let idx=pick||m.rows.map((_,i)=>i);if(rep&&o.kepala&&idx[0]!==0)idx=[0].concat(idx);
+  const rows=idx.map((i,pos)=>{const r=m.rows[i],head=o.kepala&&i===0,bg=fill[i]||(head?'#f8f8ff':''),bold=head||tebal.indexOf(i)>=0;
+    const ikut=!noTt&&i>0&&((o.kepala&&i===1)||fill[i-1]||gab[i-1]);   
+    const st=j=>`font-size:${sz}pt;${bg?'background:'+esc(bg)+';':''}${bold?'font-weight:bold;':''}text-align:${head?'center':gab[i]?'left':tengah.indexOf(j)>=0?'center':jus.indexOf(j)>=0?'justify':'left'};${vm.indexOf(j)>=0?'vertical-align:middle;':''}${tg[i]?'height:'+tg[i]+'mm;':''}`;
+    if(gab[i])return `<tr${ikut?' class="tt"':''}><td colspan="${nk}" style="${st(0)}">${r[0]===''?'&nbsp;':esc(r[0])}</td></tr>`;
+    return `<tr${ikut?' class="tt"':''}>`+r.map((c,j)=>`<td style="${st(j)}">${c===''?'&nbsp;':esc(c)}</td>`).join('')+'</tr>'}).join('');
+  return `<table class="rp-t${o.tanpaGaris?' n':''}"><colgroup>${cols}</colgroup>${rows}</table>`}
 function rcBlokHtml(m,lapis){
   if(m.k==='gap')return '<div style="height:3mm"></div>';
   if(m.k==='p'){const o=m.o||{};return `<div class="rp-p" style="font-size:${o.sz||10}pt;margin:${o.sb||0}pt 0 ${o.sa===undefined?2:o.sa}pt;text-align:${rcAl(o.al)};${o.b?'font-weight:bold;':''}${o.u?'text-decoration:underline;':''}">${esc(m.t)}</div>`}
-  if(m.k==='tb'){const o=m.o||{},sz=o.sz||9,w=o.w||[],nk=m.rows[0].length,tot=w.reduce((a,b)=>a+b,0)||nk,fill=o.fill||{},tebal=o.tebal||[],tengah=o.tengah||[];
-    const cols=m.rows[0].map((_,j)=>`<col style="width:${((w[j]||tot/nk)/tot*100).toFixed(3)}%">`).join('');
-    const rows=m.rows.map((r,i)=>{const head=o.kepala&&i===0,bg=fill[i]||(head?'#f2f2f2':''),bold=head||tebal.indexOf(i)>=0;
-      const ikut=i>0&&((o.kepala&&i===1)||fill[i-1]);   // baris sesudah judul atau sesudah baris kelompok: jangan dipisah dari baris di atasnya di batas halaman (svPdf, kelas tt)
-      return `<tr${ikut?' class="tt"':''}>`+r.map((c,j)=>`<td style="font-size:${sz}pt;${bg?'background:'+esc(bg)+';':''}${bold?'font-weight:bold;':''}${(head||tengah.indexOf(j)>=0)?'text-align:center;':''}">${c===''?'&nbsp;':esc(c)}</td>`).join('')+'</tr>'}).join('');
-    return `<table class="rp-t${o.tanpaGaris?' n':''}"><colgroup>${cols}</colgroup>${rows}</table>`}
+  if(m.k==='ident')return `<div>${rcTabelHtml({rows:m.rows,o:Object.assign({tanpaGaris:true},m.o)},null,false,true)}<div class="rp-rule"></div></div>`;   
+  if(m.k==='tb')return rcTabelHtml(m);
+  if(m.k==='sisi'){const w=m.w,tot=w.reduce((a,b)=>a+b,0);return `<div class="rp-sisi"><div style="width:${(w[0]/tot*100).toFixed(3)}%">${rcTabelHtml(m.kiri,null,false,true)}</div><div style="width:${(w[1]/tot*100).toFixed(3)}%"></div><div style="width:${(w[2]/tot*100).toFixed(3)}%">${rcTabelHtml(m.kanan,null,false,true)}</div></div>`}
   if(m.k==='img')return `<div style="text-align:center;margin:0 0 1mm"><img src="${esc(m.src)}" alt="" style="width:${m.w}mm;height:${m.h}mm"></div>`;
   if(m.k==='ttd'){const tk=rcTtdKol(m),kol=tk.kol,ly=svLayers(lapis,'ttd',false),td=f=>'<tr>'+kol.map((c,j)=>f(c,j)).join('')+'</tr>';
     return `<table class="rp-t ttb rp-tt tt" style="font-size:9.5pt"><colgroup>${kol.map(()=>`<col style="width:${(100/kol.length).toFixed(3)}%">`).join('')}</colgroup>`+
       td(c=>`<td>${esc(c.jabatan)}</td>`)+td((c,j)=>`<td style="height:${RC_TTD_H}mm">${j===tk.cap&&ly?`<div class="rp-tb">${ly}</div>`:''}</td>`)+
-      td(c=>`<td style="font-weight:bold">${esc(c.nama)}</td>`)+td(c=>`<td>${c.niy?esc(c.niy):'&nbsp;'}</td>`)+'</table>'}
+      td(c=>`<td style="font-weight:bold${c.u?';text-decoration:underline':''}">${esc(c.nama)}</td>`)+td(c=>`<td>${c.niy?esc(c.niy):'&nbsp;'}</td>`)+'</table>'}
   return ''}
-// satu halaman = satu unit untuk svPdf (kertas Surat: gambar belakang, kop, isi, gambar depan)
-function rcPaper(tpl,model){const t=tpl.profil,lapis=tpl.lapis;
-  return `<div class="sv-paper" style="--w:${esc(t.warna||'#0b3a5b')};${svMgGaya(t)}"><div class="sv-lay bg">${svLayers(lapis,'halaman',false,'belakang')}</div><div class="sv-body rp">${svKop(t,lapis,false)}${model.map(m=>rcBlokHtml(m,lapis)).join('')}</div><div class="sv-lay fg">${svLayers(lapis,'halaman',false,'depan')}</div></div>`}
+// satu halaman = satu unit untuk svPdf (kertas Surat: gambar belakang, kop, isi, gambar depan).
+// opt: {sek (rapor sekolah: kop tanpa garis, garis ada di blok ident), html (isi siap pakai), first (false = tanpa kop), tinggi (mm, halaman tetap), foot, n, kertas}
+function rcPaper(tpl,model,opt){opt=opt||{};const t=tpl.profil,lapis=tpl.lapis,tk=opt.sek?Object.assign({},t,{garis:false}):t;
+  const kop=opt.first===false?'':svKop(tk,lapis,false),isi=opt.html!==undefined?opt.html:model.map(m=>rcBlokHtml(m,lapis)).join('');
+  const mg=rcMg(t),foot=opt.foot?`<div class="rp-foot" style="left:${mg.k}mm;right:${mg.r}mm;bottom:${Math.max(4,mg.b-9)}mm"><span>${esc(opt.foot)}</span><span>Halaman&nbsp;&nbsp;: ${opt.n||1}</span></div>`:'';
+  const st=opt.tinggi?`;position:relative;height:${opt.tinggi}mm;min-height:0;overflow:hidden`:'';
+  return `<div class="sv-paper" style="--w:${esc(t.warna||'#0b3a5b')};${svMgGaya(t)}${st}"><div class="sv-lay bg">${svLayers(lapis,'halaman',false,'belakang')}</div><div class="sv-body rp" style="font-family:${opt.sek?RC_FONT_SEK:RC_FONT_ICP}">${kop}${isi}</div><div class="sv-lay fg">${svLayers(lapis,'halaman',false,'depan')}</div>${foot}</div>`}
+
+/* ---------- PDF: pembagian halaman sendiri (footer "VIII | NAMA | NIS ... Halaman : n" harus ada di setiap halaman, mesin svPdf tidak punya footer) ----------
+   Halaman diukur di peramban dengan gaya Surat yang sama: tinggi kop, tinggi tiap blok dan tiap baris tabel. Baris tabel dibagi antar halaman, baris judul diulang,
+   judul/kelompok tidak tertinggal sendirian, kotak Tanggapan dan tanda tangan satu halaman. Tiap halaman dibuat setinggi kertas sehingga svPdf tidak memotongnya lagi. */
+function rcPages(tpl,h,kertas){
+  if(!h.foot)return [rcPaper(tpl,h.model,{})];
+  const t=tpl.profil,dim=rcKertas(kertas),model=h.model,lapis=tpl.lapis;
+  const pr=document.createElement('div');pr.style.cssText='position:fixed;left:-20000px;top:0;visibility:hidden';
+  pr.innerHTML=rcPaper(tpl,model,{sek:true,kertas:kertas});document.body.appendChild(pr);
+  let atoms=[],tops={},kopH=0,mm=3.7795,padT=0,padB=0,hdrH={};
+  try{
+    const paper=pr.querySelector('.sv-paper'),body=pr.querySelector('.sv-body'),pd=document.createElement('div');pd.style.cssText='width:100mm;height:1px';pr.appendChild(pd);mm=pd.getBoundingClientRect().width/100;pd.remove();
+    const kids=Array.prototype.slice.call(body.children),nk=kids.length-model.length,cs=x=>getComputedStyle(x),pf=v=>parseFloat(v)||0,br=x=>x.getBoundingClientRect();
+    padT=(br(body).top-br(paper).top)+pf(cs(body).paddingTop);padB=pf(cs(paper).paddingBottom)+pf(cs(body).paddingBottom);
+    const bk=kids.slice(nk),topOf=i=>br(bk[i]).top,costOf=i=>i<bk.length-1?topOf(i+1)-topOf(i):br(bk[i]).height+pf(cs(bk[i]).marginBottom);
+    kopH=nk>0?(topOf(0)-br(kids[0]).top):0;
+    model.forEach((m,i)=>{const el=bk[i];
+      if(m.k==='tb'){const trs=el.querySelectorAll('tr'),o=m.o||{},last=m.rows.length-1,rh=Array.prototype.map.call(trs,r=>br(r).height),extra=Math.max(0,costOf(i)-rh.reduce((a,b)=>a+b,0));
+        hdrH[i]=o.kepala?rh[0]:0;
+        m.rows.forEach((r,ri)=>atoms.push({b:i,r:ri,cost:rh[ri]+(ri===last?extra:0),keep:!!((o.kepala&&ri===0)||(o.gabung&&o.gabung[ri])||(m.kn&&ri===last))}))}
+      else atoms.push({b:i,cost:costOf(i),keep:!!((m.k==='p'&&m.o&&m.o.kn)||(m.k==='ttd'&&m.kn))})})
+  }finally{pr.remove()}
+  const mg=rcMg(t),PH=dim[1]*mm,bawah=Math.max(padB,13*mm),avail=PH-padT-bawah-2*mm,limit=[avail-kopH,avail];
+  const chunks=[];let cur=[];atoms.forEach(a=>{cur.push(a);if(!a.keep){chunks.push(cur);cur=[]}});if(cur.length)chunks.push(cur);
+  const pages=[[]];let used=0,on={};
+  const newPage=()=>{pages.push([]);used=0;on={}};
+  chunks.forEach(c=>{const first=c.find(a=>model[a.b].k==='tb');
+    const rep=a=>a&&a.r>0&&model[a.b].o&&model[a.b].o.kepala&&!on[a.b]?hdrH[a.b]:0;
+    let cost=c.reduce((s,a)=>s+a.cost,0);
+    const lim=()=>pages.length===1?limit[0]:limit[1];
+    if(pages[pages.length-1].length&&used+cost+rep(first)>lim()){newPage()}
+    const ex=rep(first);cost+=ex;
+    c.forEach(a=>{if(!pages[pages.length-1].length&&model[a.b].k==='gap')return;pages[pages.length-1].push(a);if(model[a.b].k==='tb')on[a.b]=true});
+    used+=cost});
+  return pages.map((pg,pi)=>{const frag=[];
+    pg.forEach(a=>{const m=model[a.b],prev=frag[frag.length-1];
+      if(m.k==='tb'){if(prev&&prev.b===a.b)prev.rows.push(a.r);else frag.push({b:a.b,rows:[a.r]})}else frag.push({b:a.b})});
+    const html=frag.map(f=>{const m=model[f.b];return m.k==='tb'?rcTabelHtml(m,f.rows,f.rows[0]>0):rcBlokHtml(m,lapis)}).join('');
+    return rcPaper(tpl,model,{sek:true,html:html,first:pi===0,tinggi:dim[1]-0.6,foot:h.foot,n:pi+1,kertas:kertas})})}
 async function rcPdf(tpl,hal,nama,kertas,btn){
   if(typeof svPdf!=='function'||typeof svKop!=='function'||typeof svLayers!=='function')throw new Error('Mesin halaman Surat (SuratUI) belum termuat di aplikasi ini');
   rcCssPasang();const n=Math.ceil(hal.length/RC_PDF_PER),t0=btn?btn.textContent:'';
-  for(let b=0;b<n;b++){const bag=hal.slice(b*RC_PDF_PER,(b+1)*RC_PDF_PER);
-    await svPdf(bag.map(h=>rcPaper(tpl,h.model)),nama+(n>1?'_bagian'+(b+1):''),kertas,(i,tot)=>{if(btn)btn.textContent='PDF '+(n>1?(b+1)+'/'+n+' ':'')+'halaman '+i+'/'+tot+'...'},'.rp-tt,.rp-t tr');
+  for(let b=0;b<n;b++){const bag=hal.slice(b*RC_PDF_PER,(b+1)*RC_PDF_PER),unit=[];
+    bag.forEach(h=>rcPages(tpl,h,kertas).forEach(u=>unit.push(u)));
+    await svPdf(unit,nama+(n>1?'_bagian'+(b+1):''),kertas,(i,tot)=>{if(btn)btn.textContent='PDF '+(n>1?(b+1)+'/'+n+' ':'')+'halaman '+i+'/'+tot+'...'},'.rp-tt,.rp-t tr');
     await new Promise(r=>setTimeout(r,600))}   // jeda agar peramban tidak memblokir beberapa unduhan beruntun
   if(btn)btn.textContent=t0;return n}
 
@@ -14698,9 +14756,9 @@ function rcZip(files){const enc=new TextEncoder(),parts=[],cd=[],DT=((2026-1980)
 /* ---------- DOCX: potongan XML ---------- */
 const rcX=s=>String(s==null?'':s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;').split('').filter(c=>{const k=c.charCodeAt(0);return k>31||k===9||k===10||k===13}).join('');
 function rcRun(t,o){o=o||{};const sz=Math.round((o.sz||10)*2),
-  rp=`<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${o.b?'<w:b/>':''}${o.i?'<w:i/>':''}${o.caps?'<w:caps/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${o.u?'<w:u w:val="single"/>':''}</w:rPr>`;
+  rp=`<w:rPr><w:rFonts w:ascii="${RC_FONT_DOCX}" w:hAnsi="${RC_FONT_DOCX}" w:cs="${RC_FONT_DOCX}"/>${o.b?'<w:b/>':''}${o.i?'<w:i/>':''}${o.caps?'<w:caps/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${o.u?'<w:u w:val="single"/>':''}</w:rPr>`;
   return '<w:r>'+rp+String(t==null?'':t).split('\n').map((s,i)=>(i?'<w:br/>':'')+`<w:t xml:space="preserve">${rcX(s)}</w:t>`).join('')+'</w:r>'}
-function rcPar(inner,o){o=o||{};const jc=o.al==='CENTER'?'center':o.al==='RIGHT'?'right':'left',sz=Math.round((o.sz||10)*2);
+function rcPar(inner,o){o=o||{};const jc=o.al==='CENTER'?'center':o.al==='RIGHT'?'right':o.al==='BOTH'?'both':'left',sz=Math.round((o.sz||10)*2);
   return `<w:p><w:pPr>${o.kn?'<w:keepNext/>':''}${o.pb?'<w:pageBreakBefore/>':''}<w:spacing w:before="${Math.round((o.sb||0)*20)}" w:after="${Math.round((o.sa||0)*20)}"${o.line?` w:line="${o.line}" w:lineRule="exact"`:''}/>${o.indL||o.indR?`<w:ind w:left="${Math.round((o.indL||0)*RC_TW)}" w:right="${Math.round((o.indR||0)*RC_TW)}"/>`:''}<w:jc w:val="${jc}"/><w:rPr><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr></w:pPr>${inner||''}</w:p>`}
 const RC_NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
 const rcPic=(rid,cx,cy,id)=>`<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="Gambar ${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>`;
@@ -14710,7 +14768,7 @@ const rcInline=(rid,cx,cy,id)=>`<w:r><w:drawing><wp:inline distT="0" distB="0" d
 const rcAnchor=(rid,cx,cy,id,rh,rv,x,y,behind)=>`<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${251650000+id}" behindDoc="${behind?1:0}" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="${rh}"><wp:posOffset>${Math.round(x)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="${rv}"><wp:posOffset>${Math.round(y)}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="Gambar ${id}"/><wp:cNvGraphicFramePr/>${rcPic(rid,cx,cy,id)}</wp:anchor></w:drawing></w:r>`;
 
 // satu sel. isi = XML paragraf. w = lebar twip
-const rcTc=(w,isi,o)=>{o=o||{};return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(w)}" w:type="dxa"/>${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:''}<w:vAlign w:val="${o.va||'top'}"/></w:tcPr>${isi}</w:tc>`};
+const rcTc=(w,isi,o)=>{o=o||{};return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(w)}" w:type="dxa"/>${o.span>1?`<w:gridSpan w:val="${o.span}"/>`:''}${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:''}<w:vAlign w:val="${o.va||'top'}"/></w:tcPr>${isi}</w:tc>`};
 const rcTbl=(lebar,grid,rows,o)=>{o=o||{};const b=o.garis?['top','left','bottom','right','insideH','insideV'].map(s=>`<w:${s} w:val="single" w:sz="6" w:space="0" w:color="444444"/>`).join(''):(o.bawah||'');
   return `<w:tbl><w:tblPr><w:tblW w:w="${Math.round(lebar)}" w:type="dxa"/>${b?`<w:tblBorders>${b}</w:tblBorders>`:''}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${o.mt===undefined?30:o.mt}" w:type="dxa"/><w:left w:w="${o.ml===undefined?70:o.ml}" w:type="dxa"/><w:bottom w:w="${o.mb===undefined?30:o.mb}" w:type="dxa"/><w:right w:w="${o.ml===undefined?70:o.ml}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid.map(g=>`<w:gridCol w:w="${Math.round(g)}"/>`).join('')}</w:tblGrid>${rows.join('')}</w:tbl>`};
 const rcTr=(sel,tinggi,judul)=>`<w:tr><w:trPr><w:cantSplit/>${tinggi?`<w:trHeight w:val="${Math.round(tinggi)}" w:hRule="atLeast"/>`:''}${judul?'<w:tblHeader/>':''}</w:trPr>${sel.join('')}</w:tr>`;
@@ -14725,7 +14783,9 @@ async function rcSiapkanGambar(l){const el=await rcMuatGambar(l.img);if(!el.natu
   const b=rcDariDataUrl(src);return {l:l,w:el.naturalWidth,h:el.naturalHeight,d:b.d,ext:b.ext}}
 
 /* ---------- DOCX: susun berkas ---------- */
-async function rcDocx(tpl,hal,nama,kertas){
+async function rcDocx(tpl,hal,nama,kertas,jenis){
+  const sek=jenis==='sekolah'&&hal.length&&hal[0].foot!==undefined;
+  RC_FONT_DOCX=sek?'Arial Narrow':'Arial';
   const t=tpl.profil,dim=rcKertas(kertas),PW=dim[0],PH=dim[1],mg=rcMg(t),CW=PW-mg.k-mg.r,CWt=CW*RC_TW;
   const media=[],relDoc=[],relHdr=[];let did=0;
   const gb=[];for(const l of (tpl.lapis||[]))if(l.img)gb.push(await rcSiapkanGambar(l));
@@ -14739,7 +14799,7 @@ async function rcDocx(tpl,hal,nama,kertas){
     else{const bw=CW,bh=PH-mg.t-mg.b;w=(+l.w||30)/100*bw;h=w*ar(x);px=mg.k+(+l.x)/100*bw-w/2;py=mg.t+(+l.y)/100*bh-h/2}
     hd.push(rcAnchor(rid(relHdr,x),Math.round(w*RC_EMU),Math.round(h*RC_EMU),++did,'page','page',px*RC_EMU,py*RC_EMU,l.z==='belakang'))});
   const headerXml=hd.length?`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${RC_NS}><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>${hd.join('')}</w:p></w:hdr>`:'';
-  /* kop: tabel [logo kiri | teks | logo kanan], logo sebaris */
+  /* kop: tabel [logo kiri | teks | logo kanan], logo sebaris. tanpaGaris = garis kop digambar sesudah data siswa (rapor sekolah) */
   const kopL=gb.filter(x=>x.l.jangkar==='kop'),kiri=kopL.filter(x=>+x.l.x<50),kanan=kopL.filter(x=>+x.l.x>=50);
   const lebarLogo=x=>Math.min(Math.max(2,(+x.l.w||14)/100*CW),CW*0.3);
   const sisiMm=a=>a.reduce((s,x)=>s+lebarLogo(x),0)+(a.length?2:0);
@@ -14754,47 +14814,65 @@ async function rcDocx(tpl,hal,nama,kertas){
   if(al)sb.push(rcPar(rcRun(al,{sz:+t.uk_alamat||9.5,color:rcHex(t.warna_alamat)}),{al:rata,sz:+t.uk_alamat||9.5,sb:3,sa:0,indL:pd,indR:pdr}));
   if(!sb.length)sb.push(rcPar('',{}));
   const kopBawah=t.garis===false?'':`<w:bottom w:val="double" w:sz="12" w:space="0" w:color="${warna}"/>`,kopTinggi=(+t.kop_tinggi||26)*RC_TW;
-  const kopXml=()=>ada?rcTbl(CWt,[sisi*RC_TW,CWt-2*sisi*RC_TW,sisi*RC_TW],[rcTr([rcTc(sisi*RC_TW,logoPar(kiri,'LEFT'),{va:'center'}),rcTc(CWt-2*sisi*RC_TW,sb.join(''),{va:'center'}),rcTc(sisi*RC_TW,logoPar(kanan,'RIGHT'),{va:'center'})],kopTinggi)],{bawah:kopBawah,ml:0,mt:0,mb:170})
-    :rcTbl(CWt,[CWt],[rcTr([rcTc(CWt,sb.join(''),{va:'center'})],kopTinggi)],{bawah:kopBawah,ml:0,mt:0,mb:170});
+  const kopXml=tanpaGaris=>{const bw=tanpaGaris?'':kopBawah,mb=tanpaGaris?40:170;
+    return ada?rcTbl(CWt,[sisi*RC_TW,CWt-2*sisi*RC_TW,sisi*RC_TW],[rcTr([rcTc(sisi*RC_TW,logoPar(kiri,'LEFT'),{va:'center'}),rcTc(CWt-2*sisi*RC_TW,sb.join(''),{va:'center'}),rcTc(sisi*RC_TW,logoPar(kanan,'RIGHT'),{va:'center'})],kopTinggi)],{bawah:bw,ml:0,mt:0,mb:mb})
+    :rcTbl(CWt,[CWt],[rcTr([rcTc(CWt,sb.join(''),{va:'center'})],kopTinggi)],{bawah:bw,ml:0,mt:0,mb:mb})};
+  /* tabel isi (satu sumber untuk tabel biasa dan tabel di dalam blok berdampingan) */
+  const tabelXml=(m,W)=>{const o=m.o||{},sz=o.sz||9,w=o.w||[],nk=m.rows[0].length,tot=w.reduce((a,b)=>a+b,0)||nk,fill=o.fill||{},tebal=o.tebal||[],tengah=o.tengah||[],vm=o.vm||[],jus=o.jus||[],gab=o.gabung||{},tg=o.tinggi||{};
+    const gr=m.rows[0].map((_,j)=>(w[j]||tot/nk)/tot*W);
+    return rcTbl(W,gr,m.rows.map((r,i)=>{const head=o.kepala&&i===0,bg=rcHex(fill[i]||(head?'#f8f8ff':'')),bold=head||tebal.indexOf(i)>=0,kn=!!(head||fill[i]||gab[i]||m.kn),tgi=tg[i]?tg[i]*RC_TW:0;
+      const al=j=>head?'CENTER':gab[i]?'LEFT':(tengah.indexOf(j)>=0?'CENTER':(jus.indexOf(j)>=0?'BOTH':'LEFT'));
+      if(gab[i])return rcTr([rcTc(W,rcPar(rcRun(r[0],{sz:sz,b:bold}),{al:al(0),sz:sz,sa:0,kn:true}),{fill:bg,span:nk})],tgi,head);
+      return rcTr(r.map((c,j)=>rcTc(gr[j],rcPar(rcRun(c,{sz:sz,b:bold}),{al:al(j),sz:sz,sa:0,kn:kn}),{fill:bg,va:vm.indexOf(j)>=0?'center':'top'})),tgi,head)}),{garis:!o.tanpaGaris})};
+  const garisKop=()=>`<w:p><w:pPr><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="000000"/></w:pBdr><w:spacing w:before="0" w:after="100" w:line="40" w:lineRule="exact"/></w:pPr></w:p>`;
   /* blok isi rapor */
   const blok=m=>{
     if(m.k==='gap')return rcPar('',{sz:8});
     if(m.k==='p'){const o=m.o||{};return rcPar(rcRun(m.t,{sz:o.sz||10,b:o.b,u:o.u}),{al:o.al,sz:o.sz||10,sa:o.sa===undefined?2:o.sa,sb:o.sb||0,kn:true})}
-    if(m.k==='tb'){const o=m.o||{},sz=o.sz||9,w=o.w||[],nk=m.rows[0].length,tot=w.reduce((a,b)=>a+b,0)||nk,fill=o.fill||{},tebal=o.tebal||[],tengah=o.tengah||[];
-      const gr=m.rows[0].map((_,j)=>(w[j]||tot/nk)/tot*CWt);
-      return rcTbl(CWt,gr,m.rows.map((r,i)=>{const head=o.kepala&&i===0,bg=rcHex(fill[i]||(head?'#f2f2f2':'')),bold=head||tebal.indexOf(i)>=0;
-        const kn=!!(head||fill[i]);   // judul dan baris kelompok ikut baris berikutnya
-        return rcTr(r.map((c,j)=>rcTc(gr[j],rcPar(rcRun(c,{sz:sz,b:bold}),{al:(head||tengah.indexOf(j)>=0)?'CENTER':'LEFT',sz:sz,sa:0,kn:kn}),{fill:bg})),0,head)}),{garis:!o.tanpaGaris})}
+    if(m.k==='tb')return tabelXml(m,CWt);
+    if(m.k==='ident')return tabelXml({rows:m.rows,o:Object.assign({tanpaGaris:true},m.o)},CWt)+garisKop();
+    if(m.k==='sisi'){const w=m.w,tot=w.reduce((a,b)=>a+b,0),g=w.map(x=>x/tot*CWt),cell=(W,tb)=>rcTc(W,tb?tabelXml(tb,W)+rcPar('',{sz:1,line:20}):rcPar('',{sz:1,line:20}),{});
+      return rcTbl(CWt,g,[rcTr([cell(g[0],m.kiri),cell(g[1],null),cell(g[2],m.kanan)])],{ml:0,mt:0,mb:0})}
     if(m.k==='img'){const b=rcDariDataUrl(m.src),x={l:{},w:0,h:0,d:b.d,ext:b.ext,ix:gb.length};gb.push(x);   // gambar sebaris (grafik)
       return rcPar(rcInline(rid(relDoc,x),Math.round(m.w*RC_EMU),Math.round(m.h*RC_EMU),++did),{al:'CENTER',sz:10,sa:1})}
     if(m.k==='ttd'){const tk=rcTtdKol(m),kol=tk.kol,nk=kol.length,cw=CWt/nk,gr=kol.map(()=>cw),sz=9.5,tt=gb.filter(x=>x.l.jangkar==='ttd');
-      const par=(txt,b,kn)=>rcPar(txt?rcRun(txt,{sz:sz,b:b}):'',{al:'CENTER',sz:sz,sa:0,kn:kn});
+      const par=(txt,b,kn,u)=>rcPar(txt?rcRun(txt,{sz:sz,b:b,u:u}):'',{al:'CENTER',sz:sz,sa:0,kn:kn});
       const ttdRuns=tt.map(x=>{const l=x.l,w=(+l.w||60)/100*RC_TTD_W,h=w*ar(x),px=(CW/nk-RC_TTD_W)/2+(+l.x)/100*RC_TTD_W-w/2,py=(+l.y)/100*RC_TTD_H-h/2;
         return rcAnchor(rid(relDoc,x),Math.round(w*RC_EMU),Math.round(h*RC_EMU),++did,'column','paragraph',px*RC_EMU,py*RC_EMU,l.z==='belakang')}).join('');
       return rcTbl(CWt,gr,[
         rcTr(kol.map(c=>rcTc(cw,par(c.jabatan,false,true),{va:'center'}))),
         rcTr(kol.map((c,j)=>rcTc(cw,j===tk.cap?rcPar(ttdRuns,{al:'CENTER',sz:sz,sa:0,kn:true}):par('',false,true))),RC_TTD_H*RC_TW),
-        rcTr(kol.map(c=>rcTc(cw,par(c.nama,true,true),{va:'center'}))),
-        rcTr(kol.map(c=>rcTc(cw,par(c.niy,false),{va:'center'})))],{})}
+        rcTr(kol.map(c=>rcTc(cw,par(c.nama,true,true,c.u),{va:'center'}))),
+        rcTr(kol.map(c=>rcTc(cw,par(c.niy,false,m.kn&&false),{va:'center'})))],{})}
     return ''};
+  const tw=v=>Math.round(v*RC_TW),sectPr=i=>`<w:sectPr><w:headerReference w:type="default" r:id="rIdHdr"/><w:footerReference w:type="default" r:id="rIdFt${i+1}"/><w:pgSz w:w="${tw(PW)}" w:h="${tw(PH)}"/><w:pgMar w:top="${tw(mg.t)}" w:right="${tw(mg.r)}" w:bottom="${tw(mg.b)}" w:left="${tw(mg.k)}" w:header="0" w:footer="${tw(Math.min(7,Math.max(3,mg.b-6)))}" w:gutter="0"/><w:pgNumType w:start="1"/></w:sectPr>`;
   const body=[];
   hal.forEach((h,i)=>{
-    body.push(rcPar('',{pb:i>0,sz:1,line:20}));
-    body.push(kopXml());
-    body.push(rcPar('',{sz:1,line:340}));   // jarak 6 mm di bawah kop, seperti kop Surat
-    h.model.forEach(m=>body.push(blok(m)))});
+    body.push(rcPar('',{pb:!sek&&i>0,sz:1,line:20}));
+    const ident=h.model.length&&h.model[0].k==='ident';
+    body.push(kopXml(sek&&ident));
+    body.push(rcPar('',{sz:1,line:sek&&ident?60:340}));   // jarak di bawah kop (kop Surat: 6 mm; rapor sekolah: data siswa langsung di bawah kop)
+    h.model.forEach(m=>body.push(blok(m)));
+    if(sek&&i<hal.length-1)body.push(`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>${sectPr(i)}</w:pPr></w:p>`)});
   body.push(rcPar('',{sz:1,line:20}));
-  const tw=v=>Math.round(v*RC_TW);
-  const sect=`<w:sectPr>${hd.length?'<w:headerReference w:type="default" r:id="rIdHdr"/>':''}<w:pgSz w:w="${tw(PW)}" w:h="${tw(PH)}"/><w:pgMar w:top="${tw(mg.t)}" w:right="${tw(mg.r)}" w:bottom="${tw(mg.b)}" w:left="${tw(mg.k)}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>`;
+  const sect=sek?sectPr(hal.length-1):`<w:sectPr>${hd.length?'<w:headerReference w:type="default" r:id="rIdHdr"/>':''}<w:pgSz w:w="${tw(PW)}" w:h="${tw(PH)}"/><w:pgMar w:top="${tw(mg.t)}" w:right="${tw(mg.r)}" w:bottom="${tw(mg.b)}" w:left="${tw(mg.k)}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>`;
   const docXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${RC_NS}><w:body>${body.join('')}${sect}</w:body></w:document>`;
+  /* sek: header watermark wajib ada (bagian dirujuk setiap bagian); bila tidak ada gambar halaman, header kosong dibuat */
+  const hdrAda=hd.length>0||sek,headerOut=hd.length?headerXml:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${RC_NS}><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p></w:hdr>`;
+  /* footer per siswa: "VIII | NAMA | NIS" kiri, "Halaman : n" kanan, garis di atasnya */
+  const ft=txt=>{const rp=`<w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/><w:b/><w:i/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr>`;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${RC_NS}><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="6" w:space="2" w:color="000000"/></w:pBdr><w:tabs><w:tab w:val="right" w:pos="${Math.round(CWt)}"/></w:tabs><w:spacing w:before="0" w:after="0"/></w:pPr><w:r>${rp}<w:t xml:space="preserve">${rcX(txt)}</w:t></w:r><w:r>${rp}<w:tab/><w:t xml:space="preserve">Halaman  : </w:t></w:r><w:r>${rp}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${rp}<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r>${rp}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${rp}<w:t>1</w:t></w:r><w:r>${rp}<w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`};
   const enc=new TextEncoder(),F=[],T=s=>enc.encode(s);
   const relXml=(rel,extra)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${extra||''}${rel.map(r=>{const x=gb[r.ix];return `<Relationship Id="${r.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/g${r.ix+1}.${x.ext}"/>`}).join('')}</Relationships>`;
-  F.push({n:'[Content_Types].xml',d:T(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>${hd.length?'<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>':''}</Types>`)});
+  const ftOv=sek?hal.map((h,i)=>`<Override PartName="/word/footer${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>`).join(''):'';
+  F.push({n:'[Content_Types].xml',d:T(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>${hdrAda?'<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>':''}${ftOv}</Types>`)});
   F.push({n:'_rels/.rels',d:T('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')});
   F.push({n:'word/document.xml',d:T(docXml)});
-  F.push({n:'word/_rels/document.xml.rels',d:T(relXml(relDoc,'<Relationship Id="rIdSty" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+(hd.length?'<Relationship Id="rIdHdr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>':'')))});
-  F.push({n:'word/styles.xml',d:T(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="id-ID"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>`)});
-  if(hd.length){F.push({n:'word/header1.xml',d:T(headerXml)});F.push({n:'word/_rels/header1.xml.rels',d:T(relXml(relHdr))})}
+  const ftRel=sek?hal.map((h,i)=>`<Relationship Id="rIdFt${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer${i+1}.xml"/>`).join(''):'';
+  F.push({n:'word/_rels/document.xml.rels',d:T(relXml(relDoc,'<Relationship Id="rIdSty" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+(hdrAda?'<Relationship Id="rIdHdr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>':'')+ftRel))});
+  F.push({n:'word/styles.xml',d:T(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${RC_FONT_DOCX}" w:hAnsi="${RC_FONT_DOCX}" w:cs="${RC_FONT_DOCX}"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="id-ID"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>`)});
+  if(hdrAda){F.push({n:'word/header1.xml',d:T(headerOut)});F.push({n:'word/_rels/header1.xml.rels',d:T(relXml(relHdr))})}
+  if(sek)hal.forEach((h,i)=>F.push({n:'word/footer'+(i+1)+'.xml',d:T(ft(h.foot))}));
   gb.forEach(x=>{if(relDoc.some(r=>r.ix===x.ix)||relHdr.some(r=>r.ix===x.ix))F.push({n:'word/media/g'+(x.ix+1)+'.'+x.ext,d:x.d})});
   return rcZip(F)}
 
@@ -14812,14 +14890,13 @@ async function rcCetak(b,jenis){
     const [tpl,dat]=await Promise.all([api('w.raporTpl',{Kelas_ID:RL.wk,Jenis:jenis}),api(jenis==='icp'?'w.icpModel':'w.raporModel',{Kelas_ID:RL.wk,Semester:RL.sem,Siswa_ID:ekstra.Siswa_ID,Tanggal:ekstra.Tanggal,Kota:ekstra.Kota})]);
     tpl.lapis=(tpl.lapis||[]).filter(l=>l&&l.img);
     rcSiapHal(dat.halaman);
-    if(tpl.sumber!=='surat')toast('Template kop Surat untuk jenjang ini belum dipilih di "Akun dan Kelas e-Rapor". Rapor memakai kop teks bawaan, tanpa logo dan watermark.');
+    if(tpl.sumber!=='surat'){console.log('Diagnosis kop rapor (kirim ke pengembang):',JSON.stringify(tpl.diag||{}));toast('Kop rapor dari Surat tidak ditemukan'+(tpl.diag&&tpl.diag.alasan?' ('+tpl.diag.alasan+')':'')+'. Rapor memakai kop teks bawaan, tanpa logo dan watermark.')}
     if(dat.masalah&&dat.masalah.length)toast(dat.masalah.length+' hal perlu diperiksa: '+dat.masalah[0]);
     if(fm==='pdf2'){const n=await rcPdf(tpl,dat.halaman,dat.nama,dat.kertas,b);toast('PDF selesai ('+n+' berkas, '+dat.total+' siswa)')}
-    else{b.textContent='Menyusun DOCX...';const blob=await rcDocx(tpl,dat.halaman,dat.nama,dat.kertas);rcSimpan(blob,dat.nama+'.docx');toast('DOCX selesai ('+dat.total+' siswa)')}
+    else{b.textContent='Menyusun DOCX...';const blob=await rcDocx(tpl,dat.halaman,dat.nama,dat.kertas,jenis);rcSimpan(blob,dat.nama+'.docx');toast('DOCX selesai ('+dat.total+' siswa)')}
   }catch(e){fail(e)}
   b.disabled=false;b.textContent=t0}
 </script>
-
 <script>
 
 
