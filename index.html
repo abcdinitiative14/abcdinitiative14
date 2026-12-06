@@ -14881,21 +14881,90 @@ function rcSimpan(blob,nama){const a=document.createElement('a');a.href=URL.crea
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},10000)}
 // dipanggil tombol "Unduh rapor" (RaporLanjutUI). jenis 'sekolah' (bawaan) atau 'icp'.
 // Format pdf2 / docx2 = jalur baru (kop dan watermark dari Surat); pdf / docx = jalur lama (template Google Docs)
+// ambil kop + data rapor dari server (dipakai bersama oleh pratinjau dan unduhan, supaya isinya pasti sama)
+async function rcAmbil(jenis){
+  const ekstra={Siswa_ID:$('#rlsw').value,Tanggal:$('#rltg').value,Kota:$('#rlkt').value},kop=($('#rlkop')||{}).value||'';
+  const [tpl,dat]=await Promise.all([api('w.raporTpl',{Kelas_ID:RL.wk,Jenis:jenis,Template_ID:kop}),api(jenis==='icp'?'w.icpModel':'w.raporModel',{Template_ID:kop,Kelas_ID:RL.wk,Semester:RL.sem,Siswa_ID:ekstra.Siswa_ID,Tanggal:ekstra.Tanggal,Kota:ekstra.Kota})]);
+  tpl.lapis=(tpl.lapis||[]).filter(l=>l&&l.img);rcSiapHal(dat.halaman);
+  return {tpl:tpl,dat:dat,jenis:jenis,kop:kop}}
+function rcInfoKop(R,tampil){const tpl=R.tpl;
+  if(tpl.sumber!=='surat'){console.log('Diagnosis kop rapor (kirim ke pengembang):',JSON.stringify(tpl.diag||{}));if(tampil)toast('Kop rapor dari Surat tidak ditemukan'+(tpl.diag&&tpl.diag.alasan?' ('+tpl.diag.alasan+')':'')+'. Rapor memakai kop teks bawaan, tanpa logo dan watermark.')}
+  else if(tampil)toast('Kop rapor: '+(tpl.namaTpl||'(tanpa nama)')+(R.kop?'':' (otomatis)'));
+  if(tampil&&R.dat.masalah&&R.dat.masalah.length)toast(R.dat.masalah.length+' hal perlu diperiksa: '+R.dat.masalah[0])}
+// membuat berkas dari data yang sudah diambil
+async function rcBuat(R,fm,b){
+  if(fm==='pdf2'){const n=await rcPdf(R.tpl,R.dat.halaman,R.dat.nama,R.dat.kertas,b);toast('PDF selesai ('+n+' berkas, '+R.dat.total+' siswa)')}
+  else{if(b)b.textContent='Menyusun DOCX...';const blob=await rcDocx(R.tpl,R.dat.halaman,R.dat.nama,R.dat.kertas,R.jenis);rcSimpan(blob,R.dat.nama+'.docx');toast('DOCX selesai ('+R.dat.total+' siswa)')}}
 async function rcCetak(b,jenis){
   jenis=jenis==='icp'?'icp':'sekolah';
   const fm=$('#rlfm').value,ekstra={Siswa_ID:$('#rlsw').value,Format:fm,Tanggal:$('#rltg').value,Kota:$('#rlkt').value};
   if(fm!=='pdf2'&&fm!=='docx2')return rlUnduh(b,jenis==='icp'?'w.icpDok':'w.raporDok',ekstra);
   const t0=b.textContent;b.disabled=true;
-  try{b.textContent='Mengambil data rapor...';
-    const [tpl,dat]=await Promise.all([api('w.raporTpl',{Kelas_ID:RL.wk,Jenis:jenis}),api(jenis==='icp'?'w.icpModel':'w.raporModel',{Kelas_ID:RL.wk,Semester:RL.sem,Siswa_ID:ekstra.Siswa_ID,Tanggal:ekstra.Tanggal,Kota:ekstra.Kota})]);
-    tpl.lapis=(tpl.lapis||[]).filter(l=>l&&l.img);
-    rcSiapHal(dat.halaman);
-    if(tpl.sumber!=='surat'){console.log('Diagnosis kop rapor (kirim ke pengembang):',JSON.stringify(tpl.diag||{}));toast('Kop rapor dari Surat tidak ditemukan'+(tpl.diag&&tpl.diag.alasan?' ('+tpl.diag.alasan+')':'')+'. Rapor memakai kop teks bawaan, tanpa logo dan watermark.')}
-    if(dat.masalah&&dat.masalah.length)toast(dat.masalah.length+' hal perlu diperiksa: '+dat.masalah[0]);
-    if(fm==='pdf2'){const n=await rcPdf(tpl,dat.halaman,dat.nama,dat.kertas,b);toast('PDF selesai ('+n+' berkas, '+dat.total+' siswa)')}
-    else{b.textContent='Menyusun DOCX...';const blob=await rcDocx(tpl,dat.halaman,dat.nama,dat.kertas,jenis);rcSimpan(blob,dat.nama+'.docx');toast('DOCX selesai ('+dat.total+' siswa)')}
+  try{b.textContent='Mengambil data rapor...';const R=await rcAmbil(jenis);rcInfoKop(R,true);await rcBuat(R,fm,b)}catch(e){fail(e)}
+  b.disabled=false;b.textContent=t0}
+
+/* ---------- pratinjau: halaman rapor asli (kop, logo, watermark, data siswa) digambar dari model yang sama dengan PDF/DOCX ---------- */
+let RC_PV=null;   // {R, i (siswa ke-), kertas}
+function rcPvCss(){if(document.getElementById('rc_pv_css'))return;const s=document.createElement('style');s.id='rc_pv_css';
+  s.textContent=`#rc_pv{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.62);display:flex;flex-direction:column}
+#rc_pv .pv-h{background:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid #d6e4e4}
+#rc_pv .pv-h b{font-size:1rem}#rc_pv .pv-h small{color:#4b5b5b}#rc_pv .pv-h .sp{flex:1}
+#rc_pv .pv-h button,#rc_pv .pv-h select{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid #b8d0d0;background:#fff;cursor:pointer}
+#rc_pv .pv-h button.utama{background:#0b7a85;color:#fff;border-color:#0b7a85}#rc_pv .pv-h button:disabled{opacity:.5;cursor:default}
+#rc_pv .pv-b{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
+#rc_pv .pv-pg{position:relative;overflow:hidden;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.35);flex:none}
+#rc_pv .pv-pg .sv-paper{transform-origin:0 0;position:absolute;left:0;top:0}
+#rc_pv .pv-n{color:#fff;font-size:.85rem;margin-top:-8px}`;document.head.appendChild(s)}
+function rcPvGambar(){const bd=$('#rc_pv_b');if(!bd||!RC_PV)return;const R=RC_PV.R,h=R.dat.halaman[RC_PV.i];
+  bd.innerHTML='<div class="pv-n">Menyusun halaman...</div>';
+  setTimeout(()=>{try{
+    const hal=rcPages(R.tpl,h,R.dat.kertas);bd.innerHTML='';
+    const lebar=Math.max(280,bd.clientWidth-32);
+    hal.forEach((u,n)=>{const w=document.createElement('div');w.className='pv-pg';w.innerHTML=u;bd.appendChild(w);
+      const pp=w.querySelector('.sv-paper'),pw=pp.offsetWidth,ph=Math.max(pp.offsetHeight,1),k=Math.min(1,lebar/pw);
+      pp.style.transform='scale('+k+')';w.style.width=Math.ceil(pw*k)+'px';w.style.height=Math.ceil(ph*k)+'px';
+      const c=document.createElement('div');c.className='pv-n';c.textContent='Halaman '+(n+1)+' dari '+hal.length;bd.appendChild(c)});
+    $('#rc_pv_t').textContent=h.nama+' ('+(RC_PV.i+1)+'/'+R.dat.halaman.length+')';
+    $('#rc_pv_p').disabled=RC_PV.i<=0;$('#rc_pv_x').disabled=RC_PV.i>=R.dat.halaman.length-1;$('#rc_pv_s').value=String(RC_PV.i);bd.scrollTop=0;
+  }catch(e){bd.innerHTML='';fail(e)}},30)}
+function rcPvTutup(){const e=$('#rc_pv');if(e)e.remove();RC_PV=null;document.removeEventListener('keydown',rcPvKey)}
+function rcPvKey(ev){if(!RC_PV)return;if(ev.key==='Escape')rcPvTutup();else if(ev.key==='ArrowRight'&&!$('#rc_pv_x').disabled){RC_PV.i++;rcPvGambar()}else if(ev.key==='ArrowLeft'&&!$('#rc_pv_p').disabled){RC_PV.i--;rcPvGambar()}}
+async function rcPvUnduh(fm,b){const t0=b.textContent;b.disabled=true;try{await rcBuat(RC_PV.R,fm,b)}catch(e){fail(e)}b.disabled=false;b.textContent=t0}
+async function rcPratinjau(b){
+  if(typeof svKop!=='function'||typeof svLayers!=='function'){toast('Mesin halaman Surat (SuratUI) belum termuat di aplikasi ini');return}
+  const jenis=(($('#rlpvj')||{}).value)==='icp'?'icp':'sekolah',t0=b.textContent;b.disabled=true;b.textContent='Menyiapkan pratinjau...';
+  try{if(typeof svCssPasang==='function')svCssPasang();rcCssPasang();rcPvCss();
+    const R=await rcAmbil(jenis);rcInfoKop(R,true);
+    rcPvTutup();RC_PV={R:R,i:0};
+    const d=document.createElement('div');d.id='rc_pv';
+    d.innerHTML=`<div class="pv-h"><b>Pratinjau rapor</b><small id="rc_pv_t"></small><small>Kop: ${esc(R.tpl.namaTpl||'bawaan (tanpa logo)')}</small><span class="sp"></span>
+      <button id="rc_pv_p" type="button">&laquo; Sebelumnya</button><select id="rc_pv_s">${R.dat.halaman.map((h,n)=>`<option value="${n}">${esc(h.nama)}</option>`).join('')}</select><button id="rc_pv_x" type="button">Berikutnya &raquo;</button>
+      <button id="rc_pv_pdf" class="utama" type="button">Unduh PDF</button><button id="rc_pv_doc" class="utama" type="button">Unduh DOCX</button><button id="rc_pv_c" type="button">Tutup</button></div>
+      <div class="pv-b" id="rc_pv_b"></div>`;
+    document.body.appendChild(d);
+    $('#rc_pv_c').onclick=rcPvTutup;
+    $('#rc_pv_p').onclick=()=>{RC_PV.i--;rcPvGambar()};$('#rc_pv_x').onclick=()=>{RC_PV.i++;rcPvGambar()};
+    $('#rc_pv_s').onchange=e=>{RC_PV.i=+e.target.value;rcPvGambar()};
+    $('#rc_pv_pdf').onclick=e=>rcPvUnduh('pdf2',e.target);$('#rc_pv_doc').onclick=e=>rcPvUnduh('docx2',e.target);
+    d.addEventListener('click',e=>{if(e.target===d)rcPvTutup()});document.addEventListener('keydown',rcPvKey);
+    rcPvGambar();
   }catch(e){fail(e)}
   b.disabled=false;b.textContent=t0}
+
+/* ---------- pilihan kop di layar Cetak rapor ---------- */
+// Dropdown "Kop rapor" disisipkan di sebelah pilihan format (#rlfm). Kosong = otomatis (pilihan admin, lalu Kop Rapor sesuai jenjang, lalu kop surat).
+let RC_KOP_LIST=null;
+async function rcKopSisip(){
+  const fm=$('#rlfm');if(!fm||$('#rlkop'))return;
+  const box=document.createElement('div');box.className=fm.parentNode&&fm.parentNode.tagName==='LABEL'?'':'';
+  box.style.cssText='display:block;margin-top:8px';
+  box.innerHTML='<div>Kop rapor (dari menu Surat)</div><select id="rlkop" style="width:100%"><option value="">Otomatis (sesuai jenjang kelas)</option></select><span style="display:flex;gap:6px;margin-top:6px;align-items:center"><select id="rlpvj"><option value="sekolah">Rapor sekolah</option><option value="icp">Rapor ICP</option></select><button type="button" id="rlpv" style="padding:6px 14px">Pratinjau rapor</button></span><small>Lihat hasil lengkap dulu sebelum mengunduh. Siswa mengikuti pilihan di atas (kosong = semua siswa kelas).</small>';
+  box.querySelector('#rlpv').onclick=ev=>rcPratinjau(ev.currentTarget);
+  (fm.closest('label')||fm).insertAdjacentElement('afterend',box);
+  try{if(!RC_KOP_LIST)RC_KOP_LIST=(await api('w.raporKopList',{})).list||[];
+    const sel=$('#rlkop');if(!sel)return;
+    RC_KOP_LIST.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=(t.jenis==='rapor'?'Kop rapor: ':'Kop surat: ')+t.nama+(t.sekolah?' ('+t.sekolah+')':'');sel.appendChild(o)})}catch(e){}}
+setInterval(rcKopSisip,700);
 </script>
 <script>
 
