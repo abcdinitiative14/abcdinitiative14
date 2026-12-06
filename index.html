@@ -14716,6 +14716,111 @@ async function rcCetak(b,jenis){
   b.disabled=false;b.textContent=t0}
 </script>
 
+<script id="guru-menu">
+/* ===== Menu Dashboard Guru dan Wali Kelas =====
+   1. Artikel: kelompok sendiri, ikon menulis.
+   2. Penilaian: Tujuan Pembelajaran, Kirim Nilai, Impor Form Nilai.
+   3. Rapor Tahfidz: hanya untuk pengampu mapel Al-Qur'an / Tahfidz.
+   4. Komentar ICP: hanya untuk pengampu mapel Math, Science, atau English DI KELAS ICP.
+      Rapor ICP (wali): hanya bila kelas binaannya kelas ICP. SMA (kelas X, XI, XII) tidak punya ICP.
+   5. Wali Kelas: fitur wali dikumpulkan terpisah dari fitur mengajar. Penilaian disembunyikan bila wali tidak mengampu mapel.
+   Ini hanya mengatur tampilan menu; hak akses data tetap diperiksa server.
+   Include PALING AKHIR (setelah TemaDashboard, UrutMenuUI, dan pembungkus dsGroups lain). */
+(function(){
+  if(typeof DS_P!=='object'||typeof DS_K!=='object'||typeof dsGroups!=='function')return;
+
+  /* Nama mapel yang dikenali. Ubah di sini bila nama di menu Mata Pelajaran berbeda. */
+  const rapi=n=>String(n||'').toLowerCase().replace(/[^a-z]+/g,' ').trim();
+  const MAPEL_TAHFIDZ=n=>/al ?qur ?an|tahfi[dz]/.test(rapi(n));
+  const MAPEL_ICP=n=>/^(icp )?(math|maths|mathematics|science|english)\b|^bahasa inggris\b/.test(rapi(n));
+
+  const IKON={
+    'g-tp':['g_tp','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'],
+    'g-status':['g_kirim','<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>'],
+    'g-impor':['g_impor','<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 11v7M9 15l3 3 3-3"/>'],
+    'g-icp':['g_icp','<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M7 8h10M7 12h6"/>'],
+    'g-tahfidz':['g_tahfidz','<path d="M12 7c-2-2-5-2.500-9-2v13c4-.500 7 0 9 2 2-2 5-2.500 9-2V5c-4-.500-7 0-9 2z"/><path d="M12 7v13"/>']};
+  Object.keys(IKON).forEach(k=>{DS_P[IKON[k][0]]=IKON[k][1];DS_K[k]=IKON[k][0]});
+  DS_P.g_nilai='<path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M8.500 14l2.500 2.500 4.500-5"/>';
+  DS_K.artikel='edit';
+  const IKON_WALI={
+    'w-status':['w_terima','<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>'],
+    'w-capaian':['w_capaian','<path d="M4 20L15 9"/><path d="M13 7l4 4"/><path d="M18 2v4M16 4h4M7 4v3M5.500 5.500h3M20 14v3M18.500 15.500h3"/>'],
+    'w-pilmapel':['w_pilih','<path d="M3 6l2 2 3-3M3 12l2 2 3-3M3 18l2 2 3-3M12 6h9M12 12h9M12 18h9"/>'],
+    'w-cetak':['w_cetak','<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/>'],
+    'w-icp':['w_icp','<circle cx="12" cy="8" r="6"/><path d="M6 8h12M12 2c2 2 2 10 0 12M12 2c-2 2-2 10 0 12"/><path d="M5 18h14M8 22h8"/>'],
+    'w-erapor':['w_erapor','<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'],
+    'w-kesiapan':['w_siap','<path d="M12 3l8 3v6c0 4.500-3.200 8-8 9-4.800-1-8-4.500-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/>'],
+    'w-tempel':['w_tempel','<path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M8 11h8M8 15h8M12 11v8"/>'],
+    'w-salin':['w_salin','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="M8 15h7M12.500 12.500L15 15l-2.500 2.500"/>'],
+    'w-pengingat':['w_ingat','<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.700 21a2 2 0 0 1-3.400 0"/>']};
+  Object.keys(IKON_WALI).forEach(k=>{DS_P[IKON_WALI[k][0]]=IKON_WALI[k][1];DS_K[k]=IKON_WALI[k][0]});
+  DS_P.g_wali='<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11l2 2 4-4"/>';
+
+  /* ---- mapel yang diampu pengguna yang sedang masuk ---- */
+  const H={uid:'',data:null,waktu:0,sibuk:false};
+  const idku=()=>String((S.user&&(S.user.id||S.user.name))||'');
+  /* kelas ICP = nama memuat "ICP" (sama dengan cara server mengenalinya) dan bukan tingkat SMA */
+  const KELAS_ICP=n=>{n=String(n||'').trim();return /icp/i.test(n)&&!/^(kelas\s+)?(xii|xi|x|1[012])(?![a-z0-9])/i.test(n)};
+  const hitung=(ampu,binaan)=>({ajar:ampu.length>0,tahfidz:ampu.some(a=>MAPEL_TAHFIDZ(a.Mapel)),
+    icp:ampu.some(a=>MAPEL_ICP(a.Mapel)&&KELAS_ICP(a.Kelas)),waliIcp:binaan.some(k=>KELAS_ICP(k.Kelas))});
+  function hak(){
+    const u=idku();
+    if(H.uid!==u){H.uid=u;H.waktu=0;H.sibuk=false;H.data=null;try{H.data=JSON.parse(localStorage.getItem('gmhak2|'+u))}catch(e){}}
+    if(!H.sibuk&&Date.now()-H.waktu>300000){
+      H.sibuk=true;
+      const wali=S.user.role==='Wali Kelas';
+      Promise.resolve().then(()=>Promise.all([api('g.data'),wali?api('w.kelas'):[]])).then(([d,k])=>{
+        if(idku()!==u)return;
+        const baru=hitung((d&&d.ampu)||[],k||[]),beda=JSON.stringify(baru)!==JSON.stringify(H.data||{ajar:true,tahfidz:false,icp:false,waliIcp:false});
+        H.data=baru;H.waktu=Date.now();H.sibuk=false;
+        try{localStorage.setItem('gmhak2|'+u,JSON.stringify(baru))}catch(e){}
+        if(beda&&typeof mnuRedash==='function')mnuRedash();
+      }).catch(e=>{if(idku()!==u)return;H.waktu=Date.now()-270000;H.sibuk=false;console.warn('menu guru:',e&&e.message)});   // gagal: coba lagi sekitar 30 detik kemudian
+    }
+    return H.data||{ajar:true,tahfidz:false,icp:false,waliIcp:false}}
+  (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{H.uid='';H.data=null;H.waktu=0;H.sibuk=false});
+
+  /* ---- susunan kelompok ---- */
+  /* fitur kelas yang ditempatkan di "Penilaian Mapel"; bila wali tidak mengampu mapel (kelompok itu disembunyikan) ia pindah ke kelompok Wali Kelas agar tidak hilang */
+  const WALI_PEN=['w-kesiapan','w-tempel','w-salin','w-pengingat'];
+  const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-status','w-capaian','w-pilmapel','w-cetak','w-icp','w-erapor']};
+  const SUSUN=[
+    {id:'g-penilaian',l:'Penilaian',i:'g_nilai',k:['g-tp','g-status','g-impor'].concat(WALI_PEN)},
+    {id:'g-komentar',l:'Komentar ICP',i:'g_icp',k:['g-icp']},
+    {id:'g-alquran',l:'Rapor Tahfidz',i:'g_tahfidz',k:['g-tahfidz']},
+    {id:'g-tulis',l:'Artikel',i:'edit',k:['artikel']}];
+  /* Diagnosa: menu yang masih tersisa di kelompok "Lainnya" dicatat satu kali di konsol peramban (F12). */
+  const sudahLog={};
+  function diagLain(g,role){try{const l=g.find(x=>String(x.l||'').toLowerCase()==='lainnya');if(!l||!l.items.length)return;
+    const t=l.items.map(y=>y[0]+' ('+y[1]+')').join(', ');if(sudahLog[role]===t)return;sudahLog[role]=t;console.info('Menu "Lainnya" untuk '+role+': '+t)}catch(e){}}
+  const asli=dsGroups;
+  dsGroups=function(role,menus){
+    let g=asli.apply(this,arguments);
+    if(role!=='Guru'&&role!=='Wali Kelas')return g;
+    try{
+      const semua={};g.forEach(x=>x.items.forEach(y=>{semua[y[0]]=y}));
+      const wk=role==='Wali Kelas',susun=wk?[WALI].concat(SUSUN):SUSUN;
+      const pindah=susun.reduce((a,s)=>a.concat(s.k),[]);
+      g.forEach(x=>{x.items=x.items.filter(y=>pindah.indexOf(y[0])<0)});
+      /* saring hanya untuk pengguna dengan peran itu; Admin yang sedang mengatur Urutan Menu tetap melihat semua */
+      const sendiri=typeof S!=='undefined'&&S.user&&S.user.role===role,h=sendiri?hak():{ajar:true,tahfidz:true,icp:true,waliIcp:true};
+      const tampil=s=>s.id==='g-alquran'?h.tahfidz:s.id==='g-komentar'?h.icp:(s.id==='g-penilaian'&&wk)?h.ajar!==false:true;
+      const buat=s=>({id:s.id,l:(wk&&s.id==='g-penilaian')?'Penilaian Mapel':s.l,i:s.i,items:s.k.filter(k=>k!=='w-icp'||h.waliIcp).map(k=>semua[k]).filter(Boolean)});
+      const mengajar=SUSUN.filter(tampil).map(buat).filter(x=>x.items.length);
+      let p=g.findIndex(x=>x.id==='mapel');p=p<0?g.length:p+1;
+      g.splice(p,0,...mengajar);
+      if(wk){const w=buat(h.ajar!==false?WALI:Object.assign({},WALI,{k:WALI.k.concat(WALI_PEN)}));if(w.items.length){const r=g.findIndex(x=>x.id==='ringkasan');g.splice(r+1,0,w)}}
+      g=g.filter(x=>x.items.length);
+      const m=(typeof MNU==='object'&&MNU)||{},it=(m.dash||{})[role],gr=(m.grp||{})[role];
+      if(it&&typeof mnuUrut==='function')g.forEach(x=>{if(/^g-/.test(x.id))x.items=mnuUrut(x.items,it,y=>y[0])});
+      if(gr&&gr.some(id=>susun.some(s=>s.id===id)))g=mnuUrut(g,gr,x=>x.id);
+    }catch(e){console.warn(e)}
+    diagLain(g,role);
+    return g};
+  try{if(typeof mnuRedash==='function')mnuRedash()}catch(e){}
+})();
+</script>
 <script id="rapor-menu-ikon">
 /* ===== Menu Rapor (Admin): ikon khusus dan pemindahan dari kelompok "Lainnya" =====
    Harus berada paling akhir, setelah semua pembungkus dsGroups. */
