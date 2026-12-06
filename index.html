@@ -5783,7 +5783,7 @@ const SV_CSS=`.sv-paper{position:relative;z-index:0;background:#fff;color:#000;f
 .sv-kop{position:relative;z-index:0;display:flex;align-items:center;justify-content:center;min-height:var(--kh,26mm);padding-bottom:3mm;margin-bottom:6mm;font-family:Arial,Helvetica,sans-serif}
 .sv-kop.g{border-bottom:3px double var(--w,#0b3a5b)}
 .sv-kop .t{text-align:center;width:100%}
-.sv-kop .n{font-weight:bold;font-size:17pt;letter-spacing:.4px;text-transform:uppercase;color:var(--w,#0b3a5b);line-height:1.15}
+.sv-kop .n{white-space:pre-line;font-weight:bold;font-size:17pt;letter-spacing:.4px;text-transform:uppercase;color:var(--w,#0b3a5b);line-height:1.15}
 .sv-kop .s{font-size:9.5pt;font-style:italic;margin-top:.5mm}
 .sv-kop .a{font-size:9.5pt;white-space:pre-line;margin-top:1mm}
 .sv-paper .jd{text-align:center;font-weight:bold;text-decoration:underline;margin-top:2mm}
@@ -5915,7 +5915,7 @@ function svTpl(str,ctx){let out='',i=0;str=String(str);
   return out}
 
 function svRender(spec,t,lapis,sk,d,edit){
-  const nm=(sk&&(sk.nama_lengkap||sk.nama))||t.judul||'',v=d.v||{},tgl=(spec.en?svIdKeEn(d.tanggal):d.tanggal)||svTgl(new Date()),ctx={spec:spec,v:v,sek:nm,no:d.no||'',tgl:tgl,kota:t.kota||'',t:t};
+  const nm=(sk&&(sk.nama_lengkap||sk.nama))||String(t.judul||'').replace(/\n/g,' ')||'',v=d.v||{},tgl=(spec.en?svIdKeEn(d.tanggal):d.tanggal)||svTgl(new Date()),ctx={spec:spec,v:v,sek:nm,no:d.no||'',tgl:tgl,kota:t.kota||'',t:t};
   const daftar=k=>Array.isArray(v[k])?v[k]:[];
   const blok=spec.isi.map(b=>{
     if(b.t==='p'){const c=b.dari?Object.assign({},ctx,{row:daftar(b.dari)[0]||{}}):ctx,h=svTpl(b.x,c);return `<p${b.tengah?' style="text-align:center"':b.kanan?' style="text-align:right"':''}>${b.tebal?'<b>'+h+'</b>':h}</p>`}
@@ -5953,7 +5953,7 @@ function svSoalPrev(){
   if(typeof csPaper!=='function'||typeof csDariProfil!=='function')return '<div class="empty">Pratinjau kop soal memakai modul Ujian (Fase5UI.html) yang belum termuat.</div>';
   const p=SV.p,s={};Object.keys(p).forEach(k=>{if(k.indexOf('soal_')===0)s[k.slice(5)]=p[k]});
   const keep={d:CS.d,cfg:CS.cfg,logo:CS.logo,lap:CS.lap,mode:CS.mode,img:CS.img,years:CS.years,mg:CS.mg};
-  try{CS.mode='soal';CS.img={};CS.d=SV_SOAL_CONTOH;CS.cfg=Object.assign(csDefault(CS.d),csDariProfil(p.judul,p.slogan,s,CS.years));
+  try{CS.mode='soal';CS.img={};CS.d=SV_SOAL_CONTOH;CS.cfg=Object.assign(csDefault(CS.d),csDariProfil(String(p.judul||'').replace(/\n/g,' '),p.slogan,s,CS.years));
     CS.mg={k:p.mg_kiri,r:p.mg_kanan,t:p.mg_atas,b:p.mg_bawah};CS.logo=csLogoDari(SV.lapis,s.logo);CS.lap=s.wm===false?[]:SV.lapis.filter(l=>l.jangkar==='halaman'&&l.img);
     return '<div style="width:210mm;background:#fff">'+CS_CSS+csPaper()+'</div>'}
   finally{Object.assign(CS,keep)}}
@@ -6106,6 +6106,8 @@ function svTaTambah(){const i=$('#sv_ta_n');if(!i||!SV.p)return;const v=i.value.
   const l=(SV.p.ta_list||[]).slice();if(l.indexOf(v)>=0){toast('Tahun ajaran itu sudah ada',1);return}if(l.length>=12){toast('Maksimal 12 tahun ajaran',1);return}
   l.push(v);SV.p.ta_list=l;SV.kotor=true;i.value='';svTaRender();i.focus()}
 function svTaHapus(i){if(!SV.p)return;const l=(SV.p.ta_list||[]).slice();l.splice(i,1);SV.p.ta_list=l;SV.kotor=true;svTaRender()}
+// judul kop: paling banyak 2 baris; baris ke-3 dan seterusnya dipotong saat mengetik
+function svJudul(el){const v=String(el.value).split('\n').slice(0,2).join('\n');if(v!==el.value)el.value=v;svSet('judul',v)}
 function svSet(k,v){if(!SV.p)return;SV.p[k]=v;SV.kotor=true;svPrev()}
 // profil disalin supaya simpanan template (SV.tc) tidak ikut berubah saat diedit
 const svApply=(d,salin)=>{SV.tid=d.id;SV.p=Object.assign({},d.profil);SV.lapis=(d.lapis||[]).map(l=>Object.assign({},l,salin?{_baru:true}:{}));SV.pilih=-1;SV.ada=d.tersimpan;SV.kotor=!!salin;
@@ -6226,7 +6228,7 @@ function svForm(){
   <div class="sv-g" style="margin-top:6px"><div>
    <h3 class="sv-h">Template</h3>${fld('nama_template','Nama template (contoh: Kop resmi)','in','Kop resmi',100)}
    <h3 class="sv-h">Teks ${JN[J]}</h3>
-   ${fld('judul','Judul kop (bebas: nama sekolah, nama yayasan, atau kosongkan)','in','',100)}${fld('slogan','Slogan (boleh kosong)','in',"Leadership - Entrepreneurship - Qur'anic",100)}
+   <label for="sv_judul">Judul kop (bebas, maksimal 2 baris: Enter = baris baru, atau kosongkan)</label><textarea id="sv_judul" rows="2" maxlength="200" style="min-height:56px" placeholder="INTERNATIONAL CLASS PROGRAMME REPORT&#10;AL-BIRUNI MANDIRI SCHOOL" oninput="svJudul(this)">${esc(p.judul)}</textarea>${fld('slogan','Slogan (boleh kosong)','in',"Leadership - Entrepreneurship - Qur'anic",100)}
    ${UJ?'':fld('alamat','Alamat (Enter = baris baru)','ta','Jl. Jipang No. 11 Kel. Karunrung\nKec. Rappocini, Kota Makassar',250)+fld('kontak','Telepon / email (boleh kosong)','in','+62 411 8205500',150)+fld('web','Situs web (boleh kosong)','in','www.sitalbirunimakassar.sch.id',100)}
    <div class="row" style="align-items:flex-end;margin-top:6px"><div><label for="sv_warna" style="margin:0">Warna judul dan garis kop</label><input id="sv_warna" type="color" value="${esc(p.warna)}" style="width:64px;padding:2px" oninput="svSet('warna',this.value)"></div>
     <div><label for="sv_warna_slogan" style="margin:0">Warna slogan</label><input id="sv_warna_slogan" type="color" value="${esc(p.warna_slogan||'#000000')}" style="width:64px;padding:2px" oninput="svSet('warna_slogan',this.value)"></div>
@@ -6246,7 +6248,7 @@ ${SU?`   <label for="sv_kertas">Ukuran kertas cetak (bawaan; bisa diubah per sur
    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="sv_garis" type="checkbox" style="width:auto" ${p.garis===false?'':'checked'} onchange="svSet('garis',this.checked)"> Garis ganda di bawah kop</label>`:''}
    <h3 class="sv-h">Gambar (logo, tanda tangan, cap, watermark)</h3>${RA?'<small>Di rapor, gambar pertama yang berjangkar kop dipakai sebagai logo (logo dari Drive di Pengaturan Rapor Lanjutan, bila diisi, didahulukan). Watermark tetap dipasang sekali di template Docs.</small>':''}<div id="sv_lp"></div>
 ${UJ?`   <h3 class="sv-h">Kop soal ujian</h3><small>Dipakai guru saat mencetak soal ujian (menu Ujian, tombol Cetak soal). Kolom yang dikosongkan memakai judul dan slogan di atas atau teks bawaan. Pratinjau di kanan menampilkan lembar soal.</small>
-   ${fld('soal_b2','Baris 2 (nama sekolah)','in',p.judul||'SEKOLAH ISLAM TERPADU AL-BIRUNI MANDIRI',120)}${fld('soal_b3','Baris 3 (slogan, boleh kosong)','in',p.slogan||'ISLAMIC FULL DAY SCHOOL',120)}${fld('soal_ta_awalan','Awalan baris tahun ajaran (bawaan: TAHUN AJARAN)','in','TAHUN AJARAN',40)}
+   ${fld('soal_b2','Baris 2 (nama sekolah)','in',String(p.judul||'').replace(/\n/g,' ')||'SEKOLAH ISLAM TERPADU AL-BIRUNI MANDIRI',120)}${fld('soal_b3','Baris 3 (slogan, boleh kosong)','in',p.slogan||'ISLAMIC FULL DAY SCHOOL',120)}${fld('soal_ta_awalan','Awalan baris tahun ajaran (bawaan: TAHUN AJARAN)','in','TAHUN AJARAN',40)}
    <div id="sv_sl"></div>
    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="sv_soal_wm" type="checkbox" style="width:auto" ${p.soal_wm===false?'':'checked'} onchange="svSet('soal_wm',this.checked)"> Cetak watermark dan bingkai kop juga di lembar soal</label>
    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="sv_soal_nilai" type="checkbox" style="width:auto" ${p.soal_nilai===false?'':'checked'} onchange="svSet('soal_nilai',this.checked)"> Kotak Nilai dan Paraf Guru di lembar soal</label>
@@ -14627,7 +14629,25 @@ const rcTtdKol=m=>m.kol&&m.kol.length?{kol:m.kol,cap:m.cap==null?0:m.cap}:{kol:[
 
  
 
+function rcGrafikH(o){   
+  const PX=10,W=Math.round(o.w*PX),H=Math.round(o.h*PX),cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const kat=o.kat||[],n=Math.max(1,kat.length),maks=o.maks>0?o.maks:50;g.font='22px Arial,Helvetica,sans-serif';
+  const ser=[{v:o.b||[],c:'#4f81bd',nm:o.nb||'Grade Average'},{v:o.a||[],c:'#c0504d',nm:o.na||'Score'}];
+  const lk=Math.min(330,Math.max.apply(null,[100].concat(kat.map(k=>g.measureText(String(k)).width+44)))),lg=Math.max.apply(null,ser.map(x=>g.measureText(x.nm).width))+28+36;
+  const L=lk,R=Math.max(210,lg+20),T=40,B=52,pw=W-L-R,ph=H-T-B,gh=ph/n,bh=Math.min(gh*0.3,64);
+  g.lineWidth=2;g.strokeStyle='#bfbfbf';g.strokeRect(1,1,W-2,H-2);
+  for(let v=0;v<=maks;v+=10){const x=L+v/maks*pw;g.strokeStyle=v?'#d9d9d9':'#7f7f7f';g.beginPath();g.moveTo(x,T);g.lineTo(x,T+ph+(v?8:0));g.stroke();g.fillStyle='#000';g.textAlign='center';g.textBaseline='top';g.fillText(String(v),x,T+ph+12)}
+  g.strokeStyle='#7f7f7f';g.beginPath();g.moveTo(L,T+ph);g.lineTo(L+pw,T+ph);g.stroke();
+  kat.forEach((k,i)=>{const y=T+gh*i+gh/2;g.fillStyle='#000';g.textAlign='right';g.textBaseline='middle';g.fillText(String(k),L-22,y);g.strokeStyle='#7f7f7f';g.beginPath();g.moveTo(L-10,y);g.lineTo(L,y);g.stroke()});
+  ser.forEach((sr,si)=>sr.v.forEach((v,i)=>{if(v==null||isNaN(v))return;
+    const y=T+gh*i+gh/2+(si?0:-bh),w=Math.max(0,Math.min(maks,v))/maks*pw;g.fillStyle=sr.c;g.fillRect(L,y,w,bh);
+    g.fillStyle='#000';g.textAlign='left';g.textBaseline='middle';g.fillText((Math.round(v*10)/10).toFixed(1),L+w+8,y+bh/2)}));
+  
+  const lh=ser.length*38+16,lx=L+pw+R-lg-8,ly=T+ph/2-lh/2;g.strokeStyle='#bfbfbf';g.lineWidth=1.5;g.strokeRect(lx,ly,lg,lh);
+  g.textAlign='left';g.textBaseline='middle';ser.forEach((sr,k)=>{const y=ly+8+k*38+19;g.fillStyle=sr.c;g.fillRect(lx+12,y-10,20,20);g.fillStyle='#000';g.fillText(sr.nm,lx+40,y)});
+  return cv.toDataURL('image/png')}
 function rcGrafik(o){
+  if(o.horiz)return rcGrafikH(o);
   const PX=10,W=Math.round(o.w*PX),H=Math.round(o.h*PX),cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   const L=70,R=20,T=64,B=48,pw=W-L-R,ph=H-T-B,maks=o.maks>0?o.maks:50,kat=o.kat||[],n=Math.max(1,kat.length),gw=pw/n,bw=Math.min(gw*0.26,100),warna=['#1f4e79','#9fb3c8'];
   g.font='22px Arial,Helvetica,sans-serif';g.lineWidth=2;
@@ -14684,11 +14704,12 @@ function rcBlokHtml(m,lapis){
   return ''}
 // satu halaman = satu unit untuk svPdf (kertas Surat: gambar belakang, kop, isi, gambar depan).
 // opt: {sek (rapor sekolah: kop tanpa garis, garis ada di blok ident), html (isi siap pakai), first (false = tanpa kop), tinggi (mm, halaman tetap), foot, n, kertas}
+// background:transparent -> svPdf menggambar watermark 'belakang' lebih dulu lalu menempelkan isi halaman di atasnya; kertas putih opak akan menutupinya (diuji)
 function rcPaper(tpl,model,opt){opt=opt||{};const t=tpl.profil,lapis=tpl.lapis,tk=opt.sek?Object.assign({},t,{garis:false}):t;
   const kop=opt.first===false?'':svKop(tk,lapis,false),isi=opt.html!==undefined?opt.html:model.map(m=>rcBlokHtml(m,lapis)).join('');
   const mg=rcMg(t),foot=opt.foot?`<div class="rp-foot" style="left:${mg.k}mm;right:${mg.r}mm;bottom:${Math.max(4,mg.b-9)}mm"><span>${esc(opt.foot)}</span><span>Halaman&nbsp;&nbsp;: ${opt.n||1}</span></div>`:'';
   const st=opt.tinggi?`;position:relative;height:${opt.tinggi}mm;min-height:0;overflow:hidden`:'';
-  return `<div class="sv-paper" style="--w:${esc(t.warna||'#0b3a5b')};${svMgGaya(t)}${st}"><div class="sv-lay bg">${svLayers(lapis,'halaman',false,'belakang')}</div><div class="sv-body rp" style="font-family:${opt.sek?RC_FONT_SEK:RC_FONT_ICP}">${kop}${isi}</div><div class="sv-lay fg">${svLayers(lapis,'halaman',false,'depan')}</div>${foot}</div>`}
+  return `<div class="sv-paper" style="--w:${esc(t.warna||'#0b3a5b')};${svMgGaya(t)}background:transparent;${st}"><div class="sv-lay bg">${svLayers(lapis,'halaman',false,'belakang')}</div><div class="sv-body rp" style="font-family:${opt.sek?RC_FONT_SEK:RC_FONT_ICP}">${kop}${isi}</div><div class="sv-lay fg">${svLayers(lapis,'halaman',false,'depan')}</div>${foot}</div>`}
 
 /* ---------- PDF: pembagian halaman sendiri (footer "VIII | NAMA | NIS ... Halaman : n" harus ada di setiap halaman, mesin svPdf tidak punya footer) ----------
    Halaman diukur di peramban dengan gaya Surat yang sama: tinggi kop, tinggi tiap blok dan tiap baris tabel. Baris tabel dibagi antar halaman, baris judul diulang,
@@ -14909,7 +14930,8 @@ function rcPvCss(){if(document.getElementById('rc_pv_css'))return;const s=docume
   s.textContent=`#rc_pv{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.62);display:flex;flex-direction:column}
 #rc_pv .pv-h{background:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid #d6e4e4}
 #rc_pv .pv-h b{font-size:1rem}#rc_pv .pv-h small{color:#4b5b5b}#rc_pv .pv-h .sp{flex:1}
-#rc_pv .pv-h button,#rc_pv .pv-h select{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid #b8d0d0;background:#fff;cursor:pointer}
+#rc_pv .pv-h button,#rc_pv .pv-h select{font:inherit;font-size:.9rem;padding:6px 12px;border-radius:8px;border:1px solid #b8d0d0;background:#fff;cursor:pointer;width:auto!important;min-width:0!important;margin:0!important;height:auto!important;line-height:1.3!important;color:#12343b}
+#rc_pv .pv-h select{max-width:240px}#rc_pv .pv-h b,#rc_pv .pv-h small{margin:0!important;color:#12343b}
 #rc_pv .pv-h button.utama{background:#0b7a85;color:#fff;border-color:#0b7a85}#rc_pv .pv-h button:disabled{opacity:.5;cursor:default}
 #rc_pv .pv-b{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
 #rc_pv .pv-pg{position:relative;overflow:hidden;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.35);flex:none}
@@ -14955,12 +14977,20 @@ async function rcPratinjau(b){
 // Dropdown "Kop rapor" disisipkan di sebelah pilihan format (#rlfm). Kosong = otomatis (pilihan admin, lalu Kop Rapor sesuai jenjang, lalu kop surat).
 let RC_KOP_LIST=null;
 async function rcKopSisip(){
-  const fm=$('#rlfm');if(!fm||$('#rlkop'))return;
-  const box=document.createElement('div');box.className=fm.parentNode&&fm.parentNode.tagName==='LABEL'?'':'';
-  box.style.cssText='display:block;margin-top:8px';
-  box.innerHTML='<div>Kop rapor (dari menu Surat)</div><select id="rlkop" style="width:100%"><option value="">Otomatis (sesuai jenjang kelas)</option></select><span style="display:flex;gap:6px;margin-top:6px;align-items:center"><select id="rlpvj"><option value="sekolah">Rapor sekolah</option><option value="icp">Rapor ICP</option></select><button type="button" id="rlpv" style="padding:6px 14px">Pratinjau rapor</button></span><small>Lihat hasil lengkap dulu sebelum mengunduh. Siswa mengikuti pilihan di atas (kosong = semua siswa kelas).</small>';
+  const fm=$('#rlfm');if(!fm||$('#rc_kopbox'))return;
+  if(!document.getElementById('rc_kb_css')){const c=document.createElement('style');c.id='rc_kb_css';
+    c.textContent=`#rc_kopbox{grid-column:1/-1;flex:1 1 100%;width:100%;max-width:100%;box-sizing:border-box;margin:10px 0;padding:12px 14px;border:1px solid #cfe3e3;border-radius:12px;background:#f3fafa}
+#rc_kopbox .kb-t{font-weight:700;margin:0 0 8px}#rc_kopbox label{display:block;margin:0 0 4px;font-weight:600}
+#rc_kopbox select{width:100%!important;max-width:100%!important;margin:0!important;box-sizing:border-box}
+#rc_kopbox .kb-r{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+#rc_kopbox .kb-r select{width:auto!important;min-width:150px}#rc_kopbox .kb-r button{width:auto!important;margin:0!important;padding:8px 16px!important;white-space:nowrap}
+#rc_kopbox small{display:block;margin-top:8px;color:#4b5b5b;line-height:1.4}`;document.head.appendChild(c)}
+  const box=document.createElement('div');box.id='rc_kopbox';
+  box.innerHTML='<div class="kb-t">Kop dan pratinjau rapor</div><label for="rlkop">Kop rapor (dari menu Surat)</label><select id="rlkop"><option value="">Otomatis (sesuai jenjang kelas)</option></select><div class="kb-r"><select id="rlpvj" aria-label="Jenis rapor"><option value="sekolah">Rapor sekolah</option><option value="icp">Rapor ICP</option></select><button type="button" id="rlpv">Pratinjau rapor</button></div><small>Lihat hasil lengkap dulu sebelum mengunduh. Siswa mengikuti pilihan Siswa di atas (kosong = semua siswa kelas).</small>';
   box.querySelector('#rlpv').onclick=ev=>rcPratinjau(ev.currentTarget);
-  (fm.closest('label')||fm).insertAdjacentElement('afterend',box);
+  const anchor=fm.closest('label')||fm,row=anchor.parentNode,disp=row?getComputedStyle(row).display:'';
+  // di dalam grid/flex: kotak memakai satu baris penuh; di tempat lain: langsung di bawah pilihan format
+  anchor.insertAdjacentElement('afterend',box);if(disp!=='grid'&&disp!=='flex'&&disp!=='inline-grid'&&disp!=='inline-flex')box.style.margin='10px 0';
   try{if(!RC_KOP_LIST)RC_KOP_LIST=(await api('w.raporKopList',{})).list||[];
     const sel=$('#rlkop');if(!sel)return;
     RC_KOP_LIST.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=(t.jenis==='rapor'?'Kop rapor: ':'Kop surat: ')+t.nama+(t.sekolah?' ('+t.sekolah+')':'');sel.appendChild(o)})}catch(e){}}
