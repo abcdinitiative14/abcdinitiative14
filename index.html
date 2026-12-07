@@ -5782,9 +5782,8 @@ const SV_CSS=`.sv-paper{position:relative;z-index:0;background:#fff;color:#000;f
 .sv-l{position:absolute;transform:translate(-50%,-50%);height:auto;max-width:none;user-select:none;-webkit-user-drag:none;touch-action:none}
 .sv-kop{position:relative;z-index:0;display:flex;align-items:center;justify-content:center;min-height:var(--kh,26mm);padding-bottom:3mm;margin-bottom:6mm;font-family:Arial,Helvetica,sans-serif}
 .sv-kop.g{border-bottom:3px double var(--w,#0b3a5b)}
-.sv-kop.g1{border-bottom:1.5px solid var(--w,#0b3a5b)}
 .sv-kop .t{text-align:center;width:100%}
-.sv-kop .n{white-space:pre-line;font-weight:bold;font-size:17pt;letter-spacing:.4px;text-transform:uppercase;color:var(--w,#0b3a5b);line-height:1.15}
+.sv-kop .n{font-weight:bold;font-size:17pt;letter-spacing:.4px;text-transform:uppercase;color:var(--w,#0b3a5b);line-height:1.15}
 .sv-kop .s{font-size:9.5pt;font-style:italic;margin-top:.5mm}
 .sv-kop .a{font-size:9.5pt;white-space:pre-line;margin-top:1mm}
 .sv-paper .jd{text-align:center;font-weight:bold;text-decoration:underline;margin-top:2mm}
@@ -5877,7 +5876,7 @@ function svKop(t,lapis,edit){
   const alamat=[t.alamat,t.kontak,t.web].filter(Boolean).join('\n');   // alamat, telepon/email, dan situs web masing-masing satu baris
   const rata=t.kop_rata==='kiri'?'left':t.kop_rata==='kanan'?'right':'center';
   const pl=+t.kop_pad||0, pr=t.kop_pad_kanan===undefined?pl:(+t.kop_pad_kanan||0);
-  return `<div class="sv-kop${t.garis===false?'':t.garis_gaya==='satu'?' g1':' g'}" style="--kh:${+t.kop_tinggi||26}mm"><div class="t" style="text-align:${rata};padding:0 ${pr}mm 0 ${pl}mm">${ln('n',t.judul,ukr(t.uk_judul,17),t.warna)}${ln('s',t.slogan,ukr(t.uk_slogan,9.5),t.warna_slogan)}${ln('a',alamat,ukr(t.uk_alamat,9.5),t.warna_alamat)}</div>${svLayers(lapis,'kop',edit)}</div>`}
+  return `<div class="sv-kop${t.garis===false?'':' g'}" style="--kh:${+t.kop_tinggi||26}mm"><div class="t" style="text-align:${rata};padding:0 ${pr}mm 0 ${pl}mm">${ln('n',t.judul,ukr(t.uk_judul,17),t.warna)}${ln('s',t.slogan,ukr(t.uk_slogan,9.5),t.warna_slogan)}${ln('a',alamat,ukr(t.uk_alamat,9.5),t.warna_alamat)}</div>${svLayers(lapis,'kop',edit)}</div>`}
 function svTtd(t,tanggal,lapis,edit,mengetahui,tanpaTgl){const mk=mengetahui===true?'Mengetahui,':(typeof mengetahui==='string'?mengetahui:'');
   return `<div class="tt">${tanpaTgl?'':esc(t.kota||'')+', '+esc(tanggal)+'<br>'}${mk?esc(mk)+'<br>':''}${esc(t.ttd_jabatan||'')}<div class="sp"></div><b class="n">${esc(t.kepala_nama||'')}</b>${t.kepala_id?`<br>${esc(t.kepala_idlabel||'NIY')}. ${esc(t.kepala_id)}`:''}${svLayers(lapis,'ttd',edit)}</div>`}
 // satu halaman: gambar belakang, kop + isi, gambar depan. isi = HTML isi surat (sudah termasuk svTtd bila perlu).
@@ -5916,7 +5915,7 @@ function svTpl(str,ctx){let out='',i=0;str=String(str);
   return out}
 
 function svRender(spec,t,lapis,sk,d,edit){
-  const nm=(sk&&(sk.nama_lengkap||sk.nama))||String(t.judul||'').replace(/\n/g,' ')||'',v=d.v||{},tgl=(spec.en?svIdKeEn(d.tanggal):d.tanggal)||svTgl(new Date()),ctx={spec:spec,v:v,sek:nm,no:d.no||'',tgl:tgl,kota:t.kota||'',t:t};
+  const nm=(sk&&(sk.nama_lengkap||sk.nama))||t.judul||'',v=d.v||{},tgl=(spec.en?svIdKeEn(d.tanggal):d.tanggal)||svTgl(new Date()),ctx={spec:spec,v:v,sek:nm,no:d.no||'',tgl:tgl,kota:t.kota||'',t:t};
   const daftar=k=>Array.isArray(v[k])?v[k]:[];
   const blok=spec.isi.map(b=>{
     if(b.t==='p'){const c=b.dari?Object.assign({},ctx,{row:daftar(b.dari)[0]||{}}):ctx,h=svTpl(b.x,c);return `<p${b.tengah?' style="text-align:center"':b.kanan?' style="text-align:right"':''}>${b.tebal?'<b>'+h+'</b>':h}</p>`}
@@ -5943,7 +5942,7 @@ function svFit1(id){const w=$('#'+id),k0=w&&w.firstElementChild;if(!w||!k0||!w.c
 function svPrev(){const w=$('#sv_wrap');if(!w||!SV.p)return;w.innerHTML=SV.kj==='ujian'?svSoalPrev():SV.kj==='rapor'?svRaporPrev():svContoh(SV.p,SV.lapis,svSek(),true);svFit()}
 
 function svRaporPrev(){const r=[['Pendidikan Agama Islam dan Budi Pekerti','90','Mencapai kompetensi dengan sangat baik dalam hal menganalisis penerapan akhlak mulia.'],['Pendidikan Pancasila','90','Mencapai kompetensi dengan sangat baik dalam hal menganalisis dinamika demokrasi Indonesia.'],['Bahasa Indonesia','88','Mencapai kompetensi dengan baik dalam hal menyusun teks ilmiah.']];
-  const isi=`<div class="jd" style="text-decoration:none;letter-spacing:.06em;margin:4mm 0">LAPORAN HASIL BELAJAR</div><table class="sv-tb"><thead><tr><th>No.</th><th>Mata Pelajaran</th><th>Nilai Akhir</th><th>Capaian Kompetensi</th></tr></thead><tbody>${r.map((x,i)=>`<tr><td class="no">${i+1}</td><td>${esc(x[0])}</td><td>${x[1]}</td><td>${esc(x[2])}</td></tr>`).join('')}</tbody></table>`;
+  const isi=`<div class="jd" style="text-decoration:none;letter-spacing:.06em;margin:4mm 0">LAPORAN HASIL BELAJAR</div><table class="sv-tb"><thead><tr><th>No.</th><th>Mata Pelajaran</th><th>Nilai Akhir</th><th>Capaian Kompetensi</th></tr></thead><tbody>${r.map((x,i)=>`<tr><td class="no">${i+1}</td><td>${esc(x[0])}</td><td>${x[1]}</td><td>${esc(x[2])}</td></tr>`).join('')}</tbody></table>`+svTtd(SV.p,'Makassar, '+svTgl(new Date()),SV.lapis,true,'',false);
   return svHalaman(SV.p,SV.lapis,isi,true)}
  
 const SV_SOAL_CONTOH={ujian:{Judul:'Judul ujian (contoh)',Kelas:'IX Reguler',Mapel:'IPA',Mulai_Input:'2026-09-14T07:30',Soal:4},guru:'Nama guru (contoh)',soal:[
@@ -5954,9 +5953,9 @@ function svSoalPrev(){
   if(typeof csPaper!=='function'||typeof csDariProfil!=='function')return '<div class="empty">Pratinjau kop soal memakai modul Ujian (Fase5UI.html) yang belum termuat.</div>';
   const p=SV.p,s={};Object.keys(p).forEach(k=>{if(k.indexOf('soal_')===0)s[k.slice(5)]=p[k]});
   const keep={d:CS.d,cfg:CS.cfg,logo:CS.logo,lap:CS.lap,mode:CS.mode,img:CS.img,years:CS.years,mg:CS.mg};
-  try{CS.mode='soal';CS.img={};CS.d=SV_SOAL_CONTOH;CS.cfg=Object.assign(csDefault(CS.d),csDariProfil(String(p.judul||'').replace(/\n/g,' '),p.slogan,s,CS.years));
+  try{CS.mode='soal';CS.img={};CS.d=SV_SOAL_CONTOH;CS.cfg=Object.assign(csDefault(CS.d),csDariProfil(p.judul,p.slogan,s,CS.years));
     CS.mg={k:p.mg_kiri,r:p.mg_kanan,t:p.mg_atas,b:p.mg_bawah};CS.logo=csLogoDari(SV.lapis,s.logo);CS.lap=s.wm===false?[]:SV.lapis.filter(l=>l.jangkar==='halaman'&&l.img);
-    return '<div style="width:210mm;background:#fff">'+CS_CSS+csPaper()+'</div>'}
+    return csPaper()+CS_CSS}   
   finally{Object.assign(CS,keep)}}
 function svPv(k){SV.pv=k;svPvTombol();svPrev()}
 function svPvTombol(){[['surat','sv_pv_surat'],['soal','sv_pv_soal']].forEach(x=>{const b=$('#'+x[1]);if(b)b.className='btn sm'+((SV.pv==='soal')===(x[0]==='soal')?'':' ghost')})}
@@ -6107,11 +6106,7 @@ function svTaTambah(){const i=$('#sv_ta_n');if(!i||!SV.p)return;const v=i.value.
   const l=(SV.p.ta_list||[]).slice();if(l.indexOf(v)>=0){toast('Tahun ajaran itu sudah ada',1);return}if(l.length>=12){toast('Maksimal 12 tahun ajaran',1);return}
   l.push(v);SV.p.ta_list=l;SV.kotor=true;i.value='';svTaRender();i.focus()}
 function svTaHapus(i){if(!SV.p)return;const l=(SV.p.ta_list||[]).slice();l.splice(i,1);SV.p.ta_list=l;SV.kotor=true;svTaRender()}
-// judul kop: paling banyak 2 baris; baris ke-3 dan seterusnya dipotong saat mengetik
-function svJudul(el){const v=String(el.value).split('\n').slice(0,2).join('\n');if(v!==el.value)el.value=v;svSet('judul',v)}
 function svSet(k,v){if(!SV.p)return;SV.p[k]=v;SV.kotor=true;svPrev()}
-// garis kop: tidak | satu | dua. Disimpan sebagai garis (boolean) + garis_gaya ('satu' atau 'dua')
-function svGaris(v){if(!SV.p)return;SV.p.garis=v!=='tidak';SV.p.garis_gaya=v==='satu'?'satu':'dua';SV.kotor=true;svPrev()}
 // profil disalin supaya simpanan template (SV.tc) tidak ikut berubah saat diedit
 const svApply=(d,salin)=>{SV.tid=d.id;SV.p=Object.assign({},d.profil);SV.lapis=(d.lapis||[]).map(l=>Object.assign({},l,salin?{_baru:true}:{}));SV.pilih=-1;SV.ada=d.tersimpan;SV.kotor=!!salin;
   if(d.id&&SV.sid){try{localStorage.setItem('svPair',JSON.stringify({s:SV.sid,t:d.id}))}catch(e){}}};
@@ -6215,7 +6210,7 @@ function svForm(){
   const p=SV.p,ada=svTplDi(SV.sid,SV.kj),J=SV.kj,SU=J==='surat',RA=J==='rapor',UJ=J==='ujian';
   const JN={surat:'kop surat',rapor:'kop rapor',ujian:'kop ujian'};
   const sub=`<div class="row" id="sv_kj" style="margin:14px 0 4px;gap:6px;flex-wrap:wrap">${[['surat','Kop Surat'],['rapor','Kop Rapor'],['ujian','Kop Ujian']].map(x=>`<button class="sv-tab${J===x[0]?' on':''}" style="padding:7px 16px" onclick="svKopJenis('${x[0]}')">${x[1]}</button>`).join('')}</div>
-   <small>${SU?'Dipakai di menu Buat surat.':RA?'Dipakai di rapor (PDF/DOCX) semester dan rapor ICP. Bila kosong, rapor memakai kop surat.':'Dipakai di lembar soal ujian (menu Ujian, Cetak soal).'}</small>`;
+   <small>${SU?'Dipakai di menu Buat surat.':RA?'Dipakai di rapor sekolah dan rapor ICP (PDF/DOCX). Bila belum ada Kop Rapor, rapor memakai kop surat.':'Dipakai di lembar soal ujian (menu Ujian, Cetak soal).'}</small>`;
   const topt=ada.map(t=>`<option value="${esc(t.id)}" ${t.id===SV.tid?'selected':''}>${esc(t.nama)}</option>`).join('')+(SV.tid===''?'<option value="" selected>(template baru, belum disimpan)</option>':'');
   const fld=(k,l,ty,ph,mx)=>`<label for="sv_${k}">${l}</label>`+(ty==='ta'
     ?`<textarea id="sv_${k}" maxlength="${mx}" style="min-height:70px" placeholder="${esc(ph)}" oninput="svSet('${k}',this.value)">${esc(p[k])}</textarea>`
@@ -6225,14 +6220,14 @@ function svForm(){
   $('#svb').innerHTML=atas+sub+`<div class="sv-box" style="max-width:560px"><label for="sv_tpl" style="margin-top:0">Template ${JN[J]}</label>
    <select id="sv_tpl" onchange="svPilihTpl(this.value)">${topt}</select>
    <p class="row" style="margin-top:8px"><button class="btn ghost sm" id="sv_bt" onclick="svBaruTpl()">+ Tambah template</button>${SV.tid?'<button class="btn ghost sm" id="sv_st" onclick="svSalinTpl()">Salin template ini</button><button class="btn bad sm" id="sv_ht" onclick="svHapusTpl()">Hapus template</button>':''}</p>
-   <small>Template = ${JN[J]}, gambar${SU||RA?', dan penandatangan':''}. Satu sekolah boleh punya beberapa template (misalnya kop resmi dan kop tanpa nama sekolah).</small>
+   <small>Template = ${JN[J]}, gambar${SU?', dan penandatangan':''}. Satu sekolah boleh punya beberapa template (misalnya kop resmi dan kop tanpa nama sekolah).</small>
    ${!SU&&!SV.tid&&svTplDi(SV.sid,'surat').length?'<p style="margin-top:8px"><button class="btn sm" onclick="svDariSurat()">Salin dari kop surat</button> <small>mengisi teks, warna, dan gambar dari kop surat, lalu Anda sesuaikan</small></p>':''}
    ${SU&&p.soal_b2||SU&&p.soal_b3?'<p style="margin-top:8px"><small style="color:#c98a00">Template ini masih menyimpan isian kop soal lama. Isian itu tidak hilang, tetapi kini diatur di tab Kop Ujian ("Salin dari kop surat").</small></p>':''}</div>
   <div class="sv-g" style="margin-top:6px"><div>
    <h3 class="sv-h">Template</h3>${fld('nama_template','Nama template (contoh: Kop resmi)','in','Kop resmi',100)}
    <h3 class="sv-h">Teks ${JN[J]}</h3>
-   <label for="sv_judul">Judul kop (bebas, maksimal 2 baris: Enter = baris baru, atau kosongkan)</label><textarea id="sv_judul" rows="2" maxlength="200" style="min-height:56px" placeholder="INTERNATIONAL CLASS PROGRAMME REPORT&#10;AL-BIRUNI MANDIRI SCHOOL" oninput="svJudul(this)">${esc(p.judul)}</textarea>${fld('slogan','Slogan (boleh kosong)','in',"Leadership - Entrepreneurship - Qur'anic",100)}
-   ${UJ?'':fld('alamat','Alamat (Enter = baris baru)','ta','Jl. Jipang No. 11 Kel. Karunrung\nKec. Rappocini, Kota Makassar',250)+(RA?'<small>Rapor sekolah tidak mencetak alamat di kop: alamat ini otomatis diisikan ke data siswa (di bawah kop, di atas garis). Rapor ICP tetap mencetaknya di kop, seperti pratinjau.</small>':'')+fld('kontak','Telepon / email (boleh kosong)','in','+62 411 8205500',150)+fld('web','Situs web (boleh kosong)','in','www.sitalbirunimakassar.sch.id',100)}
+   ${fld('judul','Judul kop (bebas: nama sekolah, nama yayasan, atau kosongkan)','in','',100)}${fld('slogan','Slogan (boleh kosong)','in',"Leadership - Entrepreneurship - Qur'anic",100)}
+   ${UJ?'':fld('alamat','Alamat (Enter = baris baru)','ta','Jl. Jipang No. 11 Kel. Karunrung\nKec. Rappocini, Kota Makassar',250)+fld('kontak','Telepon / email (boleh kosong)','in','+62 411 8205500',150)+fld('web','Situs web (boleh kosong)','in','www.sitalbirunimakassar.sch.id',100)}
    <div class="row" style="align-items:flex-end;margin-top:6px"><div><label for="sv_warna" style="margin:0">Warna judul dan garis kop</label><input id="sv_warna" type="color" value="${esc(p.warna)}" style="width:64px;padding:2px" oninput="svSet('warna',this.value)"></div>
     <div><label for="sv_warna_slogan" style="margin:0">Warna slogan</label><input id="sv_warna_slogan" type="color" value="${esc(p.warna_slogan||'#000000')}" style="width:64px;padding:2px" oninput="svSet('warna_slogan',this.value)"></div>
     <div><label for="sv_warna_alamat" style="margin:0">Warna alamat dan kontak</label><input id="sv_warna_alamat" type="color" value="${esc(p.warna_alamat||'#000000')}" style="width:64px;padding:2px" oninput="svSet('warna_alamat',this.value)"></div>
@@ -6244,26 +6239,25 @@ ${!UJ?`   <h3 class="sv-h">Perataan dan ukuran teks kop</h3>
    <div class="row"><div style="flex:1;min-width:90px">${numd('uk_judul','Ukuran judul (pt)',8,40,17)}</div><div style="flex:1;min-width:90px">${numd('uk_slogan','Ukuran slogan (pt)',6,24,9.5)}</div><div style="flex:1;min-width:90px">${numd('uk_alamat','Ukuran alamat (pt)',6,24,9.5)}</div></div>
    <div class="row"><div style="flex:1;min-width:150px"><label for="sv_font_judul">Font judul kop</label><select id="sv_font_judul" onchange="svSet('font_judul',this.value)">${svFontOpsi('judul',p.font_judul)}</select></div><div style="flex:1;min-width:150px"><label for="sv_font_teks">Font slogan, alamat, dan kontak</label><select id="sv_font_teks" onchange="svSet('font_teks',this.value)">${svFontOpsi('teks',p.font_teks)}</select></div></div>
    <small>Font di luar daftar tidak ditawarkan karena tidak dijamin tampil sama di PDF. Bawaan = font standar ${RA?'template rapor':'surat'}.</small>`:''}
-${!RA?`   <h3 class="sv-h">Margin halaman (mm)</h3><small>Ruang kosong di tepi kertas. Perbesar bila memakai bingkai agar teks tidak menimpa ornamen. Bawaan: kiri dan kanan 18, atas dan bawah 14.</small>
+${true?`   <h3 class="sv-h">Margin halaman (mm)</h3><small>Ruang kosong di tepi kertas. Perbesar bila memakai bingkai agar teks tidak menimpa ornamen. Bawaan: kiri dan kanan 18, atas dan bawah 14.</small>
    <div class="row"><div style="flex:1;min-width:90px">${numd('mg_kiri','Kiri',5,60,18)}</div><div style="flex:1;min-width:90px">${numd('mg_kanan','Kanan',5,60,18)}</div><div style="flex:1;min-width:90px">${numd('mg_atas','Atas',5,60,14)}</div><div style="flex:1;min-width:90px">${numd('mg_bawah','Bawah',5,60,14)}</div></div>`:''}
-${SU?`   <label for="sv_kertas">Ukuran kertas cetak (bawaan; bisa diubah per surat)</label><select id="sv_kertas" style="max-width:260px" onchange="svSet('kertas',this.value)"><option value="A4"${p.kertas==='F4'?'':' selected'}>A4 (210 x 297 mm)</option><option value="F4"${p.kertas==='F4'?' selected':''}>F4 (215 x 330 mm)</option></select>
-   <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="sv_qr" type="checkbox" style="width:auto" ${p.qr===false?'':'checked'} onchange="svSet('qr',this.checked)"> Cantumkan QR verifikasi di surat (bawaan; bisa diubah per surat saat mencetak)</label>
-`:''}
-${UJ?'':`   <label for="sv_garis" style="margin-top:8px">Garis di bawah kop</label><select id="sv_garis" style="max-width:260px" onchange="svGaris(this.value)">${[['tidak','Tanpa garis'],['satu','Satu garis'],['dua','Dua garis (ganda)']].map(o=>`<option value="${o[0]}"${(p.garis===false?'tidak':p.garis_gaya==='satu'?'satu':'dua')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><small>Warna garis mengikuti warna judul kop.${RA?' Rapor sekolah memakai garis tetap di bawah data siswa.':''}</small>`}
-   <h3 class="sv-h">Gambar (logo, tanda tangan, cap, watermark)</h3>${RA?'<small>Di rapor, gambar pertama yang berjangkar kop dipakai sebagai logo (logo dari Drive di Pengaturan Rapor Lanjutan, bila diisi, didahulukan). Watermark tetap dipasang sekali di template Docs.</small>':''}<div id="sv_lp"></div>
+${SU||RA?`   <label for="sv_kertas">Ukuran kertas cetak${SU?' (bawaan; bisa diubah per surat)':''}</label><select id="sv_kertas" style="max-width:260px" onchange="svSet('kertas',this.value)"><option value="A4"${p.kertas==='F4'?'':' selected'}>A4 (210 x 297 mm)</option><option value="F4"${p.kertas==='F4'?' selected':''}>F4 (215 x 330 mm)</option></select>
+   ${SU?`<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="sv_qr" type="checkbox" style="width:auto" ${p.qr===false?'':'checked'} onchange="svSet('qr',this.checked)"> Cantumkan QR verifikasi di surat (bawaan; bisa diubah per surat saat mencetak)</label>`:''}
+   <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="sv_garis" type="checkbox" style="width:auto" ${p.garis===false?'':'checked'} onchange="svSet('garis',this.checked)"> Garis ganda di bawah kop</label>`:''}
+   <h3 class="sv-h">Gambar (logo, tanda tangan, cap, watermark)</h3>${RA?'<small>Di rapor: gambar berjangkar <b>kop</b> = logo, <b>ttd</b> = tanda tangan dan cap kepala sekolah, <b>halaman</b> = watermark atau bingkai. Semuanya ikut tercetak di setiap halaman rapor.</small>':''}<div id="sv_lp"></div>
 ${UJ?`   <h3 class="sv-h">Kop soal ujian</h3><small>Dipakai guru saat mencetak soal ujian (menu Ujian, tombol Cetak soal). Kolom yang dikosongkan memakai judul dan slogan di atas atau teks bawaan. Pratinjau di kanan menampilkan lembar soal.</small>
-   ${fld('soal_b2','Baris 2 (nama sekolah)','in',String(p.judul||'').replace(/\n/g,' ')||'SEKOLAH ISLAM TERPADU AL-BIRUNI MANDIRI',120)}${fld('soal_b3','Baris 3 (slogan, boleh kosong)','in',p.slogan||'ISLAMIC FULL DAY SCHOOL',120)}${fld('soal_ta_awalan','Awalan baris tahun ajaran (bawaan: TAHUN AJARAN)','in','TAHUN AJARAN',40)}
+   ${fld('soal_b2','Baris 2 (nama sekolah)','in',p.judul||'SEKOLAH ISLAM TERPADU AL-BIRUNI MANDIRI',120)}${fld('soal_b3','Baris 3 (slogan, boleh kosong)','in',p.slogan||'ISLAMIC FULL DAY SCHOOL',120)}${fld('soal_ta_awalan','Awalan baris tahun ajaran (bawaan: TAHUN AJARAN)','in','TAHUN AJARAN',40)}
    <div id="sv_sl"></div>
    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="sv_soal_wm" type="checkbox" style="width:auto" ${p.soal_wm===false?'':'checked'} onchange="svSet('soal_wm',this.checked)"> Cetak watermark dan bingkai kop juga di lembar soal</label>
    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="sv_soal_nilai" type="checkbox" style="width:auto" ${p.soal_nilai===false?'':'checked'} onchange="svSet('soal_nilai',this.checked)"> Kotak Nilai dan Paraf Guru di lembar soal</label>
    ${fld('soal_petunjuk','Petunjuk soal (satu baris = satu nomor; kosong = teks bawaan)','ta',typeof CS_PET==='string'?CS_PET:'',1200)}${fld('soal_basmalah','Kalimat pembuka di tengah (kosong = bawaan)','in','Bismillahirrahmanirrahiim',120)}${fld('soal_penutup','Kalimat penutup di tengah (kosong = bawaan)','in','-Alhamdulillahirrabbil ‘alamiin-',120)}
    <details style="margin-top:8px"><summary>Kalimat petunjuk tiap jenis soal</summary>${[['pg','Pilihan ganda'],['pgk','Pilihan ganda kompleks'],['bs','Benar/Salah'],['st','Setuju/Tidak setuju'],['ura','Uraian']].map(x=>fld('soal_ins_'+x[0],x[1]+' (kosong = bawaan)','in',typeof CS_INS==='object'?CS_INS['ins_'+x[0]]:'',200)).join('')}</details>`:''}
-${SU?`   <h3 class="sv-h">Isi surat</h3>${fld('kota','Kota tempat surat dibuat','in','Makassar',60)}${fld('kode_lokasi','Kode lokasi di nomor surat (contoh: JIPANG)','in','JIPANG',30)}
-   <label for="sv_ta_n">Daftar tahun ajaran (muncul sebagai pilihan di formulir surat)</label>
+${SU||RA?`   <h3 class="sv-h">${SU?'Isi surat':'Tanggal rapor'}</h3>${fld('kota',SU?'Kota tempat surat dibuat':'Kota di tanggal rapor','in','Makassar',60)}${SU?fld('kode_lokasi','Kode lokasi di nomor surat (contoh: JIPANG)','in','JIPANG',30):''}
+   ${SU?`<label for="sv_ta_n">Daftar tahun ajaran (muncul sebagai pilihan di formulir surat)</label>
    <div class="row" style="align-items:center"><input id="sv_ta_n" maxlength="20" autocomplete="off" placeholder="2026-2027" style="flex:1;min-width:120px" onkeydown="if(event.key==='Enter'){event.preventDefault();svTaTambah()}"><button class="btn ghost sm" type="button" id="sv_ta_b" onclick="svTaTambah()">+ Tambah</button></div>
    <div id="sv_ta" class="row" style="margin-top:6px"></div>`:''}
-${SU||RA?`   <h3 class="sv-h">Penandatangan</h3>${RA?'<small>Dipakai di tanda tangan rapor. Bila dikosongkan, rapor mengambil penandatangan dari Kop Surat sekolah yang sama (atau yang jenjangnya sama).</small>':''}
-   ${fld('kepala_nama','Nama penandatangan (beserta gelar)','in','Muhammad Irham, S.Pd.I',100)}${fld('kepala_jabatan','Jabatan (bagian "Yang bertanda tangan di bawah ini")','in','Kepala Sekolah',60)}
+   <h3 class="sv-h">Penandatangan</h3>${RA?'<small>Dipakai di tanda tangan rapor. Bila dikosongkan, rapor meminjam dari kop surat sekolah yang sama.</small>':''}
+   ${fld('kepala_nama','Nama penandatangan (beserta gelar)','in','Muhammad Irham, S.Pd.I',100)}${SU?fld('kepala_jabatan','Jabatan (bagian "Yang bertanda tangan di bawah ini")','in','Kepala Sekolah',60):''}
    ${fld('ttd_jabatan','Jabatan di blok tanda tangan','in','Kepala SMP IT Al Biruni Mandiri',100)}${fld('kepala_idlabel','Label nomor induk','in','NIY',10)}${fld('kepala_id','Nomor induk','in','13 14 003',40)}`:''}
    <p class="row" style="margin-top:18px"><button class="btn" id="sv_sv" onclick="svSimpan()">${SV.tid?'Simpan perubahan':'Simpan template'}</button>${SU?'<button class="btn ghost" onclick="svCetakContoh()">Cetak contoh</button>':''}</p>
   </div>
@@ -6280,8 +6274,8 @@ async function svSimpan(){const b=$('#sv_sv'),t=b.textContent;b.disabled=true;b.
   b.disabled=false;b.textContent=t}
 
 
-/* ---------- buat surat: formulir dibuat dari spesifikasi jenis (S2 sampai S4) ---------- */
-// SB = keadaan tab "Buat surat". Template dimuat sendiri (SB.t, SB.lapis) supaya tidak mengganggu editor template (SV.p).
+ 
+
 
 const SB={cc:{},massal:false,mode:'urut',tid:'',want:'',arsipId:'',cekN:0,cekTm:0,t:null,lapis:[],hasil:{},imp:{},kl:{},klList:[],tm:0,f:{jenis:'aktif',no:'',bln:0,thn:0,tgl:'',v:{}}};
 const SV_ROM=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'],SV_TERB=['','Satu','Dua','Tiga','Empat','Lima','Enam','Tujuh','Delapan','Sembilan','Sepuluh','Sebelas','Dua Belas'];
