@@ -13895,7 +13895,12 @@ async function nbSimpan(b){b.disabled=true;
   try{await api('nl.setelanSimpan',{bobot:{f:$('#nb_f').value,sts:$('#nb_sts').value,sas:$('#nb_sas').value},kosong:$('#nbk').value});toast('Tersimpan')}catch(e){fail(e)}b.disabled=false}
 
  
-const rlMenu=(r,id,teks,setelah)=>{const m=MENU[r];if(!m||m.some(x=>x[0]===id))return;const i=m.findIndex(x=>x[0]===setelah);m.splice(i<0?m.length:i+1,0,[id,teks])};
+
+
+const RL_MENU_REG=[];
+function rlMenuPasang(m,id,teks,setelah){if(!m||m.some(x=>x[0]===id))return;const i=m.findIndex(x=>x[0]===setelah);m.splice(i<0?m.length:i+1,0,[id,teks])}
+const rlMenu=(r,id,teks,setelah)=>{RL_MENU_REG.push([r,id,teks,setelah]);rlMenuPasang(MENU[r],id,teks,setelah)};
+if(typeof dsGroups==='function'){const rlDsAsli=dsGroups;dsGroups=function(role,menus){try{RL_MENU_REG.forEach(x=>{if(x[0]===role)rlMenuPasang(menus,x[1],x[2],x[3])})}catch(e){}return rlDsAsli.apply(this,arguments)}}
 rlMenu('Admin','a-nilai','KKTP dan Rumus Nilai','migrasi');rlMenu('Admin','a-rl','Pengaturan Rapor Lanjutan','a-nilai');
 rlMenu('Guru','g-icp','Komentar ICP','g-tp');rlMenu('Wali Kelas','g-icp','Komentar ICP','g-tp');
 rlMenu('Wali Kelas','w-capaian','Capaian Otomatis','w-binaan');rlMenu('Wali Kelas','w-cetak','Cetak Rapor','w-capaian');rlMenu('Wali Kelas','w-icp','Rapor ICP','w-cetak');
@@ -13903,7 +13908,6 @@ rlMenu('Wali Kelas','w-capaian','Capaian Otomatis','w-binaan');rlMenu('Wali Kela
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{RL.kelas=null;RL.wk='';RL.cap=null;RL.icp=null;RL.gl=[];RL.gp='';RL.gd=null;RL.adm=null;KK.d=KK.n=null});
 Object.assign(VIEWS,{'w-capaian':vWCapaian,'w-cetak':vWCetak,'w-icp':vWICP,'g-icp':vGIcp,'a-rl':vARl,'a-nilai':vANilai});
 </script>
-
 <script>
 
 
