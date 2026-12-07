@@ -13782,7 +13782,7 @@ async function rlCetakMuat(){const k=RL.wk;RL.siswa=[];
   try{const l=await api('w.siswa',{Kelas_ID:k});if(RL.wk!==k||!$('#rlbox'))return;RL.siswa=l;
     $('#rlbox').innerHTML=`<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
       <div><label for="rlsw">Siswa</label><select id="rlsw" style="max-width:280px"><option value="">Seluruh kelas (${l.length} siswa)</option>${l.map(x=>`<option value="${esc(x.Siswa_ID)}">${esc(x.Nama_Siswa)}</option>`).join('')}</select></div>
-      <div><label for="rlfm">Format</label><select id="rlfm" style="max-width:260px"><option value="pdf2">PDF (kop dan watermark dari Surat)</option><option value="docx2">DOCX (kop dan watermark dari Surat)</option><option value="pdf">PDF cara lama (template Docs)</option><option value="docx">DOCX cara lama (template Docs)</option></select></div>
+      <div><label for="rlfm">Format</label><select id="rlfm" style="max-width:260px"><option value="pdf2">PDF (kop dan watermark dari Surat)</option><option value="docx2">DOCX (kop dan watermark dari Surat)</option></select></div>
       <div><label for="rltg">Tanggal rapor</label><input id="rltg" type="date"></div>
       <div><label for="rlkt">Kota</label><input id="rlkt" maxlength="40" placeholder="(bawaan sekolah)" style="width:150px"></div>
     </div><p><button class="btn" onclick="rlCetak(this)">Unduh rapor</button></p>
@@ -13805,7 +13805,7 @@ function rlIcpGambar(){const d=RL.icp,v=x=>x===''?'<span style="color:#8a9aa8">-
   `<div class="tw"><table><tr><th>Siswa</th>${kep}</tr>${baris}<tr><td style="text-align:right"><b>Rata-rata kelas</b></td>${rata}</tr></table></div>
   <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
    <div><label for="rlsw">Siswa</label><select id="rlsw" style="max-width:260px"><option value="">Seluruh kelas (${d.siswa.length} siswa)</option>${d.siswa.map(x=>`<option value="${esc(x.Siswa_ID)}">${esc(x.Nama_Siswa)}</option>`).join('')}</select></div>
-   <div><label for="rlfm">Format</label><select id="rlfm" style="max-width:260px"><option value="pdf2">PDF (kop dan watermark dari Surat)</option><option value="docx2">DOCX (kop dan watermark dari Surat)</option><option value="pdf">PDF cara lama (template Docs)</option><option value="docx">DOCX cara lama (template Docs)</option></select></div>
+   <div><label for="rlfm">Format</label><select id="rlfm" style="max-width:260px"><option value="pdf2">PDF (kop dan watermark dari Surat)</option><option value="docx2">DOCX (kop dan watermark dari Surat)</option></select></div>
    <div><label for="rltg">Tanggal</label><input id="rltg" type="date"></div>
    <div><label for="rlkt">Kota</label><input id="rlkt" maxlength="40" placeholder="(bawaan sekolah)" style="width:150px"></div></div>
   <p><button class="btn" onclick="rlIcpCetak(this)">Unduh rapor ICP</button></p>
@@ -13840,32 +13840,13 @@ function vARl(){
       <h3>Pita konversi nilai sekolah ke skala 0-50</h3>
       <div class="tw"><table><tr><th>Sekolah dari</th><th>sampai</th><th>Cambridge dari</th><th>sampai</th></tr>${d.pita.map((b,i)=>`<tr>${b.map((v,j)=>`<td><input id="ap_${i}_${j}" type="number" min="0" max="100" style="width:80px" value="${esc(v)}"></td>`).join('')}</tr>`).join('')}</table></div>
       <p><button class="btn" onclick="rlASimpan(this)">Simpan</button></p>
-      <h3>Template dokumen</h3><p><small>Template berupa Google Docs. Buka, lalu pasang watermark sekali saja (Sisipkan &gt; Watermark). Logo dan kop bisa dipasang otomatis lewat bagian "Kop dan logo rapor" di bawah. Semua rapor menyalin template ini.</small></p>
-      <p class="row" style="gap:8px;flex-wrap:wrap">${['sekolah','icp'].map(j=>`<span>${d.templat[j]?`<a class="btn ghost" href="${esc(d.templat[j])}" target="_blank" rel="noopener">Buka template ${j==='icp'?'ICP':'rapor sekolah'}</a>`:`<button class="btn ghost" onclick="rlATemplat('${j}',this)">Buat template ${j==='icp'?'ICP':'rapor sekolah'}</button>`}</span>`).join('')}</p><div id="arkop"></div>`;rlKopMuat()}).catch(fail)}
+      <p><small>Kop, logo, tanda tangan, cap, watermark, dan bingkai rapor diatur di menu Surat (template per jenjang), lalu dipilih di "Akun dan Kelas e-Rapor".</small></p>`}).catch(fail)}
 async function rlASimpan(b){const d=RL.adm,pita=d.pita.map((r,i)=>r.map((v,j)=>$('#ap_'+i+'_'+j).value));
   b.disabled=true;try{await api('rl.setelanSimpan',{icpMapel:{english:$('#ar_english').value,math:$('#ar_math').value,science:$('#ar_science').value},stage:$('#ar_stage').value,pita:pita});toast('Tersimpan')}catch(e){fail(e)}b.disabled=false}
-/* ---------- ADMIN: kop dan logo rapor (RaporKop.gs) ---------- */
-async function rlKopMuat(){const el=$('#arkop');if(!el)return;
-  try{const d=await api('rl.kopGet');RL.kop=d;if(!$('#arkop'))return;
-  const st=k=>d.cek[k]?(d.cek[k]==='ok'?'<small style="color:#1b8a5a">Logo terbaca.</small>':'<small style="color:#c0392b">'+esc(d.cek[k])+'</small>'):'';
-  $('#arkop').innerHTML=`<h3 style="margin-top:18px">Kop dan logo rapor</h3>
-  <p><small>Pilih satu cara. <b>Kop digambar otomatis</b>: nama sekolah, alamat, kontak, dan kepala sekolah diambil dari template Surat sesuai jenjang kelas (SMP untuk 7-9, SMA untuk 10-12), logo dipasang kode di tiap halaman. Tidak perlu mengedit header Docs. <b>Watermark tetap dipasang sekali di template Docs</b> (Sisipkan &gt; Watermark), karena Google tidak mengizinkan kode membuatnya.</small></p>
-  <p><label><input type="radio" name="kmode" value="badan" ${d.mode==='badan'?'checked':''}> Kop digambar otomatis (disarankan)</label><br><label><input type="radio" name="kmode" value="template" ${d.mode!=='badan'?'checked':''}> Kop dari header template Docs (cara lama)</label></p>
-  ${[['SMP','Logo SMP (rapor kelas 7-9)'],['SMA','Logo SMA (rapor kelas 10-12)'],['ICP','Logo rapor ICP']].map(([k,l])=>`<div style="margin:6px 0"><label for="kl_${k}">${l}</label><input id="kl_${k}" style="width:100%;max-width:520px" placeholder="Tempel tautan berbagi Google Drive atau ID file gambar" value="${esc(d.logo[k]||'')}"> ${st(k)}</div>`).join('')}
-  ${d.suratDipilih.SMP&&d.suratDipilih.SMA?'':'<p><small style="color:#c98a00">Template kop Surat untuk '+[d.suratDipilih.SMP?'':'SMP',d.suratDipilih.SMA?'':'SMA'].filter(Boolean).join(' dan ')+' belum dipilih di "Akun dan Kelas e-Rapor"; jenjang itu memakai kop bawaan lama.</small></p>'}
-  <p><small>Logo: png, jpeg, atau gif, maks 2 MB, tersimpan di Google Drive Anda. Buka file di Drive, klik Bagikan, salin tautannya. Bila dokumen memakai template lama yang sudah berisi teks kop di header, hapus teks kop itu di Docs (jangan hapus watermark), kalau tidak kop tercetak dua kali.</small></p>
-  <p class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="rlKopSimpan(this)">Simpan kop dan logo</button>${['SMP','SMA','ICP'].map(k=>`<button class="btn ghost" onclick="rlKopContoh('${k}',this)">Contoh halaman ${k}</button>`).join('')}</p>
-  <p><small>Tombol Contoh membuat PDF satu halaman (tanpa data siswa) untuk memeriksa kop, logo, dan watermark. Simpan dulu bila baru mengubah logo.</small></p>`}
-  catch(e){fail(e)}}
-async function rlKopSimpan(b){b.disabled=true;
-  try{const m=document.querySelector('input[name="kmode"]:checked');await api('rl.kopSimpan',{mode:m?m.value:'template',logo:{SMP:$('#kl_SMP').value,SMA:$('#kl_SMA').value,ICP:$('#kl_ICP').value}});toast('Kop dan logo tersimpan');await rlKopMuat()}
-  catch(e){fail(e)}b.disabled=false}
-async function rlKopContoh(j,b){const t=b.textContent;b.disabled=true;b.textContent='Membuat...';
-  try{const r=await api('rl.kopContoh',{jenjang:j});dl(r);if(r.catatan)toast(r.catatan)}catch(e){fail(e)}b.disabled=false;b.textContent=t}
-async function rlATemplat(j,b){b.disabled=true;try{const r=await api('rl.templateBuat',{jenis:j});window.open(r.url,'_blank','noopener');vARl()}catch(e){fail(e);b.disabled=false}}
+/* Kop, logo, watermark, dan bingkai rapor kini diatur di fitur Surat (template jenjang dipilih di Akun dan Kelas e-Rapor). Template Docs dan kop cara lama dihapus dari tampilan. */
 
 
- 
+/* ---------- ADMIN: KKTP, bobot, dan rumus nilai (T1 sebagian) ---------- */
 const KK={d:null,n:null};
 function vANilai(){
   M(`<h2>KKTP dan Rumus Nilai</h2><div id="knb"><div class="skel"></div></div>`);
@@ -13894,9 +13875,9 @@ async function kkHapus(id){if(!await ask('Hapus KKTP ini?',{title:'Hapus KKTP',o
 async function nbSimpan(b){b.disabled=true;
   try{await api('nl.setelanSimpan',{bobot:{f:$('#nb_f').value,sts:$('#nb_sts').value,sas:$('#nb_sas').value},kosong:$('#nbk').value});toast('Tersimpan')}catch(e){fail(e)}b.disabled=false}
 
- 
-
-
+/* menu (sama seperti TPUI): disisipkan sekali */
+/* Daftar menu Rapor. Dicatat supaya bisa dipasang lagi tiap menu dibangun: blok Superadmin di Index (ADMIN_BASE) menyalin menu Admin
+   saat dimuat dan menimpa MENU.Admin setiap openDash, sehingga menu yang ditambah SESUDAH itu hilang bila hanya disisipkan sekali. */
 const RL_MENU_REG=[];
 function rlMenuPasang(m,id,teks,setelah){if(!m||m.some(x=>x[0]===id))return;const i=m.findIndex(x=>x[0]===setelah);m.splice(i<0?m.length:i+1,0,[id,teks])}
 const rlMenu=(r,id,teks,setelah)=>{RL_MENU_REG.push([r,id,teks,setelah]);rlMenuPasang(MENU[r],id,teks,setelah)};
