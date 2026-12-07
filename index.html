@@ -13735,6 +13735,13 @@ const RL={kelas:null,wk:'',sem:'Ganjil',cap:null,siswa:[],icp:null,gl:[],gp:'',g
 
 
 (function(){if(document.getElementById('rx-css'))return;const st=document.createElement('style');st.id='rx-css';st.textContent=`
+ 
+input[type=checkbox],input[type=radio]{width:20px;height:20px;min-width:20px;padding:0;margin:0 8px 0 0;vertical-align:middle;accent-color:var(--teal);cursor:pointer;flex:none}
+input[type=checkbox]:disabled,input[type=radio]:disabled{cursor:not-allowed;opacity:.5}
+input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px solid rgba(11,124,132,.35);outline-offset:2px}
+label:has(>input[type=checkbox]),label:has(>input[type=radio]){cursor:pointer}
+td>input[type=checkbox],td>input[type=radio],th>input[type=checkbox]{margin:0}
+td:has(>input[type=checkbox]),td:has(>input[type=radio]){text-align:center}
 .rx{max-width:980px}
 .rx-kartu{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0;box-shadow:0 1px 2px rgba(11,110,118,.06)}
 .rx-kartu>h3{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:10px}
@@ -14252,11 +14259,22 @@ function nbGambar(){
   if(!$('#rlbox'))return;
   const ids=nbIds(),sel=NBU.baris.filter(r=>ids.indexOf(r.Mapel_ID)>=0),sum=f=>sel.reduce((a,r)=>a+(f(r)||0),0);
   const siap=NBU.siap&&NBU.siap.key===nbKunciPilih();
-  $('#rlbox').innerHTML=`<div class="tw"><table><tr><th></th><th>Mapel</th><th>Guru pengampu</th><th>Nilai tersimpan</th><th>Tanda T/R</th><th>Komentar</th><th>Keterangan</th></tr>${NBU.baris.map(r=>{const kunci=(r.kunci||[]).length,bisa=nbBisa(r);
-    return `<tr><td><input type="checkbox" ${NBU.pilih[r.Mapel_ID]&&bisa?'checked':''} ${bisa?'':'disabled'} onchange="nbCentang('${esc(r.Mapel_ID)}',this.checked)"></td><td>${esc(r.Mapel)}</td><td>${r.guru.map(esc).join(', ')||'-'}</td><td>${r.nilai} (${r.siswa} siswa)</td><td>${r.tanda}</td><td>${r.komentar}</td><td><small>${kunci?`<span style="color:#c0392b">Terkunci: ${r.kunci.map(esc).join(', ')}</span>`:bisa?'':'Tidak ada data'}</small></td></tr>`}).join('')||'<tr><td colspan="7">Belum ada mata pelajaran dengan guru pengampu di kelas ini.</td></tr>'}</table></div>
-  <p class="row" style="gap:12px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" ${NBU.tr?'checked':''} onchange="nbOpsi('tr',this.checked)"> Hapus juga tanda TP optimal / perlu ditingkatkan</label><label><input type="checkbox" ${NBU.kom?'checked':''} onchange="nbOpsi('kom',this.checked)"> Hapus juga komentar guru (mapel ICP)</label></p>
-  <p><small>${ids.length?`Dipilih ${ids.length} mapel: ${sum(r=>r.nilai)} nilai${NBU.tr?', '+sum(r=>r.tanda)+' tanda T/R':''}${NBU.kom?', '+sum(r=>r.komentar)+' komentar':''}.`:'Centang mapel yang akan dibersihkan.'}</small></p>
-  <p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm" onclick="nbCadangan(this)" ${ids.length?'':'disabled'}>1. Unduh cadangan (CSV)</button><button class="btn" style="background:#c0392b" onclick="nbHapus(this)" ${siap?'':'disabled'}>2. Hapus yang dipilih</button>${siap?'<small>Cadangan sudah diunduh untuk pilihan ini.</small>':'<small>Tombol hapus aktif setelah cadangan diunduh. Mengubah pilihan mengharuskan unduh ulang.</small>'}</p>`}
+  const bisaSemua=NBU.baris.filter(nbBisa);
+  const baris=NBU.baris.map(r=>{const kunci=(r.kunci||[]).length,bisa=nbBisa(r),on=NBU.pilih[r.Mapel_ID]&&bisa;
+    const info=kunci?`<span class="rx-chip rx-bad">Terkunci: ${r.kunci.map(esc).join(', ')}</span>`:!bisa?'<span class="rx-chip rx-abu">Tidak ada data</span>':
+      `<span class="rx-chip rx-ok">${r.nilai} nilai (${r.siswa} siswa)</span>${r.tanda>0?` <span class="rx-chip ${NBU.tr?'rx-warn':'rx-abu'}">${r.tanda} tanda T/R</span>`:''}${r.komentar>0?` <span class="rx-chip ${NBU.kom?'rx-warn':'rx-abu'}">${r.komentar} komentar</span>`:''}`;
+    return `<label class="rx-pilih" style="${bisa?'':'opacity:.6;cursor:default'};align-items:center"><input type="checkbox" ${on?'checked':''} ${bisa?'':'disabled'} onchange="nbCentang('${esc(r.Mapel_ID)}',this.checked)"><span style="flex:1;min-width:0"><b>${esc(r.Mapel)}</b><small>Guru: ${r.guru.map(esc).join(', ')||'-'}</small></span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${info}</span></label>`}).join('')||'<div class="empty">Belum ada mata pelajaran dengan guru pengampu di kelas ini.</div>';
+  $('#rlbox').innerHTML=`<div class="rx">
+  <div class="rx-kartu"><h3><span class="rx-no">1</span>Pilih mapel yang dibersihkan</h3><p class="rx-ket">Mapel yang terkunci (Dikirim atau Diterima) atau tidak punya data tidak bisa dipilih.</p>
+    <div class="rx-aksi" style="margin:0 0 10px"><button type="button" class="btn sm ghost" onclick="nbSemua(true)" ${bisaSemua.length?'':'disabled'}>Pilih semua yang bisa</button><button type="button" class="btn sm ghost" onclick="nbSemua(false)">Kosongkan</button><span class="rx-chip ${ids.length?'rx-ok':'rx-abu'}">${ids.length} dipilih</span></div>
+    <div style="display:grid;gap:8px">${baris}</div></div>
+  <div class="rx-kartu"><h3><span class="rx-no">2</span>Data tambahan yang ikut dihapus</h3>
+    <div class="rx-kisi"><label class="rx-pilih rx-ringkas"><input type="checkbox" ${NBU.tr?'checked':''} onchange="nbOpsi('tr',this.checked)"><span><b>Tanda TP optimal / perlu ditingkatkan</b></span></label><label class="rx-pilih rx-ringkas"><input type="checkbox" ${NBU.kom?'checked':''} onchange="nbOpsi('kom',this.checked)"><span><b>Komentar guru (mapel ICP)</b></span></label></div></div>
+  <div class="rx-kartu"><h3><span class="rx-no">3</span>Cadangkan, lalu hapus</h3>
+    <div class="${ids.length?'rx-info':'rx-info'}">${ids.length?`Dipilih <b>${ids.length}</b> mapel: <b>${sum(r=>r.nilai)}</b> nilai${NBU.tr?', '+sum(r=>r.tanda)+' tanda T/R':''}${NBU.kom?', '+sum(r=>r.komentar)+' komentar':''}.`:'Centang mapel yang akan dibersihkan.'}</div>
+    <div class="rx-aksi"><button class="btn" onclick="nbCadangan(this)" ${ids.length?'':'disabled'}>1. Unduh cadangan (CSV)</button><button class="btn bad" onclick="nbHapus(this)" ${siap?'':'disabled'}>2. Hapus yang dipilih</button></div>
+    <p class="rx-ket" style="margin:8px 0 0">${siap?'Cadangan sudah diunduh untuk pilihan ini. Tombol hapus aktif.':'Tombol hapus aktif setelah cadangan diunduh. Mengubah pilihan mengharuskan unduh ulang.'}</p></div></div>`}
+function nbSemua(v){NBU.baris.filter(nbBisa).forEach(r=>{NBU.pilih[r.Mapel_ID]=v});nbGambar()}
 function nbCentang(id,v){NBU.pilih[id]=v;nbGambar()}
 function nbOpsi(k,v){NBU[k]=v;nbGambar()}
 function nbCsv(c){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';return '\ufeff'+[c.kolom].concat(c.baris).map(r=>r.map(q).join(',')).join('\r\n')}
