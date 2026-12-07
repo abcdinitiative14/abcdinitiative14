@@ -3371,13 +3371,40 @@ VIEWS.kampus=()=>{KP.neg='';vKampus()};
 </script>
 <style>
  
+.ux-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.ux-bar>h3{margin:0;font-size:18px}
+.ux-bar .ux-aksi{margin:0;flex-wrap:wrap}
+.ux-bar .btn{font-size:15px;padding:10px 18px;min-height:42px}
+.ux-ringkas{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.ux-ringkas>div{display:flex;align-items:baseline;gap:8px;padding:8px 16px;background:rgba(11,124,132,.07);border:1px solid rgba(11,124,132,.14);border-radius:12px}
+.ux-ringkas b{font-size:22px;line-height:1.1;color:var(--teal)}
+.ux-ringkas span{font-size:13px;color:#5b7478}
+.ux-ringkas .rem b{color:var(--bad)}
+.ux-mode{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+.ux-mode h3{margin:0 0 8px}
+.ux-mode .ux-ket{margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ux-modebtn{display:flex;flex-direction:column;gap:8px;min-width:200px}
+.ux-modebtn .btn{width:100%;margin:0;justify-content:center;text-align:center;white-space:nowrap}
+.uf-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.uf-grid .uf-full{grid-column:1/-1}
+.uf-grid small{display:block;color:#5b7478;font-size:12.5px;line-height:1.4;margin:4px 0 0}
+.uf-cek{display:flex;gap:20px;flex-wrap:wrap}
+.uf-cek label{display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0}
+.uf-det{margin:14px 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5;color:#4d6569}
+.uf-det summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.uf-det p{margin:8px 0 0}
+.ux-bulk{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 6px}
+.ux-bulk h3{margin:0}
+.ux-bulk .ux-aksi{margin:0}
+@media (max-width:640px){.ux-mode{grid-template-columns:1fr}.ux-modebtn{min-width:0}.uf-grid{grid-template-columns:1fr}}
+ 
 .ux-kartu{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 2px rgba(11,110,118,.06)}
 .ux-kartu>h3{margin:0 0 4px;font-size:16px}
 .ux-judul{font-size:16px;font-weight:700;line-height:1.3;margin:0}
 .ux-ket{color:#5b7478;font-size:13px;line-height:1.45;margin:0 0 10px}
 .ux-meta{color:#5b7478;font-size:13px;line-height:1.55;margin:6px 0 0}
 .ux-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.ux-chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.ux-chip{display:inline-block;padding:3px 10px;border-radius:6px;border:1px solid rgba(0,0,0,.07);font-size:12.5px;font-weight:600;white-space:nowrap}
 .ux-ok{background:#dff5ea;color:#14724a}.ux-warn{background:#fff1cc;color:#8a6100}.ux-bad{background:#fde0dc;color:#a3281c}.ux-abu{background:var(--mist);color:#4d6569}.ux-tl{background:#d9f0f1;color:#0b6e76}
 .ux-stat{display:flex;gap:22px;flex-wrap:wrap;margin:12px 0 0}
 .ux-stat b{display:block;font-size:20px;line-height:1.1}.ux-stat span{font-size:12px;color:#5b7478}
@@ -3385,15 +3412,21 @@ VIEWS.kampus=()=>{KP.neg='';vKampus()};
 .ux-aksi .ux-lbl{font-size:12.5px;color:#5b7478;min-width:92px}
 .ux-awas{border:1px solid #f0c9c4;border-left:4px solid #c0392b;background:#fdf1ef;border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.45;margin:10px 0}
 .ux-info{border:1px solid var(--line);border-left:4px solid var(--teal);background:var(--mist);border-radius:10px;padding:10px 14px;font-size:13.5px;line-height:1.45;margin:10px 0}
-.ux-atas{display:grid;grid-template-columns:minmax(150px,1fr) minmax(250px,1.5fr) auto;gap:20px;align-items:stretch}
-.ux-info1{min-width:0}.ux-judul{font-size:18px!important}
-.ux-gab{margin:0!important;font-size:14px;line-height:1.6}
-.ux-tengah{display:flex;flex-direction:column;gap:8px;min-width:0}
-.ux-tengah>div{display:flex;gap:12px;align-items:baseline}.ux-tengah>div>span{flex:none;width:58px;font-size:12.5px;color:#5b7478}.ux-tengah>div>div{font-size:15px;line-height:1.4;min-width:0}
-@media (max-width:760px){.ux-atas{grid-template-columns:1fr}}
-.ux-side{display:flex;flex-direction:column;justify-content:space-evenly;gap:2px;min-width:176px;padding:6px 14px;background:rgba(11,124,132,.07);border:1px solid rgba(11,124,132,.14);border-radius:12px}
-.ux-side>div{display:flex;align-items:baseline;gap:10px}.ux-side b{font-size:15px;line-height:1.3;min-width:62px;text-align:center}.ux-side span{font-size:12px;color:#5b7478}
-@media (max-width:560px){.ux-side{flex-direction:row;flex-wrap:wrap;width:100%;gap:6px 18px}.ux-side>div{flex-direction:column;gap:0}.ux-side b{text-align:left;min-width:0}}
+.ux-atas{display:grid;grid-template-columns:minmax(190px,1fr) auto auto;gap:20px;align-items:stretch}
+.ux-info1{min-width:0}.ux-judul{font-size:18px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.ux-tengah .ux-chips{flex-wrap:nowrap}
+.ux-sub{margin:4px 0 0;font-size:15px;line-height:1.35;color:var(--ink)}.ux-sub2{font-size:13.5px;color:#5b7478;margin-top:2px}
+.ux-tengah{display:flex;flex-direction:column;justify-content:space-evenly;gap:7px;min-width:0;padding:10px 20px;background:rgba(11,124,132,.07);border:1px solid rgba(11,124,132,.14);border-radius:12px}
+.ux-r{display:flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap}
+.ux-lb{font-size:13px;color:#5b7478}
+.ux-gab{margin:0!important;font-size:17px;line-height:1.35;color:var(--ink)!important}
+.ux-ic{width:20px;height:20px;flex:none;color:var(--teal)}
+@media (max-width:760px){.ux-atas{grid-template-columns:1fr}.ux-tengah .ux-chips,.ux-r{flex-wrap:wrap;white-space:normal}}
+.ux-side{display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-width:190px}
+.ux-side>div{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;padding:4px 16px;background:rgba(11,124,132,.07);border:1px solid rgba(11,124,132,.14);border-radius:12px}
+.ux-side b{font-size:22px;line-height:1.2;min-width:58px;text-align:center;color:var(--teal)}.ux-side span{font-size:13px;color:#5b7478;min-width:92px}
+.ux-duo{display:flex;align-items:center;justify-content:center;gap:34px}.ux-duo>div{display:flex;align-items:center;gap:10px}
+@media (max-width:560px){.ux-side{flex-direction:row;flex-wrap:wrap;width:100%}.ux-side>div{flex:1 1 90px;flex-direction:column;gap:0;padding:6px}.ux-side span{min-width:0;text-align:center}}
 .ux-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin-top:14px}
 .ux-grid .btn{width:100%;margin:0;justify-content:center;text-align:center;white-space:nowrap}
 .ujopt{display:block;max-width:100%;max-height:240px;border-radius:6px;margin:4px 0}
@@ -3471,30 +3504,33 @@ const uxChip=(t,c)=>`<span class="ux-chip ux-${c||'abu'}">${t}</span>`;
 const uxSt=s=>uxChip(esc(s),s==='Aktif'?'ok':s==='Ditutup'?'warn':'abu');
 function uxSbChip(u){const s=u.Sb;if(!s||s.Mode!=='supabase')return '';return uxChip('Supabase','tl')+(!s.Terbit?uxChip('Belum diterbitkan','bad'):s.Perlu_Ulang?uxChip('Perlu terbit ulang','bad'):'')}
 function uxKartu(u){const id=esc(u.Ujian_ID),r=(k,v)=>`<div><span>${k}</span><div>${v}</div></div>`;
-  return `<div class="ux-kartu"><div class="ux-atas"><div class="ux-info1"><p class="ux-judul">${esc(u.Judul)}</p></div>
-  <div class="ux-tengah">${r('Status','<div class="ux-chips" style="margin:0">'+uxSt(u.Status)+(u.Tinjau?uxChip('Tinjauan terbuka','tl'):'')+(u.Seb?uxChip('Wajib SEB','tl'):'')+uxSbChip(u)+'</div>')}<p class="ux-meta ux-gab">${esc(u.Kelas)} &middot; ${esc(u.Mapel)} &middot; ${ujJt(u)} &middot; ${u.Durasi} menit<br>${esc(u.Mulai_Teks)} s.d. ${esc(u.Selesai_Teks)}</p></div>
+  return `<div class="ux-kartu"><div class="ux-atas"><div class="ux-info1"><p class="ux-judul">${esc(u.Judul)}</p><p class="ux-sub">${esc(u.Mapel)}</p><p class="ux-sub ux-sub2">${esc(u.Kelas)}</p></div>
+  <div class="ux-tengah"><div class="ux-r"><span class="ux-lb">Status</span><div class="ux-chips" style="margin:0">${uxSt(u.Status)}${u.Tinjau?uxChip('Tinjauan terbuka','tl'):''}${u.Seb?uxChip('Wajib SEB','tl'):''}${uxSbChip(u)}</div></div>
+  <div class="ux-r ux-gab ux-duo"><div><svg class="ux-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 12h6M9 16h4"/></svg><span>${ujJt(u)}</span></div><div><svg class="ux-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 3h5"/></svg><span>${u.Durasi} menit</span></div></div>
+  <div class="ux-r ux-gab"><svg class="ux-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>${esc(u.Mulai_Teks)} s.d. ${esc(u.Selesai_Teks)}</span></div></div>
   <div class="ux-side"><div><b>${u.Soal}</b><span>soal</span></div><div><b>${u.Selesai_N}/${u.Siswa}</b><span>murid selesai</span></div><div><b>${u.Mulai_N}</b><span>sudah mulai</span></div></div></div>
   <div class="ux-grid"><button class="btn sm" onclick="uSoal('${id}')">Soal</button><button class="btn ghost sm" onclick="uHasil('${id}')">Hasil</button><button class="btn ghost sm" onclick="uCetak('${id}','list')">Cetak soal</button><button class="btn ghost sm" onclick="uTinjau('${id}')">${u.Tinjau?'Tutup tinjauan':'Buka tinjauan'}</button><button class="btn ghost sm" onclick="uSeb('${id}')">${u.Seb?'Lepas wajib SEB':'Wajib SEB'}</button><button class="btn ghost sm" onclick="uForm('${id}')">Edit</button><button class="btn bad sm" onclick="uDel('${id}')">Hapus</button></div></div>`}
 function uDraw(){const l=MEM.ug&&MEM.ug.filter(u=>!UJ.pair||u.Kelas_ID+'|'+u.Mapel_ID===UJ.pair);if(!MEM.ug||!$('#ub'))return;
   $('#ub').innerHTML=l.length?l.map(uxKartu).join(''):'<div class="empty">Belum ada ujian. Klik "Buat ujian".</div>'}
 
 function uForm(id){const d=MEM.gd,r=id?(MEM.ug||[]).find(x=>x.Ujian_ID===id)||{}:{},lock=r.Mulai_N>0,cur=r.Kelas_ID?r.Kelas_ID+'|'+r.Mapel_ID:GS.pair;UJ.acakSentuh=0;const ac=id?(r.Acak||{soal:false,opsi:false,kumpul:0}):{soal:true,opsi:true,kumpul:0};
-  MT(`<h2>${id?'Edit':'Buat'} ujian</h2><div style="max-width:560px">${lock?'<p><small>Sudah ada murid yang mulai: kelas, mapel, dan durasi tidak bisa diubah.</small></p>':''}
-  <label>Kelas &amp; mapel</label><select id="uf_p" ${lock?'disabled':''}>${d.ampu.map(a=>{const v=a.Kelas_ID+'|'+a.Mapel_ID;return `<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(a.Kelas)} - ${esc(a.Mapel)}</option>`}).join('')}</select>
-  <label>Judul ujian</label><input id="uf_j" value="${esc(r.Judul)}">
-  <label>Durasi (menit)</label><input id="uf_d" type="number" min="1" max="300" value="${esc(r.Durasi||60)}" ${lock?'disabled':''}>
-  <label>Pengacakan (agar jawaban teman sebelah tidak sama)</label>
-  <label style="font-weight:400"><input type="checkbox" id="uf_as" style="width:auto" ${ac.soal?'checked':''} ${lock?'disabled':''} onchange="UJ.acakSentuh=1"> Acak urutan soal untuk setiap murid</label>
-  <label style="font-weight:400"><input type="checkbox" id="uf_ao" style="width:auto" ${ac.opsi?'checked':''} ${lock?'disabled':''}> Acak urutan pilihan jawaban</label>
-  <label for="uf_km">Kumpul paling cepat (menit sebelum waktu berakhir)</label><input id="uf_km" type="number" min="0" max="120" step="1" value="${esc(ac.kumpul||0)}" style="max-width:140px" ${lock?'disabled':''}>
-  <small>Isi 10 agar murid baru bisa menekan Kumpulkan pada 10 menit terakhir. Isi 0 agar boleh dikumpulkan kapan saja. Ujian bersesi: dihitung dari sisa waktu sesi yang sedang berjalan. Ujian bermode Supabase hanya dijaga oleh tampilan, tidak oleh server.</small>
-  <small>Pilihan seperti "Semua jawaban di atas benar" atau "A dan B benar" otomatis tidak diacak. Untuk soal menyimak (listening), sebaiknya urutan soal tidak diacak. Pengaturan ini tidak bisa diubah setelah ada murid yang mulai.</small>
-  <label for="uf_kk">KKM / KKTP untuk remedial dan pengayaan (opsional)</label><input id="uf_kk" type="number" min="0" max="100" step="0.01" value="${esc(r.KKM===undefined||r.KKM===''||r.KKM===null?'':r.KKM)}" placeholder="${r.KKM_Bawaan!==undefined&&r.KKM_Bawaan!==''?'Otomatis dari KKTP: '+esc(r.KKM_Bawaan):'Kosong: tidak ada remedial/pengayaan'}" style="max-width:140px">
-  <small>Kosongkan agar mengikuti KKTP mapel di data admin (bila ada). Murid dengan nilai di bawah KKM masuk remedial dan mengerjakan soal yang sama lewat "Izinkan ulang"; yang mencapai KKM masuk pengayaan dengan catatan dari guru. Tanpa KKM, murid tidak digolongkan.</small>
-  <label>Jadwal mulai (waktu setempat)</label><input id="uf_m" type="datetime-local" value="${esc(r.Mulai_Input)}">
-  <label>Jadwal selesai</label><input id="uf_e" type="datetime-local" value="${esc(r.Selesai_Input)}">
-  ${id?`<label>Status</label><select id="uf_s">${['Draft','Aktif','Ditutup'].map(x=>`<option ${x===r.Status?'selected':''}>${x}</option>`).join('')}</select>`:'<p><small>Ujian baru dimulai sebagai Draft. Tambahkan soal dulu, lalu aktifkan agar terlihat oleh murid.</small></p>'}
-  <p><small>Murid hanya bisa mulai di antara jadwal mulai dan selesai. Waktu pengerjaan dihitung sejak murid menekan Mulai dan tidak melewati jadwal selesai.</small></p>
+  MT(`<h2>${id?'Edit':'Buat'} ujian</h2><div style="max-width:720px">${lock?'<p><small>Sudah ada murid yang mulai: kelas, mapel, dan durasi tidak bisa diubah.</small></p>':''}
+  <div class="uf-grid">
+  <div class="uf-full"><label>Kelas &amp; mapel</label><select id="uf_p" ${lock?'disabled':''}>${d.ampu.map(a=>{const v=a.Kelas_ID+'|'+a.Mapel_ID;return `<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(a.Kelas)} - ${esc(a.Mapel)}</option>`}).join('')}</select></div>
+  <div class="uf-full"><label>Judul ujian</label><input id="uf_j" value="${esc(r.Judul)}"></div>
+  <div><label>Durasi (menit)</label><input id="uf_d" type="number" min="1" max="300" value="${esc(r.Durasi||60)}" ${lock?'disabled':''}></div>
+  <div><label for="uf_km">Kumpul paling cepat (menit sebelum berakhir)</label><input id="uf_km" type="number" min="0" max="120" step="1" value="${esc(ac.kumpul||0)}" ${lock?'disabled':''}><small>Isi 0 agar boleh dikumpulkan kapan saja.</small></div>
+  <div class="uf-full"><label>Pengacakan</label><div class="uf-cek"><label><input type="checkbox" id="uf_as" style="width:auto" ${ac.soal?'checked':''} ${lock?'disabled':''} onchange="UJ.acakSentuh=1"> Acak urutan soal</label><label><input type="checkbox" id="uf_ao" style="width:auto" ${ac.opsi?'checked':''} ${lock?'disabled':''}> Acak urutan pilihan jawaban</label></div><small>Agar jawaban teman sebelah tidak sama.</small></div>
+  <div><label>Jadwal mulai (waktu setempat)</label><input id="uf_m" type="datetime-local" value="${esc(r.Mulai_Input)}"></div>
+  <div><label>Jadwal selesai</label><input id="uf_e" type="datetime-local" value="${esc(r.Selesai_Input)}"></div>
+  <div><label for="uf_kk">KKM / KKTP (opsional)</label><input id="uf_kk" type="number" min="0" max="100" step="0.01" value="${esc(r.KKM===undefined||r.KKM===''||r.KKM===null?'':r.KKM)}" placeholder="${r.KKM_Bawaan!==undefined&&r.KKM_Bawaan!==''?'Otomatis dari KKTP: '+esc(r.KKM_Bawaan):'Kosong: tanpa remedial/pengayaan'}"><small>Dipakai untuk remedial dan pengayaan.</small></div>
+  ${id?`<div><label>Status</label><select id="uf_s">${['Draft','Aktif','Ditutup'].map(x=>`<option ${x===r.Status?'selected':''}>${x}</option>`).join('')}</select></div>`:'<div class="uf-full"><small>Ujian baru dimulai sebagai Draft. Tambahkan soal dulu, lalu aktifkan agar terlihat oleh murid.</small></div>'}
+  </div>
+  <details class="uf-det"><summary>Penjelasan pengaturan</summary>
+  <p><b>Kumpul paling cepat:</b> isi 10 agar tombol Kumpulkan baru bisa ditekan pada 10 menit terakhir. Ujian bersesi dihitung dari sisa waktu sesi yang berjalan. Mode Supabase hanya dijaga oleh tampilan, tidak oleh server.</p>
+  <p><b>Pengacakan:</b> pilihan seperti "Semua jawaban di atas benar" atau "A dan B benar" otomatis tidak diacak. Untuk soal menyimak (listening), sebaiknya urutan soal tidak diacak. Pengaturan ini tidak bisa diubah setelah ada murid yang mulai.</p>
+  <p><b>KKM / KKTP:</b> kosongkan agar mengikuti KKTP mapel di data admin (bila ada). Murid di bawah KKM masuk remedial dan mengerjakan soal yang sama lewat "Izinkan remedial"; yang mencapai KKM masuk pengayaan dengan catatan dari guru. Tanpa KKM, murid tidak digolongkan.</p>
+  <p><b>Jadwal:</b> murid hanya bisa mulai di antara jadwal mulai dan selesai. Waktu pengerjaan dihitung sejak murid menekan Mulai dan tidak melewati jadwal selesai.</p></details>
   <p class="row"><button class="btn" id="usv" onclick="uSave('${id||''}')">Simpan</button><button class="btn ghost" onclick="uHome()">Batal</button></p></div>`)}
 async function uSave(id){const [k,m]=$('#uf_p').value.split('|'),b=$('#usv');b.disabled=true;b.textContent='Menyimpan...';
   try{const r=await api('u.save',{id,Kelas_ID:k,Mapel_ID:m,Judul:$('#uf_j').value,Durasi:$('#uf_d').value,Mulai:$('#uf_m').value,Selesai:$('#uf_e').value,Status:id?$('#uf_s').value:'Draft',Acak:{soal:$('#uf_as').checked,opsi:$('#uf_ao').checked,kumpul:Number($('#uf_km').value)||0},KKM:$('#uf_kk').value});
@@ -3897,17 +3933,20 @@ async function uPlay(uid,sid,b){const t=b.textContent;b.disabled=true;b.textCont
   b.disabled=false;b.textContent=t}
 
 /* ---------- GURU / WALI KELAS: hasil & salin skor ---------- */
-async function uHasil(id){UJ.hid=id;MT(uSkel);
+async function uHasil(id){UJ.hid=id;UJ.pilih=new Set();MT(uSkel);
   try{await ujSbSinkron(id);UJ.res=await api('u.hasil',{id,Semester:UJ.sem});uHasilDraw()}catch(e){fail(e);uHome()}}
-function uHasilDraw(){const r=UJ.res,u=r.ujian;
+function uHasilDraw(){const r=UJ.res,u=r.ujian,B=uRemAda()&&r.siswa.some(x=>x.Program==='Remedial'&&x.Status==='Selesai'),
+    nSkor=r.siswa.filter(x=>x.Status==='Selesai'&&x.Skor!==''&&x.Skor!=null&&!isNaN(Number(x.Skor))).map(x=>Number(x.Skor)),
+    rata=nSkor.length?(Math.round(nSkor.reduce((a,b)=>a+b,0)/nSkor.length*10)/10).toString().replace('.',','):'-',
+    nRem=r.siswa.filter(x=>x.Program==='Remedial').length;
   MT(`<div class="row" style="justify-content:space-between"><h2>Hasil: ${esc(u.Judul)}</h2><button class="btn ghost" onclick="uHome()">Kembali</button></div>
   <p class="ux-meta" style="margin-top:0">${esc(u.Kelas)} &middot; ${esc(u.Mapel)} &middot; ${ujJt(u)}</p>
-  <div class="ux-stat"><div><b>${u.Selesai_N}/${u.Siswa}</b><span>murid selesai</span></div></div>${ujSbInfo(u.Ujian_ID)}${uRemInfo(r)}
-  <div class="ux-kartu"><h3>Unduh dan analisis</h3><div class="ux-aksi" style="margin-top:6px"><button class="btn sm" onclick="uHasilXlsx()">Unduh Excel</button>${u.Ada_Uraian||u.Semua_Uraian?'<button class="btn ghost sm" onclick="uAnalisisUra()">Analisis uraian</button>':''}${uRemAda()?'<button class="btn ghost sm" onclick="uRemXlsx()">Excel remedial/pengayaan</button>':''}<button class="btn ghost sm" onclick="uHasil(UJ.hid)">Muat ulang</button></div></div>
+  <div class="ux-ringkas"><div><b>${u.Selesai_N}/${u.Siswa}</b><span>murid selesai</span></div><div><b>${rata}</b><span>rata-rata nilai</span></div>${uRemAda()?`<div class="rem"><b>${nRem}/${u.Siswa}</b><span>murid remedial</span></div>`:''}</div>${ujSbInfo(u.Ujian_ID)}${uRemInfo(r)}
+  <div class="ux-kartu ux-bar"><h3>Unduh dan analisis</h3><div class="ux-aksi"><button class="btn sm" onclick="uHasilXlsx()">Unduh Excel</button>${u.Ada_Uraian||u.Semua_Uraian?'<button class="btn ghost sm" onclick="uAnalisisUra()">Analisis uraian</button>':''}${uRemAda()?'<button class="btn ghost sm" onclick="uRemXlsx()">Excel remedial/pengayaan</button>':''}<button class="btn ghost sm" onclick="uHasil(UJ.hid)">Muat ulang</button></div></div>
   <div class="ux-kartu"><h3>Salin skor ke Nilai</h3><p class="ux-ket">Hanya murid yang sudah selesai yang disalin. Nilai lama pada komponen itu diganti dan perlu diverifikasi ulang wali kelas. Tidak bisa jika rapor sudah final.</p>
   <div class="ux-aksi" style="margin-top:0"><select id="hs" style="max-width:130px" onchange="UJ.sem=this.value;uHasil(UJ.hid)">${USEM.map(x=>`<option ${x===UJ.sem?'selected':''}>${x}</option>`).join('')}</select><select id="hk" style="max-width:190px">${r.komponen.map(k=>`<option>${esc(k)}</option>`).join('')}</select><button class="btn sm" onclick="uKeNilai()">Salin skor</button></div></div>
-  <h3 style="margin:16px 0 6px">Daftar murid</h3>`+
-  (r.siswa.length?`<div class="tw"><table><tr><th>Siswa</th><th>Status</th><th>Skor</th><th>Poin</th><th>Mulai</th><th>Selesai</th><th>Keluar halaman</th>${uRemAda()?'<th>Program</th>':''}<th></th></tr>`+r.siswa.map((x,i)=>`<tr><td>${esc(x.Nama_Siswa)}<br><small>${esc(x.NIS)}</small></td><td>${esc(x.Status)}</td><td><b>${x.Skor===''&&x.Status==='Selesai'&&u.Ada_Uraian?'<small>Belum dinilai</small>':esc(x.Skor)}</b></td><td><small>${ujPoinRinci(x.Poin,u.Maks_Umum)||'-'}</small></td><td>${esc(x.Mulai_Teks)}</td><td>${esc(x.Selesai_Teks)}</td><td>${exkTeks(x)}</td>${uRemAda()?`<td>${uRemSel(x)}</td>`:''}<td class="row">${u.Ada_Uraian&&x.Status==='Selesai'?`<button class="btn sm" onclick="uUra(${i})">${x.Skor===''?'Nilai':'Ubah nilai'}</button>`:''}${!u.Semua_Uraian&&x.Status==='Selesai'?`<button class="btn ghost sm" onclick="uTinjauSiswa(${i})">Tinjau</button>`:''}${x.Status==='Belum mulai'?'':`<button class="btn ghost sm" onclick="uReset(${i})">${x.Program==='Remedial'?'Izinkan remedial':'Izinkan ulang'}</button>`}${x.Program==='Pengayaan'&&x.Status==='Selesai'?`<button class="btn sm" onclick="uPengayaan(${i})">${x.Catatan?'Ubah catatan':'Catatan pengayaan'}</button>`:''}</td></tr>`).join('')+'</table></div>':'<div class="empty">Belum ada siswa di kelas ini.</div>')+`<div class="ux-kartu" style="margin-top:20px"><h3>Hapus ujian ini</h3><p class="ux-ket">Menghapus ujian beserta hasilnya dari penyimpanan. Soal sebaiknya sudah disimpan ke Bank Soal. Ada halaman konfirmasi sebelum benar-benar dihapus.</p><button class="btn bad sm" onclick="uHapusPerm()">Hapus permanen</button></div>`)}
+  <div class="ux-bulk"><h3>Daftar murid</h3>${B?`<div class="ux-aksi"><button class="btn ghost sm" onclick="uRemMassal(true)">Izinkan remedial semua (${uRemList().length})</button><button class="btn sm" id="rmDip" onclick="uRemMassal(false)" ${UJ.pilih&&UJ.pilih.size?'':'disabled'}>Izinkan yang dipilih (${UJ.pilih?uRemList().filter(([x])=>UJ.pilih.has(x.Siswa_ID)).length:0})</button></div>`:''}</div>`+
+  (r.siswa.length?`<div class="tw"><table><tr>${B?`<th style="width:28px"><input type="checkbox" style="width:auto" title="Pilih semua remedial" onchange="uPilihSemua(this.checked)"></th>`:''}<th>Siswa</th><th>Status</th><th>Skor</th><th>Poin</th><th>Mulai</th><th>Selesai</th><th>Keluar halaman</th>${uRemAda()?'<th>Program</th>':''}<th></th></tr>`+r.siswa.map((x,i)=>`<tr>${B?`<td>${x.Program==='Remedial'&&x.Status==='Selesai'?`<input type="checkbox" class="rmc" style="width:auto" ${UJ.pilih&&UJ.pilih.has(x.Siswa_ID)?'checked':''} onchange="uPilih(${i},this.checked)">`:''}</td>`:''}<td>${esc(x.Nama_Siswa)}<br><small>${esc(x.NIS)}</small></td><td>${esc(x.Status)}</td><td><b>${x.Skor===''&&x.Status==='Selesai'&&u.Ada_Uraian?'<small>Belum dinilai</small>':esc(x.Skor)}</b></td><td><small>${ujPoinRinci(x.Poin,u.Maks_Umum)||'-'}</small></td><td>${esc(x.Mulai_Teks)}</td><td>${esc(x.Selesai_Teks)}</td><td>${exkTeks(x)}</td>${uRemAda()?`<td>${uRemSel(x)}</td>`:''}<td class="row">${u.Ada_Uraian&&x.Status==='Selesai'?`<button class="btn sm" onclick="uUra(${i})">${x.Skor===''?'Nilai':'Ubah nilai'}</button>`:''}${!u.Semua_Uraian&&x.Status==='Selesai'?`<button class="btn ghost sm" onclick="uTinjauSiswa(${i})">Tinjau</button>`:''}${x.Status==='Belum mulai'?'':`<button class="btn ghost sm" onclick="uReset(${i})">${x.Program==='Remedial'?'Izinkan remedial':'Izinkan ulang'}</button>`}${x.Program==='Pengayaan'&&x.Status==='Selesai'?`<button class="btn sm" onclick="uPengayaan(${i})">${x.Catatan?'Ubah catatan':'Catatan pengayaan'}</button>`:''}</td></tr>`).join('')+'</table></div>':'<div class="empty">Belum ada siswa di kelas ini.</div>')+`<div class="ux-kartu" style="margin-top:20px"><h3>Hapus ujian ini</h3><p class="ux-ket">Menghapus ujian beserta hasilnya dari penyimpanan. Soal sebaiknya sudah disimpan ke Bank Soal. Ada halaman konfirmasi sebelum benar-benar dihapus.</p><button class="btn bad sm" onclick="uHapusPerm()">Hapus permanen</button></div>`)}
 /* ---------- GURU: Unduh Excel hasil ujian dengan rincian poin, status penilaian uraian, dan rincian per soal ----------
    Memakai unXlsx/bkxSimpanBerkas/unNama yang sama dengan unduhan lama (uHasilUnduh tetap ada sebagai cadangan). Rincian dari rute u.hasilRinci (Ujian.gs).
    Poin hanya diambil dari hasil yang tersimpan: hasil lama tanpa poin dibiarkan kosong, skor tidak dihitung ulang. */
@@ -4022,6 +4061,18 @@ async function uReset(i){const x=UJ.res.siswa[i];
   if(!await ask('Izinkan '+x.Nama_Siswa+(rem?' mengikuti remedial dengan soal yang sama? Nilai awal '+(x.Skor_Awal!==''?x.Skor_Awal:x.Skor)+' dicatat. Jawaban sebelumnya dihapus.':' mengerjakan ulang? Hasil dan jawaban sebelumnya dihapus.'),{title:rem?'Izinkan remedial':'Izinkan mengulang',ok:'Izinkan',bad:true}))return;
   try{await api('u.reset',{id:UJ.hid,Siswa_ID:x.Siswa_ID});toast('Siswa dapat mengulang ujian');api('u.data').then(l=>{MEM.ug=l}).catch(()=>{});uHasil(UJ.hid)}catch(e){fail(e)}}
 /* ---------- remedial & pengayaan: label program, catatan pengayaan, Excel sesuai formulir sekolah ---------- */
+function uRemList(){return UJ.res.siswa.map((x,i)=>[x,i]).filter(([x])=>x.Program==='Remedial'&&x.Status==='Selesai')}
+function uPilihUpd(){const n=uRemList().filter(([x])=>UJ.pilih&&UJ.pilih.has(x.Siswa_ID)).length,b=$('#rmDip');if(b){b.textContent='Izinkan yang dipilih ('+n+')';b.disabled=!n}}
+function uPilih(i,on){const x=UJ.res.siswa[i];if(!UJ.pilih)UJ.pilih=new Set();if(on)UJ.pilih.add(x.Siswa_ID);else UJ.pilih.delete(x.Siswa_ID);uPilihUpd()}
+function uPilihSemua(on){UJ.pilih=new Set(on?uRemList().map(([x])=>x.Siswa_ID):[]);document.querySelectorAll('.rmc').forEach(c=>{c.checked=on});uPilihUpd()}
+async function uRemMassal(semua){
+  const l=uRemList().filter(([x])=>semua||(UJ.pilih&&UJ.pilih.has(x.Siswa_ID)));
+  if(!l.length){toast('Pilih murid remedial dulu.',1);return}
+  if(!await ask('Izinkan '+l.length+' murid mengikuti remedial dengan soal yang sama? Nilai awal masing-masing dicatat. Jawaban sebelumnya dihapus.',{title:'Izinkan remedial massal',ok:'Izinkan',bad:true}))return;
+  const id=UJ.hid;let ok=0,gagal=0;
+  for(const [x] of l){try{await api('u.reset',{id,Siswa_ID:x.Siswa_ID});ok++}catch(e){gagal++}}
+  toast(ok+' murid diizinkan remedial'+(gagal?', '+gagal+' gagal':''),gagal?1:0);
+  api('u.data').then(q=>{MEM.ug=q}).catch(()=>{});uHasil(id)}
 function uRemAda(){const r=UJ.res;return !!(r&&r.KKM!==''&&r.KKM!=null)}
 function uRemInfo(r){return r.KKM!==''&&r.KKM!=null?`<p><small>KKM <b>${esc(r.KKM)}</b> (${r.KKM_Sumber==='manual'?'diisi manual':'dari KKTP'}). Di bawah KKM: remedial, soal sama lewat "Izinkan remedial". Mencapai KKM: pengayaan, beri catatan di kolom aksi. Nilai remedial yang melebihi KKM ditampilkan dan disalin sebagai KKM.</small></p>`:`<p><small>KKM belum diisi, jadi murid tidak digolongkan remedial atau pengayaan. Isi di Edit ujian bila diperlukan.</small></p>`}
 function uRemSel(x){
@@ -4062,7 +4113,7 @@ function uHapusPermDraw(){const c=UJ.hp,id=c.id;
   const head=`<div class="row" style="justify-content:space-between"><h2>Hapus permanen: ${esc(c.Judul)}</h2><button class="btn ghost" onclick="uHasil(UJ.hid)">Kembali</button></div><p><small>${c.selesai} dari ${c.murid} murid selesai${c.nilai?` &middot; skor sudah disalin ke ${esc(c.nilai.Komponen)} semester ${esc(c.nilai.Semester)}`:''}</small></p>`+kiri;
   if(c.blok.length){MT(head+`<div class="card" style="border-left:4px solid var(--bad)"><div class="cb"><b>Belum bisa dihapus</b><ul style="margin:8px 0 0 18px">${c.blok.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div><p><button class="btn" onclick="uHapusPerm()">Periksa lagi</button></p>`);return}
   MT(head+(c.peringatan.length?`<div class="card" style="border-left:4px solid #b7791f"><div class="cb"><b>Peringatan</b><ul style="margin:8px 0 0 18px">${c.peringatan.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:8px"><input type="checkbox" id="hp0" style="width:auto" onchange="uHpCek()"> Saya sudah memeriksa dan tetap ingin melanjutkan</label></div></div>`:'')+
-   `<div style="max-width:560px"><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="hp1" style="width:auto" onchange="uHpCek()"> Soal dan pembahasan sudah saya simpan ke Bank Soal (atau memang tidak diperlukan lagi)</label>
+   `<div style="max-width:720px"><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="hp1" style="width:auto" onchange="uHpCek()"> Soal dan pembahasan sudah saya simpan ke Bank Soal (atau memang tidak diperlukan lagi)</label>
     <p style="margin:8px 0"><button class="btn ghost sm" onclick="uSoal(UJ.hid)">Buka daftar soal</button> <small>untuk menyimpan soal ke Bank Soal terlebih dulu</small></p>
     <label for="hpj">Ketik judul ujian persis seperti ini untuk mengonfirmasi:</label><p style="margin:2px 0 6px"><b>${esc(c.Judul)}</b></p><input id="hpj" autocomplete="off" oninput="uHpCek()">
     <p class="row"><button class="btn" id="hpb" style="background:var(--bad)" disabled onclick="uHapusPermGo()">Hapus permanen</button><button class="btn ghost" onclick="uHasil(UJ.hid)">Batal</button></p></div>`)}
@@ -4082,12 +4133,13 @@ function ujSbWaktu(t){try{return new Date(t).toLocaleString('id-ID')}catch(e){re
 function ujSbTag(u){const s=u.Sb;if(!s||s.Mode!=='supabase')return '';return '<span class="tag" style="color:var(--teal)">Supabase</span>'+(!s.Terbit?' <span class="tag" style="color:var(--bad)">Belum diterbitkan</span>':s.Perlu_Ulang?' <span class="tag" style="color:var(--bad)">Perlu terbit ulang</span>':'')}
 function ujSbSig(){return JSON.stringify(UJ.cur.soal.map(q=>[q.Soal_ID,q.Jenis,q.Pertanyaan,q.Kunci,q.Opsi,q.Gambar,q.Media,q.Bobot,q.Poin,q.Keterangan_Gambar]))}
 function ujSbPanel(){const u=UJ.cur.ujian,s=ujSbOf(u.Ujian_ID),lock=UJ.cur.terkunci;
-  if(s.Mode!=='supabase')return `<div class="ux-kartu"><h3>Mode ujian</h3><div class="ux-chips" style="margin:0 0 6px">${uxChip('Biasa (Google Sheets)','abu')}</div>${lock?'':`<div class="ux-aksi" style="margin-top:6px"><button class="btn ghost sm" onclick="ujSbMode('supabase')">Pakai Supabase</button></div>`}</div>`;
+  if(s.Mode!=='supabase')return `<div class="ux-kartu ux-mode"><div><h3>Mode ujian</h3><div class="ux-chips" style="margin:0">${uxChip('Biasa (Google Sheets)','abu')}</div></div>${lock?'':`<div class="ux-modebtn"><button class="btn ghost sm" onclick="ujSbMode('supabase')">Pakai Supabase</button></div>`}</div>`;
   if(UJ.sbRef!==UJ.cur){UJ.sbRef=UJ.cur;UJ.sbSig=ujSbSig()}
   const kotor=s.Terbit&&(s.Perlu_Ulang||UJ.sbSig!==ujSbSig());
-  return `<div class="ux-kartu"><h3>Mode ujian</h3><div class="ux-chips" style="margin:0 0 6px">${uxChip('Supabase','tl')}${!s.Terbit?uxChip('Belum diterbitkan','bad'):uxChip('Terbit '+esc(ujSbWaktu(s.Terbit)),'ok')}${kotor?uxChip('Soal berubah, perlu terbit ulang','bad'):''}</div>
-  <p class="ux-ket">Urutan: selesaikan soal, tekan Terbitkan, lalu Aktifkan. Setiap soal diubah, tekan Terbitkan ulang. Murid yang masih mengerjakan baru tampil di hasil setelah mengumpulkan atau waktunya habis.</p>
-  <div class="ux-aksi" style="margin-top:0"><button class="btn sm" id="ujsbt" onclick="ujSbTerbit()">${s.Terbit?'Terbitkan ulang':'Terbitkan'}</button><button class="btn ghost sm" onclick="uHasil('${esc(u.Ujian_ID)}')">Sinkron &amp; lihat hasil</button>${lock?'':`<button class="btn ghost sm" onclick="ujSbMode('sheets')">Kembali ke mode biasa</button>`}</div></div>`}
+  const ket='Urutan: selesaikan soal, tekan Terbitkan, lalu Aktifkan. Soal diubah? Terbitkan ulang. Murid yang masih mengerjakan baru tampil di hasil setelah mengumpulkan atau waktunya habis.';
+  return `<div class="ux-kartu ux-mode"><div><h3>Mode ujian</h3><div class="ux-chips" style="margin:0">${uxChip('Supabase','tl')}${!s.Terbit?uxChip('Belum diterbitkan','bad'):uxChip('Terbit '+esc(ujSbWaktu(s.Terbit)),'ok')}${kotor?uxChip('Soal berubah, perlu terbit ulang','bad'):''}</div>
+  <p class="ux-ket" title="${ket}">${ket}</p></div>
+  <div class="ux-modebtn"><button class="btn sm" id="ujsbt" onclick="ujSbTerbit()">${s.Terbit?'Terbitkan ulang':'Terbitkan'}</button><button class="btn ghost sm" onclick="uHasil('${esc(u.Ujian_ID)}')">Sinkron &amp; lihat hasil</button>${lock?'':`<button class="btn ghost sm" onclick="ujSbMode('sheets')">Kembali ke mode biasa</button>`}</div></div>`}
 // Tahap 4: poin dan uraian campuran didukung Supabase (SQL 06-campuran.sql); judul bagian (sesi) belum
 function ujSbTolak(){const l=UJ.cur.soal,t=l.some(q=>q.Jenis==='SESI'&&!q.Durasi);
   if(t)toast('Ujian bersesi (judul bagian) belum didukung pada mode Supabase. Silakan gunakan mode Google Sheets untuk ujian ini.',1);return t}
