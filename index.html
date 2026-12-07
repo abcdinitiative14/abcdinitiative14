@@ -13732,6 +13732,53 @@ VIEWS['g-tp']=vTp;
 
 
 const RL={kelas:null,wk:'',sem:'Ganjil',cap:null,siswa:[],icp:null,gl:[],gp:'',gd:null,adm:null};
+
+
+(function(){if(document.getElementById('rx-css'))return;const st=document.createElement('style');st.id='rx-css';st.textContent=`
+.rx{max-width:980px}
+.rx-kartu{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0;box-shadow:0 1px 2px rgba(11,110,118,.06)}
+.rx-kartu>h3{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:10px}
+.rx-no{width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.rx-ket{color:#5b7478;font-size:13px;line-height:1.45;margin:0 0 12px}
+.rx input[type=checkbox],.rx input[type=radio]{width:20px;height:20px;min-width:20px;padding:0;margin:0;accent-color:var(--teal);cursor:pointer;flex:none}
+.rx-kisi{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.rx-pilih{display:flex;align-items:flex-start;gap:12px;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font-weight:400;font-size:14px;transition:.15s}
+.rx-pilih:hover{border-color:var(--teal);background:var(--mist)}
+.rx-pilih:has(input:checked){border-color:var(--teal);background:var(--sun)}
+.rx-pilih b{display:block;font-size:14px;line-height:1.3}
+.rx-pilih small{display:block;color:#5b7478;font-size:12.5px;margin-top:2px;line-height:1.35}
+.rx-pilih.rx-ringkas{align-items:center;padding:9px 12px}
+.rx-aksi{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.rx-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.rx-form label{margin:0 0 4px;font-size:13px}
+.rx-awas{border:1px solid #f0c9c4;border-left:4px solid #c0392b;background:#fdf1ef;border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.45;margin:10px 0}
+.rx-info{border:1px solid var(--line);border-left:4px solid var(--teal);background:var(--mist);border-radius:10px;padding:10px 14px;font-size:13.5px;line-height:1.45;margin:10px 0}
+.rx-chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.rx-ok{background:#dff5ea;color:#14724a}.rx-warn{background:#fff1cc;color:#8a6100}.rx-bad{background:#fde0dc;color:#a3281c}.rx-abu{background:var(--mist);color:#4d6569}
+.rx-tabel{width:100%}.rx-tabel td,.rx-tabel th{padding:8px 10px}
+.rx-tabel td input[type=number]{width:84px;text-align:center}
+.rx-tabel td.rx-c{text-align:center;width:150px}
+.rx-stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.rx-stat>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.rx-stat b{display:block;font-size:26px;line-height:1.1}
+.rx-stat span{font-size:12.5px;color:#5b7478}
+.rx-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+.rx-bar>i{display:block;height:100%;background:#1b8a5a;border-radius:99px;transition:width .3s}
+.rx-saring{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.rx-saring>div{min-width:170px;flex:1 1 170px}.rx-saring label{margin:0 0 4px;font-size:13px}
+.rx-tab{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.rx-tab button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer}
+.rx-tab button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.rx-kls{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;background:#fff;margin:10px 0;overflow:hidden}
+.rx-kls>summary{list-style:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;cursor:pointer}
+.rx-kls>summary::-webkit-details-marker{display:none}
+.rx-kls>summary::after{content:"\\25BE";margin-left:auto;color:#5b7478}
+.rx-kls[open]>summary::after{content:"\\25B4"}
+.rx-kls.rx-m{border-left-color:#c0392b}.rx-kls.rx-k{border-left-color:#c98a00}.rx-kls.rx-h{border-left-color:#1b8a5a}
+.rx-isi{padding:0 14px 12px}
+.rx-msl{border-top:1px solid var(--line);padding:10px 0}
+.rx-msl ul{margin:6px 0 0 18px;font-size:13px;color:#4d6569}
+@media (max-width:560px){.rx-kisi{grid-template-columns:1fr}}`;document.head.appendChild(st)})();
 const rlSem=()=>['Ganjil','Genap'].map(x=>`<option ${x===RL.sem?'selected':''}>${x}</option>`).join('');
 async function rlKelasMuat(){
   if(!RL.kelas)RL.kelas=await api('w.kelas');
@@ -13834,19 +13881,22 @@ function vARl(){
   M(`<h2>Pengaturan Rapor Lanjutan</h2><div id="arb"><div class="skel"></div></div>`);
   api('rl.setelanGet').then(d=>{RL.adm=d;if(!$('#arb'))return;
     const opt=(sel)=>'<option value="">(otomatis dari nama)</option>'+d.mapel.map(m=>`<option value="${esc(m.Mapel_ID)}" ${m.Mapel_ID===sel?'selected':''}>${esc(m.Nama)}</option>`).join('');
-    $('#arb').innerHTML=`<h3>Mapel ICP</h3><div class="row" style="gap:8px;flex-wrap:wrap">${[['english','English'],['math','Mathematics'],['science','Science']].map(([k,l])=>`<div><label for="ar_${k}">${l}</label><select id="ar_${k}" style="max-width:240px">${opt(d.icpMapel[k])}</select></div>`).join('')}
-      <div><label for="ar_stage">Stage</label><input id="ar_stage" maxlength="12" style="width:80px" value="${esc(d.stage)}"></div></div>
-      <p><small>Mathematics dan Science di sini tidak akan tampil di rapor nasional. Kelas ICP dikenali dari nama kelas yang memuat "ICP".</small></p>
-      <h3>Pita konversi nilai sekolah ke skala 0-50</h3>
-      <div class="tw"><table><tr><th>Sekolah dari</th><th>sampai</th><th>Cambridge dari</th><th>sampai</th></tr>${d.pita.map((b,i)=>`<tr>${b.map((v,j)=>`<td><input id="ap_${i}_${j}" type="number" min="0" max="100" style="width:80px" value="${esc(v)}"></td>`).join('')}</tr>`).join('')}</table></div>
-      <p><button class="btn" onclick="rlASimpan(this)">Simpan</button></p>
-      <p><small>Kop, logo, tanda tangan, cap, watermark, dan bingkai rapor diatur di menu Surat (template per jenjang), lalu dipilih di "Akun dan Kelas e-Rapor".</small></p>`}).catch(fail)}
+    $('#arb').innerHTML=`<div class="rx">
+      <div class="rx-kartu"><h3><span class="rx-no">1</span>Mapel ICP</h3>
+        <p class="rx-ket">Tentukan mapel LMS yang dipakai di rapor ICP. Math dan Science tidak tampil di rapor nasional. Kelas ICP dikenali dari nama kelas yang memuat "ICP".</p>
+        <div class="rx-form">${[['english','English'],['math','Mathematics'],['science','Science']].map(([k,l])=>`<div><label for="ar_${k}">${l}</label><select id="ar_${k}">${opt(d.icpMapel[k])}</select></div>`).join('')}
+          <div><label for="ar_stage">Stage</label><input id="ar_stage" maxlength="12" value="${esc(d.stage)}"></div></div></div>
+      <div class="rx-kartu"><h3><span class="rx-no">2</span>Konversi nilai sekolah ke skala 0-50</h3>
+        <p class="rx-ket">Rentang nilai sekolah di kiri diubah menjadi rentang nilai Cambridge di kanan pada rapor ICP.</p>
+        <div class="tw"><table class="rx-tabel"><tr><th colspan="2" style="text-align:center">Nilai sekolah</th><th colspan="2" style="text-align:center">Nilai Cambridge</th></tr><tr><th style="text-align:center">Dari</th><th style="text-align:center">Sampai</th><th style="text-align:center">Dari</th><th style="text-align:center">Sampai</th></tr>${d.pita.map((b,i)=>`<tr>${b.map((v,j)=>`<td style="text-align:center"><input id="ap_${i}_${j}" type="number" min="0" max="100" value="${esc(v)}"></td>`).join('')}</tr>`).join('')}</table></div></div>
+      <div class="rx-info">Kop, logo, tanda tangan, cap, watermark, dan bingkai rapor diatur di menu <b>Surat</b> (template per jenjang), lalu dipilih di <b>Akun dan Kelas e-Rapor</b>.</div>
+      <div class="rx-aksi"><button class="btn" onclick="rlASimpan(this)">Simpan pengaturan</button></div></div>`}).catch(fail)}
 async function rlASimpan(b){const d=RL.adm,pita=d.pita.map((r,i)=>r.map((v,j)=>$('#ap_'+i+'_'+j).value));
   b.disabled=true;try{await api('rl.setelanSimpan',{icpMapel:{english:$('#ar_english').value,math:$('#ar_math').value,science:$('#ar_science').value},stage:$('#ar_stage').value,pita:pita});toast('Tersimpan')}catch(e){fail(e)}b.disabled=false}
-/* Kop, logo, watermark, dan bingkai rapor kini diatur di fitur Surat (template jenjang dipilih di Akun dan Kelas e-Rapor). Template Docs dan kop cara lama dihapus dari tampilan. */
+ 
 
 
-/* ---------- ADMIN: KKTP, bobot, dan rumus nilai (T1 sebagian) ---------- */
+ 
 const KK={d:null,n:null};
 function vANilai(){
   M(`<h2>KKTP dan Rumus Nilai</h2><div id="knb"><div class="skel"></div></div>`);
@@ -13875,9 +13925,9 @@ async function kkHapus(id){if(!await ask('Hapus KKTP ini?',{title:'Hapus KKTP',o
 async function nbSimpan(b){b.disabled=true;
   try{await api('nl.setelanSimpan',{bobot:{f:$('#nb_f').value,sts:$('#nb_sts').value,sas:$('#nb_sas').value},kosong:$('#nbk').value});toast('Tersimpan')}catch(e){fail(e)}b.disabled=false}
 
-/* menu (sama seperti TPUI): disisipkan sekali */
-/* Daftar menu Rapor. Dicatat supaya bisa dipasang lagi tiap menu dibangun: blok Superadmin di Index (ADMIN_BASE) menyalin menu Admin
-   saat dimuat dan menimpa MENU.Admin setiap openDash, sehingga menu yang ditambah SESUDAH itu hilang bila hanya disisipkan sekali. */
+ 
+
+
 const RL_MENU_REG=[];
 function rlMenuPasang(m,id,teks,setelah){if(!m||m.some(x=>x[0]===id))return;const i=m.findIndex(x=>x[0]===setelah);m.splice(i<0?m.length:i+1,0,[id,teks])}
 const rlMenu=(r,id,teks,setelah)=>{RL_MENU_REG.push([r,id,teks,setelah]);rlMenuPasang(MENU[r],id,teks,setelah)};
@@ -14339,9 +14389,9 @@ async function plMuat(){const k=RL.wk,s=RL.sem;$('#rlbox').innerHTML='<div class
 function plGambar(){const d=PL.d;
   $('#rlbox').innerHTML=`<p><small>${d.tersimpan?'Pilihan sudah disimpan.':(d.bawaan?'Belum disimpan: memakai pilihan bawaan sekolah untuk tingkat ini. Klik Simpan pilihan untuk menetapkannya.':'Belum pernah disimpan: semua mapel dicentang kecuali Koding.')}</small></p>
   <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="btn sm ghost" onclick="plSemua('erapor',true)">e-Rapor: centang semua</button><button class="btn sm ghost" onclick="plSemua('erapor',false)">e-Rapor: kosongkan</button><button class="btn sm ghost" onclick="plSemua('cetak',true)">Rapor sekolah: centang semua</button><button class="btn sm ghost" onclick="plSemua('cetak',false)">Rapor sekolah: kosongkan</button><button class="btn sm ghost" onclick="plSamakan('cetak','erapor')">e-Rapor ikut rapor sekolah</button><button class="btn sm ghost" onclick="plSamakan('erapor','cetak')">Rapor sekolah ikut e-Rapor</button></div>
-  <div class="tw"><table><tr><th>Mata pelajaran</th><th>Masuk e-Rapor</th><th>Masuk rapor sekolah</th></tr>${d.mapel.map(m=>`<tr><td>${esc(m.Mapel)}${m.icp?' <small>(rapor ICP)</small>':''}</td>
-  <td><input type="checkbox" data-j="erapor" value="${esc(m.Mapel_ID)}" ${m.erapor?'checked':''} ${m.icp?'disabled':''}></td>
-  <td><input type="checkbox" data-j="cetak" value="${esc(m.Mapel_ID)}" ${m.cetak?'checked':''} ${m.icp?'disabled':''}></td></tr>`).join('')}</table></div>
+  <div class="rx"><div class="tw rx-kartu" style="padding:6px 10px"><table class="rx-tabel"><tr><th>Mata pelajaran</th><th style="text-align:center">Masuk e-Rapor</th><th style="text-align:center">Masuk rapor sekolah</th></tr>${d.mapel.map(m=>`<tr><td>${esc(m.Mapel)}${m.icp?' <small>(rapor ICP)</small>':''}</td>
+  <td class="rx-c"><input type="checkbox" data-j="erapor" value="${esc(m.Mapel_ID)}" ${m.erapor?'checked':''} ${m.icp?'disabled':''}></td>
+  <td class="rx-c"><input type="checkbox" data-j="cetak" value="${esc(m.Mapel_ID)}" ${m.cetak?'checked':''} ${m.icp?'disabled':''}></td></tr>`).join('')}</table></div></div>
   <p><button class="btn" onclick="plSimpan(this)">Simpan pilihan</button> <small>Tombol di atas hanya mengubah centang; tekan Simpan pilihan agar berlaku.</small></p>`}
 const plKotak=j=>[...document.querySelectorAll('#rlbox input[data-j="'+j+'"]:not(:disabled)')];
 function plSemua(j,v){plKotak(j).forEach(i=>{i.checked=v})}
@@ -14354,14 +14404,28 @@ const EA={d:null};
 async function vAErAkun(){
   MT(`<h2>Akun e-Rapor dan Kelas e-Rapor</h2><div id="eabox"><div class="skel"></div></div>`);
   try{EA.d=await api('a.erAkun',{});eaGambar()}catch(e){fail(e)}}
+const EAF={cari:'',th:''};
 function eaGambar(){const d=EA.d,P={};d.pemegang.forEach(x=>{P[x]=1});
-  $('#eabox').innerHTML=`<h3>Pemegang akun e-Rapor</h3><p><small>Hanya guru yang dicentang (dan Admin) boleh mengunggah template e-Rapor. Jika tidak ada yang dicentang, semua Wali Kelas boleh.</small></p>
-  <div class="tw" style="max-height:260px;overflow:auto"><table>${d.guru.map(g=>`<tr><td><label><input type="checkbox" data-g="${esc(g.Guru_ID)}" ${P[g.Guru_ID]?'checked':''}> ${esc(g.Nama)}</label></td></tr>`).join('')}</table></div>
-  <h3 style="margin-top:18px">Kop dan penandatangan rapor (dari fitur Surat)</h3><p><small>Pilih template kop Surat untuk tiap jenjang. Nama sekolah, alamat, kota, kepala sekolah, dan NIY di rapor diambil dari template itu. Logo dan watermark tetap diatur di menu Surat. Kosong = memakai data sekolah lama.</small></p>
-  ${['SMP','SMA'].map(j=>`<p>${j} (${j==='SMP'?'kelas VII-IX':'kelas X-XII'}): <select data-st="${j}"><option value="">(bawaan lama)</option>${d.surat.template.map(t=>`<option value="${esc(t.id)}" ${d.surat.pilih[j]===t.id?'selected':''}>${esc(t.nama)} - ${esc(t.judul)} (${esc(t.kepala)}${t.kepalaId?', '+esc(t.kepalaId):''})</option>`).join('')}</select></p>`).join('')}
-  <h3 style="margin-top:18px">Nama kelas di e-Rapor</h3><p><small>Tulis nama kelas seperti di e-Rapor, misalnya "X (Abu Ubaidah bin Jarrah)". Beberapa kelas LMS boleh memakai nama yang sama asal tingkatnya sama. Kosong = belum dipetakan.</small></p>
-  <div class="tw" style="max-height:320px;overflow:auto"><table><tr><th>Kelas LMS</th><th>Tahun</th><th>Kelas di e-Rapor</th></tr>${d.kelas.map(k=>`<tr><td>${esc(k.Nama)}</td><td>${esc(k.Tahun_Ajaran)}</td><td><input data-k="${esc(k.Kelas_ID)}" maxlength="80" value="${esc(d.peta[k.Kelas_ID]||'')}" style="width:100%"></td></tr>`).join('')}</table></div>
-  <p><button class="btn" onclick="eaSimpan(this)">Simpan</button></p>`}
+  const tahun=[...new Set(d.kelas.map(k=>k.Tahun_Ajaran))].sort().reverse();if(!EAF.th||!tahun.includes(EAF.th))EAF.th=tahun[0]||'';
+  $('#eabox').innerHTML=`<div class="rx">
+  <div class="rx-kartu"><h3><span class="rx-no">1</span>Pemegang akun e-Rapor</h3>
+    <p class="rx-ket">Hanya guru yang dicentang (dan Admin) boleh mengunggah template e-Rapor. Jika tidak ada yang dicentang, semua Wali Kelas boleh.</p>
+    <div class="rx-aksi" style="margin:0 0 10px"><input id="eacari" placeholder="Cari nama guru..." style="max-width:260px" oninput="eaSaring()"><button type="button" class="btn sm ghost" onclick="eaPilihGuru(true)">Pilih yang tampil</button><button type="button" class="btn sm ghost" onclick="eaPilihGuru(false)">Kosongkan</button><span id="eajml" class="rx-chip rx-abu"></span></div>
+    <div class="rx-kisi" id="eaguru" style="max-height:300px;overflow:auto;padding:2px">${d.guru.map(g=>`<label class="rx-pilih rx-ringkas" data-n="${esc(String(g.Nama).toLowerCase())}"><input type="checkbox" data-g="${esc(g.Guru_ID)}" ${P[g.Guru_ID]?'checked':''} onchange="eaHitung()"><span>${esc(g.Nama)}</span></label>`).join('')}</div></div>
+  <div class="rx-kartu"><h3><span class="rx-no">2</span>Kop dan penandatangan rapor</h3>
+    <p class="rx-ket">Pilih template Surat untuk tiap jenjang. Nama sekolah, alamat, kota, kepala sekolah, dan NIY di rapor diambil dari template itu. Logo dan watermark diatur di menu Surat. Kosong = memakai data sekolah lama.</p>
+    <div class="rx-form">${['SMP','SMA'].map(j=>`<div><label for="east_${j}">${j} (${j==='SMP'?'kelas VII-IX':'kelas X-XII'})</label><select id="east_${j}" data-st="${j}"><option value="">(bawaan lama)</option>${d.surat.template.map(t=>`<option value="${esc(t.id)}" ${d.surat.pilih[j]===t.id?'selected':''}>${esc(t.nama)} - ${esc(t.judul)} (${esc(t.kepala)}${t.kepalaId?', '+esc(t.kepalaId):''})</option>`).join('')}</select></div>`).join('')}</div></div>
+  <div class="rx-kartu"><h3><span class="rx-no">3</span>Nama kelas di e-Rapor</h3>
+    <p class="rx-ket">Tulis nama kelas seperti di e-Rapor, misalnya "X (Abu Ubaidah bin Jarrah)". Beberapa kelas LMS boleh memakai nama yang sama asal tingkatnya sama. Kosong = belum dipetakan.</p>
+    <div class="rx-saring" style="margin-bottom:8px"><div><label for="eath">Tahun ajaran</label><select id="eath" onchange="EAF.th=this.value;eaKelasTampil()">${tahun.map(t=>`<option ${t===EAF.th?'selected':''}>${esc(t)}</option>`).join('')}</select></div><div><span id="eapeta" class="rx-chip rx-abu"></span></div></div>
+    <div class="tw" style="max-height:380px;overflow:auto"><table class="rx-tabel"><tr><th>Kelas LMS</th><th>Kelas di e-Rapor</th></tr>${d.kelas.map(k=>`<tr data-th="${esc(k.Tahun_Ajaran)}"><td>${esc(k.Nama)}</td><td><input data-k="${esc(k.Kelas_ID)}" maxlength="80" value="${esc(d.peta[k.Kelas_ID]||'')}" placeholder="mis. X (Abu Ubaidah bin Jarrah)" oninput="eaHitung()"></td></tr>`).join('')}</table></div></div>
+  <div class="rx-aksi"><button class="btn" onclick="eaSimpan(this)">Simpan semua</button><small>Semua bagian di atas tersimpan sekaligus.</small></div></div>`;eaKelasTampil();eaHitung()}
+function eaSaring(){const q=($('#eacari').value||'').trim().toLowerCase();document.querySelectorAll('#eaguru [data-n]').forEach(e=>{e.style.display=!q||e.dataset.n.includes(q)?'':'none'})}
+function eaPilihGuru(v){document.querySelectorAll('#eaguru [data-n]').forEach(e=>{if(e.style.display!=='none')e.querySelector('input').checked=v});eaHitung()}
+function eaKelasTampil(){document.querySelectorAll('#eabox tr[data-th]').forEach(r=>{r.style.display=r.dataset.th===EAF.th?'':'none'});eaHitung()}
+function eaHitung(){const g=document.querySelectorAll('#eaguru input:checked').length,j=$('#eajml');if(j){j.textContent=g?g+' guru dipilih':'Kosong: semua Wali Kelas boleh';j.className='rx-chip '+(g?'rx-ok':'rx-abu')}
+  const rs=[...document.querySelectorAll('#eabox tr[data-th]')].filter(r=>r.dataset.th===EAF.th),n=rs.filter(r=>r.querySelector('input').value.trim()).length,p=$('#eapeta');
+  if(p){p.textContent=n+' dari '+rs.length+' kelas sudah dipetakan';p.className='rx-chip '+(rs.length&&n===rs.length?'rx-ok':'rx-warn')}}
 async function eaSimpan(b){const pemegang=[...document.querySelectorAll('#eabox input[data-g]:checked')].map(i=>i.dataset.g),peta={};
   const suratTpl={};document.querySelectorAll('#eabox select[data-st]').forEach(i=>{if(i.value)suratTpl[i.dataset.st]=i.value});
   document.querySelectorAll('#eabox input[data-k]').forEach(i=>{const v=i.value.trim();if(v)peta[i.dataset.k]=v});b.disabled=true;
@@ -14372,7 +14436,6 @@ rlMenu('Admin','a-erakun','Akun dan Kelas e-Rapor','a-rl');
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{PL.d=null;EA.d=null});
 Object.assign(VIEWS,{'w-pilmapel':vWPil,'a-erakun':vAErAkun});
 </script>
-
 <script>
  
 const KPU={d:null};
@@ -14407,26 +14470,37 @@ async function kpCetakSemua(b){const k=RL.wk,s=RL.sem,fm=$('#kpfm').value,tg=$('
   catch(e){fail(e)}
   b.disabled=false}
 /* ---------- ADMIN: Kesiapan Semua Kelas ---------- */
-const KSU={d:null,th:'',sem:'Ganjil',semua:false};
+const KSU={d:null,th:'',sem:'Ganjil',kelas:'',tampil:'masalah'};
 function vAKesiapan(){
-  M(`<h2>Kesiapan Semua Kelas</h2><p><small>Ringkasan kesiapan rapor tiap kelas pada satu tahun ajaran (hanya membaca). Merah = harus beres sebelum rapor final dicetak. Kuning = boleh dicetak, perlu dilihat. Pemeriksaan tiap kelas butuh beberapa detik, jadi layar ini bisa lambat bila kelasnya banyak.</small></p><div id="ksbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="ksisi" style="margin-top:10px"></div>`);ksMuat()}
+  M(`<h2>Kesiapan Semua Kelas</h2><div class="rx"><p class="rx-ket">Ringkasan kesiapan rapor tiap kelas (hanya membaca). <b>Merah</b> = harus beres sebelum rapor final dicetak. <b>Kuning</b> = boleh dicetak, perlu dilihat. Pemeriksaan butuh beberapa detik; pilih kelas di bawah untuk menyaring tampilan.</p>
+  <div class="rx-kartu"><div class="rx-saring" id="ksbar"></div></div><div id="ksisi"><div class="skel"></div></div></div>`);ksMuat()}
 async function ksMuat(){const sem=KSU.sem;$('#ksisi').innerHTML='<div class="skel"></div>';
-  try{const d=await api('a.kesiapanSemua',{Tahun_Ajaran:KSU.th,Semester:sem});if(!$('#ksisi')||KSU.sem!==sem)return;KSU.d=d;KSU.th=d.Tahun_Ajaran;ksGambar()}
+  try{const d=await api('a.kesiapanSemua',{Tahun_Ajaran:KSU.th,Semester:sem});if(!$('#ksisi')||KSU.sem!==sem)return;KSU.d=d;KSU.th=d.Tahun_Ajaran;
+    if(KSU.kelas&&!d.kelas.some(x=>x.Kelas===KSU.kelas))KSU.kelas='';ksGambar()}
   catch(e){if($('#ksisi'))$('#ksisi').innerHTML='';fail(e)}}
-function ksGambar(){const d=KSU.d,w={hijau:'#1b8a5a',kuning:'#c98a00',merah:'#c0392b'},r=d.ringkas;
-  $('#ksbar').innerHTML=`<select onchange="KSU.th=this.value;ksMuat()">${d.tahunList.map(t=>`<option ${t===d.Tahun_Ajaran?'selected':''}>${esc(t)}</option>`).join('')}</select><select onchange="KSU.sem=this.value;ksMuat()">${['Ganjil','Genap'].map(x=>`<option ${x===KSU.sem?'selected':''}>${x}</option>`).join('')}</select><button class="btn sm ghost" onclick="ksMuat()">Periksa ulang</button>`;
-  const tampil=d.kelas.filter(x=>KSU.semua||x.galat||!x.siap||x.kuning);
-  $('#ksisi').innerHTML=`<p><b>${r.siap}</b> dari ${r.kelas} kelas siap dicetak${r.belum?`, <span style="color:${w.merah}">${r.belum} belum siap</span>`:''}${r.galat?`, ${r.galat} gagal dibaca`:''}.</p>
-  <p><label style="font-size:13px"><input type="checkbox" ${KSU.semua?'checked':''} onchange="KSU.semua=this.checked;ksGambar()"> Tampilkan juga kelas yang sudah siap penuh</label></p>
-  ${tampil.length?tampil.map(k=>{const c=k.galat?w.merah:!k.siap?w.merah:k.kuning?w.kuning:w.hijau;
-    return `<details ${!k.siap||k.galat?'open':''} style="margin:6px 0;border-left:4px solid ${c};padding:4px 10px"><summary><b>${esc(k.Kelas)}</b> &middot; ${k.galat?'<span style="color:'+w.merah+'">gagal dibaca</span>':k.siap?`siap${k.kuning?' ('+k.kuning+' catatan kuning)':''}`:`<span style="color:${w.merah}">belum siap: ${k.merah} merah</span>${k.kuning?', '+k.kuning+' kuning':''}`}</summary>
-      ${k.galat?`<p><small>${esc(k.galat)}</small></p>`:k.masalah.map(m=>`<div style="margin:6px 0"><b style="color:${w[m.status]}">${m.status==='merah'?'✖':'!'}</b> <b>${esc(m.judul)}</b>: ${esc(m.pesan)}${m.rinci.length?`<ul style="margin:4px 0 0 18px;font-size:13px">${m.rinci.map(x=>`<li>${esc(x)}</li>`).join('')}${m.lagi?`<li>dan ${m.lagi} lainnya</li>`:''}</ul>`:''}</div>`).join('')}</details>`}).join(''):'<p>Semua kelas siap dicetak tanpa catatan.</p>'}`}
+const ksStat=k=>k.galat?'g':!k.siap?'m':k.kuning?'k':'h';
+function ksGambar(){const d=KSU.d,r=d.ringkas,tot=r.kelas||d.kelas.length||1;
+  $('#ksbar').innerHTML=`<div><label for="ksth">Tahun ajaran</label><select id="ksth" onchange="KSU.th=this.value;KSU.kelas='';ksMuat()">${d.tahunList.map(t=>`<option ${t===d.Tahun_Ajaran?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+  <div><label for="kssem">Semester</label><select id="kssem" onchange="KSU.sem=this.value;ksMuat()">${['Ganjil','Genap'].map(x=>`<option ${x===KSU.sem?'selected':''}>${x}</option>`).join('')}</select></div>
+  <div style="flex:2 1 260px"><label for="ksklsel">Kelas</label><select id="ksklsel" onchange="KSU.kelas=this.value;ksGambar()"><option value="">Semua kelas (${d.kelas.length})</option>${d.kelas.map(k=>`<option value="${esc(k.Kelas)}" ${k.Kelas===KSU.kelas?'selected':''}>${esc(k.Kelas)}</option>`).join('')}</select></div>
+  <div style="flex:0 0 auto;min-width:0"><button class="btn sm ghost" onclick="ksMuat()">Periksa ulang</button></div>`;
+  const dasar=KSU.kelas?d.kelas.filter(x=>x.Kelas===KSU.kelas):d.kelas;
+  const n={masalah:dasar.filter(x=>ksStat(x)!=='h').length,siap:dasar.filter(x=>ksStat(x)==='h').length,semua:dasar.length};
+  if(KSU.kelas&&KSU.tampil==='masalah'&&!n.masalah)KSU.tampil='semua';
+  const tampil=dasar.filter(x=>KSU.tampil==='semua'||(KSU.tampil==='siap'?ksStat(x)==='h':ksStat(x)!=='h'));
+  const pct=Math.round(100*r.siap/tot);
+  const tab=(id,l,c)=>`<button class="${KSU.tampil===id?'on':''}" onclick="KSU.tampil='${id}';ksGambar()">${l} (${c})</button>`;
+  const chip=k=>{const t=ksStat(k);return t==='g'?'<span class="rx-chip rx-abu">tidak bisa diperiksa</span>':t==='m'?`<span class="rx-chip rx-bad">${k.merah} harus dibereskan</span>${k.kuning?` <span class="rx-chip rx-warn">${k.kuning} catatan</span>`:''}`:t==='k'?`<span class="rx-chip rx-warn">siap, ${k.kuning} catatan</span>`:'<span class="rx-chip rx-ok">siap dicetak</span>'};
+  $('#ksisi').innerHTML=`<div class="rx-stat"><div><b style="color:#1b8a5a">${r.siap}</b><span>kelas siap dicetak dari ${r.kelas}</span><div class="rx-bar"><i style="width:${pct}%"></i></div></div><div><b style="color:#c0392b">${r.belum||0}</b><span>kelas belum siap</span></div><div><b style="color:#5b7478">${r.galat||0}</b><span>kelas belum bisa diperiksa</span></div></div>
+  <div class="rx-tab">${tab('masalah','Perlu perhatian',n.masalah)}${tab('semua','Semua',n.semua)}${tab('siap','Sudah siap',n.siap)}</div>
+  ${tampil.length?tampil.map(k=>{const t=ksStat(k),ac=t==='m'||t==='g';
+    return `<details class="rx-kls rx-${t==='h'?'h':t==='k'?'k':'m'}" ${ac&&tampil.length<=4?'open':''}><summary><b>${esc(k.Kelas)}</b>${chip(k)}</summary><div class="rx-isi">
+      ${k.galat?`<div class="rx-info">${esc(k.galat)}</div>`:(k.masalah.length?k.masalah.map(m=>`<div class="rx-msl"><span class="rx-chip ${m.status==='merah'?'rx-bad':'rx-warn'}">${m.status==='merah'?'Harus dibereskan':'Catatan'}</span> <b>${esc(m.judul)}</b><div style="font-size:13.5px;margin-top:3px">${esc(m.pesan)}</div>${m.rinci.length?`<ul>${m.rinci.map(x=>`<li>${esc(x)}</li>`).join('')}${m.lagi?`<li>dan ${m.lagi} lainnya</li>`:''}</ul>`:''}</div>`).join(''):'<div class="rx-info" style="border-left-color:#1b8a5a">Tidak ada catatan. Kelas ini siap dicetak.</div>')}</div></details>`}).join(''):'<div class="empty">'+(KSU.tampil==='masalah'?'Tidak ada kelas yang perlu perhatian. Semua sudah siap.':'Tidak ada kelas pada tampilan ini.')+'</div>'}`}
 rlMenu('Admin','a-kesiapan','Kesiapan Semua Kelas','a-status');
 rlMenu('Wali Kelas','w-kesiapan','Kesiapan Rapor','w-binaan');
-(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{KPU.d=null;KSU.d=null;KSU.th=''});
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{KPU.d=null;KSU.d=null;KSU.th='';KSU.kelas=''});
 Object.assign(VIEWS,{'w-kesiapan':vWKesiapan,'a-kesiapan':vAKesiapan});
 </script>
-
 <script>
 
 
@@ -14607,34 +14681,38 @@ Object.assign(VIEWS,{'a-pengingat':vAPengingat,'w-pengingat':vWPengingat});
  
 const HPU={o:null,cek:null,kunci:''};
 async function vAHapus(){
-  MT(`<h2>Hapus Massal Data Rapor</h2><div style="border-left:4px solid #c0392b;padding:6px 10px;background:rgba(192,57,43,.08)"><b>Hati-hati.</b> Dipakai untuk membersihkan data percobaan. Data yang dihapus tidak bisa dikembalikan dari LMS (hanya dari cadangan). TP, KKTP, pengaturan admin, data siswa/guru/kelas, serta nilai tugas dan ujian <b>tidak</b> ikut terhapus.</div><div id="hpbox"><div class="skel"></div></div>`);
+  MT(`<h2>Hapus Massal Data Rapor</h2><div class="rx"><div class="rx-awas"><b>Hati-hati.</b> Dipakai untuk membersihkan data percobaan. Data yang dihapus tidak bisa dikembalikan dari LMS, hanya dari cadangan. TP, KKTP, pengaturan admin, data siswa/guru/kelas, serta nilai tugas dan ujian <b>tidak</b> ikut terhapus.</div><div id="hpbox"><div class="skel"></div></div></div>`);
   try{HPU.o=await api('a.hapusOpsi',{});hpGambar()}catch(e){fail(e)}}
 function hpGambar(){const o=HPU.o;
-  $('#hpbox').innerHTML=`<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px"><div><label>Tahun ajaran</label><select id="hpth" onchange="hpKelasIsi()">${o.tahun.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div>
-  <div><label>Semester</label><select id="hpsem"><option value="">Semua semester</option><option>Ganjil</option><option>Genap</option></select></div>
-  <div><label>Kelas</label><select id="hpkl"></select></div></div>
-  <h3 style="margin-top:14px">Yang dihapus</h3>${o.kategori.map(k=>`<label style="display:block;margin:4px 0"><input type="checkbox" class="hpk" value="${esc(k.id)}" onchange="hpReset()"> <b>${esc(k.nama)}</b><br><small>${esc(k.ket)}</small></label>`).join('')}
-  <p><label><input type="checkbox" id="hpcad" checked> Buat cadangan database dulu (disarankan)</label></p>
-  <p><button class="btn" onclick="hpHitung(this)">Hitung</button></p><div id="hphasil"></div>`;hpKelasIsi();
+  $('#hpbox').innerHTML=`<div class="rx-kartu"><h3><span class="rx-no">1</span>Pilih lingkup</h3><p class="rx-ket">Hanya data pada tahun ajaran, semester, dan kelas ini yang dihitung dan dihapus.</p>
+    <div class="rx-form"><div><label for="hpth">Tahun ajaran</label><select id="hpth" onchange="hpKelasIsi()">${o.tahun.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div>
+    <div><label for="hpsem">Semester</label><select id="hpsem"><option value="">Semua semester</option><option>Ganjil</option><option>Genap</option></select></div>
+    <div><label for="hpkl">Kelas</label><select id="hpkl"></select></div></div></div>
+  <div class="rx-kartu"><h3><span class="rx-no">2</span>Pilih data yang dihapus</h3><p class="rx-ket">Centang satu atau lebih. Tidak ada yang terpilih sebelumnya, supaya tidak terhapus tanpa sengaja.</p>
+    <div class="rx-aksi" style="margin:0 0 10px"><button type="button" class="btn sm ghost" onclick="hpSemua(true)">Pilih semua</button><button type="button" class="btn sm ghost" onclick="hpSemua(false)">Kosongkan</button><span id="hpjmlpilih" class="rx-chip rx-abu">0 dipilih</span></div>
+    <div class="rx-kisi">${o.kategori.map(k=>`<label class="rx-pilih"><input type="checkbox" class="hpk" value="${esc(k.id)}" onchange="hpReset()"><span><b>${esc(k.nama)}</b><small>${esc(k.ket)}</small></span></label>`).join('')}</div></div>
+  <div class="rx-kartu"><h3><span class="rx-no">3</span>Hitung dulu, baru hapus</h3><p class="rx-ket">Tombol Hitung hanya menghitung, belum ada yang dihapus. Penghapusan baru bisa dijalankan setelah Anda mengetik jumlah barisnya.</p>
+    <label class="rx-pilih rx-ringkas" style="max-width:420px"><input type="checkbox" id="hpcad" checked><span><b>Buat cadangan database dulu</b><small>Disarankan. Cadangan disimpan di Google Drive.</small></span></label>
+    <div class="rx-aksi"><button class="btn" onclick="hpHitung(this)">Hitung</button></div><div id="hphasil"></div></div>`;hpKelasIsi();
   ['hpth','hpsem','hpkl'].forEach(i=>$('#'+i).addEventListener('change',hpReset))}
+function hpSemua(v){document.querySelectorAll('.hpk').forEach(x=>{x.checked=v});hpReset()}
 function hpKelasIsi(){const th=$('#hpth').value;$('#hpkl').innerHTML='<option value="">Semua kelas</option>'+HPU.o.kelas.filter(k=>k.Tahun_Ajaran===th).map(k=>`<option value="${esc(k.Kelas_ID)}">${esc(k.Nama)}</option>`).join('');hpReset()}
-function hpReset(){HPU.cek=null;if($('#hphasil'))$('#hphasil').innerHTML=''}
+function hpReset(){HPU.cek=null;if($('#hphasil'))$('#hphasil').innerHTML='';const n=document.querySelectorAll('.hpk:checked').length,e=$('#hpjmlpilih');if(e){e.textContent=n+' dipilih';e.className='rx-chip '+(n?'rx-ok':'rx-abu')}}
 function hpP(){return{Tahun_Ajaran:$('#hpth').value,Semester:$('#hpsem').value,Kelas_ID:$('#hpkl').value,kategori:[...document.querySelectorAll('.hpk:checked')].map(x=>x.value)}}
 async function hpHitung(b){const p=hpP();if(!p.kategori.length){toast('Centang minimal satu jenis data',1);return}b.disabled=true;
   try{const r=await api('a.hapusCek',p);HPU.cek=r;const lingkup=`${esc(p.Tahun_Ajaran)}, ${p.Semester?esc(p.Semester):'semua semester'}, ${p.Kelas_ID?esc($('#hpkl').selectedOptions[0].text):'<b>SEMUA kelas</b>'}`;
-    $('#hphasil').innerHTML=`<p>Lingkup: ${lingkup}</p><div class="tw"><table><tr><th>Jenis data</th><th>Baris</th></tr>${r.perKat.map(k=>`<tr><td>${esc(k.nama)}</td><td>${k.jumlah}</td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${r.total}</b></td></tr></table></div>`+
-      (r.total?(r.lewatBatas?'<p style="color:#c0392b">Terlalu banyak baris. Persempit lingkup (pilih semester atau satu kelas).</p>':`<p>Untuk melanjutkan, ketik jumlah total (<b>${r.total}</b>) di kotak ini:</p><p><input id="hpjml" inputmode="numeric" style="width:120px" placeholder="${r.total}"> <button class="btn" style="background:#c0392b" onclick="hpJalan(this)">Hapus sekarang</button></p>`):'<p>Tidak ada data yang cocok.</p>')}
+    $('#hphasil').innerHTML=`<div class="rx-info" style="margin-top:14px"><b>Lingkup:</b> ${lingkup}</div><div class="tw"><table class="rx-tabel"><tr><th>Jenis data</th><th style="text-align:right">Baris</th></tr>${r.perKat.map(k=>`<tr><td>${esc(k.nama)}</td><td style="text-align:right">${k.jumlah}</td></tr>`).join('')}<tr><td><b>Total</b></td><td style="text-align:right"><b>${r.total}</b></td></tr></table></div>`+
+      (r.total?(r.lewatBatas?'<div class="rx-awas">Terlalu banyak baris. Persempit lingkup (pilih semester atau satu kelas).</div>':`<div class="rx-awas"><b>Konfirmasi.</b> Untuk melanjutkan, ketik jumlah total (<b>${r.total}</b>) di kotak ini lalu tekan Hapus.<div class="rx-aksi"><input id="hpjml" inputmode="numeric" style="width:130px" placeholder="${r.total}"><button class="btn bad" onclick="hpJalan(this)">Hapus sekarang</button></div></div>`):'<div class="rx-info">Tidak ada data yang cocok dengan pilihan ini.</div>')}
   catch(e){fail(e)}b.disabled=false}
 async function hpJalan(b){const p=hpP(),j=Number($('#hpjml').value);if(!HPU.cek||j!==HPU.cek.total){toast('Jumlah yang diketik harus sama dengan total',1);return}
   if(!confirm('Hapus '+j+' baris data rapor? Tindakan ini tidak bisa dibatalkan dari LMS.'))return;
   p.jumlah=j;p.cadangan=$('#hpcad').checked;b.disabled=true;
-  try{const r=await api('a.hapusJalan',p);HPU.cek=null;$('#hphasil').innerHTML=`<p style="color:#1b8a5a"><b>${r.dihapus} baris dihapus.</b>${r.cadangan?' Cadangan: '+esc(r.cadangan)+'.':' Tanpa cadangan.'}</p><ul>${r.perKat.map(k=>`<li>${esc(k.nama)}: ${k.jumlah}</li>`).join('')}</ul>`;toast('Selesai')}
+  try{const r=await api('a.hapusJalan',p);HPU.cek=null;$('#hphasil').innerHTML=`<div class="rx-info" style="margin-top:14px;border-left-color:#1b8a5a"><b>${r.dihapus} baris dihapus.</b>${r.cadangan?' Cadangan: '+esc(r.cadangan)+'.':' Tanpa cadangan.'}<ul style="margin:6px 0 0 18px">${r.perKat.map(k=>`<li>${esc(k.nama)}: ${k.jumlah}</li>`).join('')}</ul></div>`;toast('Selesai')}
   catch(e){fail(e)}b.disabled=false}
 rlMenu('Admin','a-hapus','Hapus Massal Data Rapor','a-erakun');
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{HPU.o=null;HPU.cek=null});
 Object.assign(VIEWS,{'a-hapus':vAHapus});
 </script>
-
 <script>
 
 
