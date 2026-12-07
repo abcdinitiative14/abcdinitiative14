@@ -3385,6 +3385,15 @@ VIEWS.kampus=()=>{KP.neg='';vKampus()};
 .ux-aksi .ux-lbl{font-size:12.5px;color:#5b7478;min-width:92px}
 .ux-awas{border:1px solid #f0c9c4;border-left:4px solid #c0392b;background:#fdf1ef;border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.45;margin:10px 0}
 .ux-info{border:1px solid var(--line);border-left:4px solid var(--teal);background:var(--mist);border-radius:10px;padding:10px 14px;font-size:13.5px;line-height:1.45;margin:10px 0}
+.ux-atas{display:grid;grid-template-columns:minmax(150px,1fr) minmax(250px,1.5fr) auto;gap:20px;align-items:stretch}
+.ux-info1{min-width:0}.ux-judul{font-size:18px!important}
+.ux-gab{margin:0!important;font-size:14px;line-height:1.6}
+.ux-tengah{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ux-tengah>div{display:flex;gap:12px;align-items:baseline}.ux-tengah>div>span{flex:none;width:58px;font-size:12.5px;color:#5b7478}.ux-tengah>div>div{font-size:15px;line-height:1.4;min-width:0}
+@media (max-width:760px){.ux-atas{grid-template-columns:1fr}}
+.ux-side{display:flex;flex-direction:column;justify-content:space-evenly;gap:2px;min-width:176px;padding:6px 14px;background:rgba(11,124,132,.07);border:1px solid rgba(11,124,132,.14);border-radius:12px}
+.ux-side>div{display:flex;align-items:baseline;gap:10px}.ux-side b{font-size:15px;line-height:1.3;min-width:62px;text-align:center}.ux-side span{font-size:12px;color:#5b7478}
+@media (max-width:560px){.ux-side{flex-direction:row;flex-wrap:wrap;width:100%;gap:6px 18px}.ux-side>div{flex-direction:column;gap:0}.ux-side b{text-align:left;min-width:0}}
 .ux-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin-top:14px}
 .ux-grid .btn{width:100%;margin:0;justify-content:center;text-align:center;white-space:nowrap}
 .ujopt{display:block;max-width:100%;max-height:240px;border-radius:6px;margin:4px 0}
@@ -3461,11 +3470,10 @@ function uLoad(){if(UJ.req)return;UJ.req=1;if(MEM.ug)uDraw();
 const uxChip=(t,c)=>`<span class="ux-chip ux-${c||'abu'}">${t}</span>`;
 const uxSt=s=>uxChip(esc(s),s==='Aktif'?'ok':s==='Ditutup'?'warn':'abu');
 function uxSbChip(u){const s=u.Sb;if(!s||s.Mode!=='supabase')return '';return uxChip('Supabase','tl')+(!s.Terbit?uxChip('Belum diterbitkan','bad'):s.Perlu_Ulang?uxChip('Perlu terbit ulang','bad'):'')}
-function uxKartu(u){const id=esc(u.Ujian_ID);
-  return `<div class="ux-kartu"><p class="ux-judul">${esc(u.Judul)}</p>
-  <div class="ux-chips">${uxSt(u.Status)}${u.Tinjau?uxChip('Tinjauan terbuka','tl'):''}${u.Seb?uxChip('Wajib SEB','tl'):''}${uxSbChip(u)}</div>
-  <p class="ux-meta">${esc(u.Kelas)} &middot; ${esc(u.Mapel)} &middot; ${ujJt(u)} &middot; ${u.Durasi} menit<br>${esc(u.Mulai_Teks)} s.d. ${esc(u.Selesai_Teks)}</p>
-  <div class="ux-stat"><div><b>${u.Soal}</b><span>soal</span></div><div><b>${u.Selesai_N}/${u.Siswa}</b><span>murid selesai</span></div><div><b>${u.Mulai_N}</b><span>sudah mulai</span></div></div>
+function uxKartu(u){const id=esc(u.Ujian_ID),r=(k,v)=>`<div><span>${k}</span><div>${v}</div></div>`;
+  return `<div class="ux-kartu"><div class="ux-atas"><div class="ux-info1"><p class="ux-judul">${esc(u.Judul)}</p></div>
+  <div class="ux-tengah">${r('Status','<div class="ux-chips" style="margin:0">'+uxSt(u.Status)+(u.Tinjau?uxChip('Tinjauan terbuka','tl'):'')+(u.Seb?uxChip('Wajib SEB','tl'):'')+uxSbChip(u)+'</div>')}<p class="ux-meta ux-gab">${esc(u.Kelas)} &middot; ${esc(u.Mapel)} &middot; ${ujJt(u)} &middot; ${u.Durasi} menit<br>${esc(u.Mulai_Teks)} s.d. ${esc(u.Selesai_Teks)}</p></div>
+  <div class="ux-side"><div><b>${u.Soal}</b><span>soal</span></div><div><b>${u.Selesai_N}/${u.Siswa}</b><span>murid selesai</span></div><div><b>${u.Mulai_N}</b><span>sudah mulai</span></div></div></div>
   <div class="ux-grid"><button class="btn sm" onclick="uSoal('${id}')">Soal</button><button class="btn ghost sm" onclick="uHasil('${id}')">Hasil</button><button class="btn ghost sm" onclick="uCetak('${id}','list')">Cetak soal</button><button class="btn ghost sm" onclick="uTinjau('${id}')">${u.Tinjau?'Tutup tinjauan':'Buka tinjauan'}</button><button class="btn ghost sm" onclick="uSeb('${id}')">${u.Seb?'Lepas wajib SEB':'Wajib SEB'}</button><button class="btn ghost sm" onclick="uForm('${id}')">Edit</button><button class="btn bad sm" onclick="uDel('${id}')">Hapus</button></div></div>`}
 function uDraw(){const l=MEM.ug&&MEM.ug.filter(u=>!UJ.pair||u.Kelas_ID+'|'+u.Mapel_ID===UJ.pair);if(!MEM.ug||!$('#ub'))return;
   $('#ub').innerHTML=l.length?l.map(uxKartu).join(''):'<div class="empty">Belum ada ujian. Klik "Buat ujian".</div>'}
@@ -3520,7 +3528,7 @@ const ujArab=l=>{l=(l||[]).map(x=>ujOptParse(x).t).filter(x=>String(x==null?'':x
 const UJ_HAR=['\u0623','\u0628','\u062c','\u062f','\u0647\u0640'];
 const ujHuruf=(k,ar)=>ar?UJ_HAR[k]:'ABCDE'[k];
 const ujLabel=(l,ar)=>ar?(l==='ST'?['\u0645\u0637\u0627\u0628\u0642','\u063a\u064a\u0631 \u0645\u0637\u0627\u0628\u0642']:['\u0635\u062d','\u062e\u0637\u0623']):(l==='ST'?['Sesuai','Tidak sesuai']:['Benar','Salah']);
-const ujKunciTeks=q=>q.Jenis==='SESI'?'':q.Jenis==='URA'?'-':q.Jenis==='BS'?q.Kunci.split('').join(' '):q.Kunci.split('').join(', ');
+const ujKunciTeks=q=>q.Jenis==='SESI'?'':q.Jenis==='URA'?'-':q.Jenis==='BS'?q.Kunci.split('').join(' '):q.Jenis==='PG'&&q.Kunci.indexOf('|')>=0?q.Kunci.split('|').join(' atau '):q.Kunci.split('').join(', ');
 function uSoalDraw(){const c=UJ.cur,u=c.ujian,l=c.soal,lock=c.terkunci,ac=u.Acak||{},nS=l.filter(x=>x.Jenis==='SESI').length;
   MT(`<div class="row" style="justify-content:space-between"><h2>${esc(u.Judul)}</h2><button class="btn ghost" onclick="uHome()">Kembali</button></div>
   <div class="ux-kartu"><div class="ux-chips" style="margin-top:0">${uxSt(u.Status)}${uxChip(ujJt(u),'abu')}</div>
@@ -3535,31 +3543,32 @@ function ukBuka(sid){const l=UJ.cur.soal,q=l.find(x=>x.Soal_ID===sid),el=$('#kk-
   UK.sid=sid;UK.q=q;UK.k='';
   const no=l.findIndex(x=>x.Soal_ID===sid)+1,tx=o=>ujIn(ujRingkas(ujOptParse(o).t||'(gambar)',140));let pil;
   if(q.Jenis==='BS'){const lb=ujLabel(q.Label,false);pil=q.Opsi.map((o,i)=>`<p style="margin:6px 0"><b>${i+1}.</b> ${tx(o)}<br><label style="font-weight:400;margin-right:14px"><input type="radio" name="kk-b${i}" value="B" style="width:auto" ${q.Kunci[i]==='B'?'checked':''}> ${lb[0]}</label><label style="font-weight:400"><input type="radio" name="kk-b${i}" value="S" style="width:auto" ${q.Kunci[i]==='S'?'checked':''}> ${lb[1]}</label></p>`).join('')}
-  else{const t=q.Jenis==='PGK'?'checkbox':'radio';pil=q.Opsi.map((o,i)=>`<label style="display:block;font-weight:400;margin:4px 0"><input type="${t}" name="kk-k" value="${'ABCDE'[i]}" style="width:auto" ${q.Kunci.indexOf('ABCDE'[i])>=0?'checked':''}> <b>${'ABCDE'[i]}.</b> ${tx(o)}</label>`).join('')}
-  el.innerHTML=`<div class="card" style="margin-bottom:14px"><div class="cb"><h3 style="margin-top:0">Koreksi kunci soal ${no}</h3><p>${ujIn(ujRingkas(q.Pertanyaan,220))}</p><p><small>Kunci sekarang: <b>${esc(ujKunciTeks(q))}</b>. Pilih kunci yang BENAR:</small></p><div id="kk-in" onchange="$('#kk-hasil').innerHTML=''">${pil}</div>
+  else{const t='checkbox';pil=q.Opsi.map((o,i)=>`<label style="display:block;font-weight:400;margin:4px 0"><input type="${t}" name="kk-k" value="${'ABCDE'[i]}" style="width:auto" ${q.Kunci.indexOf('ABCDE'[i])>=0?'checked':''}> <b>${'ABCDE'[i]}.</b> ${tx(o)}</label>`).join('')}
+  el.innerHTML=`<div class="card" style="margin-bottom:14px"><div class="cb"><h3 style="margin-top:0">Koreksi kunci soal ${no}</h3><p>${ujIn(ujRingkas(q.Pertanyaan,220))}</p><p><small>Kunci sekarang: <b>${esc(ujKunciTeks(q))}</b>. Pilih kunci yang BENAR:</small></p>${q.Jenis==='PG'?'<p class="ux-info" style="margin:0 0 8px">Centang <b>satu</b> jawaban untuk satu kunci. Centang <b>dua</b> bila kedua jawaban sama-sama dianggap benar: murid cukup memilih salah satunya (ini bukan pilihan ganda kompleks).</p>':''}<div id="kk-in" onchange="$('#kk-hasil').innerHTML=''">${pil}</div>
   <p class="row"><button class="btn sm" id="kk-go" onclick="ukCek()">Lihat dampak</button><button class="btn ghost sm" onclick="$('#kk-form').innerHTML=''">Batal</button></p><small>Belum ada yang berubah sampai Anda menekan Terapkan koreksi.</small><div id="kk-hasil"></div></div></div>`;
   el.scrollIntoView({behavior:'smooth',block:'start'})}
+const ukT=(j,k)=>j==='PG'&&String(k).indexOf('|')>=0?String(k).split('|').join(' atau '):String(k);
 function ukKunci(){const q=UK.q;
   if(q.Jenis==='BS')return q.Opsi.map((_,i)=>{const e=document.querySelector('input[name=kk-b'+i+']:checked');return e?e.value:'-'}).join('');
-  return [...document.querySelectorAll('input[name=kk-k]:checked')].map(e=>e.value).join('')}
+  return [...document.querySelectorAll('input[name=kk-k]:checked')].map(e=>e.value).join(q.Jenis==='PG'?'|':'')}
 async function ukCek(){const b=$('#kk-go');b.disabled=true;b.textContent='Menghitung dampak...';
   try{const k=ukKunci(),r=await api('soal.koreksiKunci',{Ujian_ID:UJ.cur.ujian.Ujian_ID,Soal_ID:UK.sid,Kunci:k,cek:true});UK.k=k;ukHasil(r)}
-  catch(e){fail(e)}finally{b.disabled=false;b.textContent='Lihat dampak'}}
+  catch(e){fail(/tidak dikenal/i.test(e.message)?new Error('Server belum diperbarui: pasang Ujian.gs terbaru di Apps Script, lalu buat versi deploy baru.'):e)}finally{b.disabled=false;b.textContent='Lihat dampak'}}
 function ukHasil(r){const a=v=>v===''||v==null?'-':esc(String(v)),nilai=x=>x===1?'benar':x===0?'salah':x;
   const tb=r.Terdampak?`<div class="tw" style="max-height:320px;overflow:auto"><table><tr><th>Nama</th><th>Nilai soal ini</th><th>Skor lama</th><th>Skor baru</th></tr>${r.Murid.map(m=>`<tr><td>${esc(m.Nama)}${m.Remedial?' <small>(remedial)</small>':''}</td><td>${a(nilai(m.Dari))} &rarr; ${a(nilai(m.Ke))}</td><td>${a(m.Lama)}</td><td><b>${a(m.Baru)}</b></td></tr>`).join('')}</table></div>`:'<p><small>Tidak ada skor murid yang berubah. Kunci tetap akan diganti untuk murid yang belum mengumpulkan.</small></p>';
   const w=[];if(r.Disalin)w.push('Skor ujian ini sudah disalin ke buku Nilai. Setelah koreksi, salin ulang agar nilai di sana ikut berubah.');
   if(r.Remedial)w.push(r.Remedial+' murid memakai program remedial. Nilai awal remedial yang sudah tercatat tidak ikut dihitung ulang.');
   if(r.Supabase)w.push('Ujian ini memakai Supabase: kunci dan skor yang dilihat murid ikut diperbarui di sana.');
   if(r.Berjalan)w.push(r.Berjalan+' murid masih mengerjakan; mereka otomatis dinilai dengan kunci baru.');
-  $('#kk-hasil').innerHTML=`<hr><p><b>Kunci ${esc(r.Kunci_Lama)} &rarr; ${esc(r.Kunci_Baru)}</b></p><p>Sudah mengumpulkan: ${r.Selesai} murid. Skor berubah: <b>${r.Terdampak}</b> murid (naik ${r.Naik}, turun ${r.Turun}).</p>${tb}${w.map(x=>'<p><small>'+esc(x)+'</small></p>').join('')}
+  $('#kk-hasil').innerHTML=`<hr><p><b>Kunci ${esc(ukT(r.Jenis,r.Kunci_Lama))} &rarr; ${esc(ukT(r.Jenis,r.Kunci_Baru))}</b></p><p>Sudah mengumpulkan: ${r.Selesai} murid. Skor berubah: <b>${r.Terdampak}</b> murid (naik ${r.Naik}, turun ${r.Turun}).</p>${tb}${w.map(x=>'<p><small>'+esc(x)+'</small></p>').join('')}
   <p><label style="font-weight:400"><input type="checkbox" id="kk-ok" style="width:auto"> Saya sudah memeriksa dampaknya dan setuju mengganti kunci serta menghitung ulang skor murid di atas.</label></p><p class="row"><button class="btn" id="kk-ap" onclick="ukTerap()">Terapkan koreksi</button></p><small>Skor lama disimpan sebagai cadangan. Nilai uraian yang sudah Anda beri tidak diubah.</small>`}
 async function ukTerap(){if(!$('#kk-ok')||!$('#kk-ok').checked)return toast('Centang persetujuan dulu',1);const b=$('#kk-ap');b.disabled=true;b.textContent='Memproses...';
   try{const id=UJ.cur.ujian.Ujian_ID,r=await api('soal.koreksiKunci',{Ujian_ID:id,Soal_ID:UK.sid,Kunci:UK.k,Konfirmasi:true});UJ.cur=await api('u.soal',{id});uSoalDraw();
     toast('Kunci diganti. '+r.Terdampak+' skor murid dihitung ulang.'+(r.Disalin?' Salin ulang skor ke buku Nilai.':''))}
-  catch(e){fail(e);b.disabled=false;b.textContent='Terapkan koreksi'}}
+  catch(e){fail(/tidak dikenal/i.test(e.message)?new Error('Server belum diperbarui: pasang Ujian.gs terbaru di Apps Script, lalu buat versi deploy baru.'):e);b.disabled=false;b.textContent='Terapkan koreksi'}}
 
- 
-
+/* ---------- GURU: poin soal ---------- */
+// Poin bawaan = 100 dibagi jumlah soal (sama dengan aturan server ujPoinBawaanOk_). Ujian lama tanpa Poin tampil 100 dibagi jumlah soal; skornya tetap cara lama (hasilnya sama persis).
 function ujPoinLama(){const s=(UJ.cur&&UJ.cur.soal||[]).filter(q=>q.Jenis!=='SESI');return s.length&&s.every(q=>q.Poin==null&&q.Jenis!=='URA')?Math.round(10000/s.length)/100:null}
 function ujPoinDef(tambah){const s=(UJ.cur.soal||[]).filter(q=>q.Jenis!=='SESI');if(s.some(q=>q.Jenis==='URA'))return null;
   if(s.length){const v=s.map(q=>q.Poin!=null?Number(q.Poin):1),mn=Math.min(...v),mx=Math.max(...v),t=v.reduce((a,b)=>a+b,0);if(mx-mn>0.0101||!((mn===1&&mx===1)||Math.abs(t-100)<=0.05))return null}
@@ -4382,6 +4391,7 @@ function csIsiSoal(c){let no=0,key='',h='',kepala='';const ins={PG:c.ins_pg,PGK:
 function csKunciTabel(c){let no=0;const rows=CS.d.soal.filter(q=>q.Jenis!=='SESI').map(q=>{no++;const ar=ujArab(q.Opsi||[]),kun=String(q.Kunci||'');let k='';
     if(q.Jenis==='BS'){const st=q.Label==='ST';k=(q.Opsi||[]).map((o,i)=>csHuruf(i,ar)+'. '+(kun[i]==='B'?(st?'Setuju':'B'):kun[i]==='S'?(st?'Tidak Setuju':'S'):'-')).join('&nbsp;&nbsp; ')}
     else if(q.Jenis==='URA')k='Bobot '+esc(q.Bobot)+(kun?'<div style="white-space:pre-wrap">'+esc(kun)+'</div>':'');
+    else if(q.Jenis==='PG'&&kun.indexOf('|')>=0)k=kun.split('|').map(h=>esc(csHuruf('ABCDE'.indexOf(h),ar))).join(' atau ');
     else k=kun.split('').filter(Boolean).map(h=>esc(csHuruf('ABCDE'.indexOf(h),ar))).join(', ');
     return '<tr class="sq"><td style="text-align:center">'+no+'</td><td>'+esc(UJX_JENIS[q.Jenis]||q.Jenis)+'</td><td>'+k+(CS.pemb&&q.Pembahasan?'<div class="pb"><b>Pembahasan:</b> '+ujPa(q.Pembahasan)+'</div>':'')+'</td>'+(c.poin?'<td style="text-align:center">'+csPoin(q)+'</td>':'')+'</tr>'});
   return '<table class="cs-kn"><tr><th style="width:11mm">No</th><th style="width:36mm">Jenis</th><th>Kunci jawaban</th>'+(c.poin?'<th style="width:16mm">Poin</th>':'')+'</tr>'+rows.join('')+'</table>'}
