@@ -13731,63 +13731,62 @@ VIEWS['g-tp']=vTp;
 <script>
 
 
-const ST={sem:'Ganjil',gl:null,wd:null,ad:null,th:''};
-const stChip=s=>{const c={Draf:'var(--line)',Dikirim:'#ffe8a3',Diterima:'#c9f3ee',Dikembalikan:'#ffd0cc'}[s]||'var(--line)';return `<span style="background:${c};color:var(--ink);padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600">${esc(s)}</span>`};
-const stSemSel=fn=>`<select id="stsem" onchange="ST.sem=this.value;${fn}()">${['Ganjil','Genap'].map(x=>`<option ${x===ST.sem?'selected':''}>${x}</option>`).join('')}</select>`;
-const stIsi=(b)=>`${b.terisi}/${b.siswa} terisi, ${b.lengkap}/${b.siswa} lengkap`;
-
-/* ---------- GURU ---------- */
-function vGStatus(){
-  MT(`<h2>Kirim Nilai ke Wali Kelas</h2><p><small>Setelah nilai selesai diisi, kirim ke wali kelas. Nilai yang sudah dikirim atau diterima terkunci. Bila dikembalikan, perbaiki lalu kirim lagi.</small></p><div class="row" style="gap:8px">${stSemSel('stGMuat')}</div><div id="stb" style="margin-top:12px"><div class="skel"></div></div>`);
-  stGMuat()}
-async function stGMuat(){const sem=ST.sem;$('#stb').innerHTML='<div class="skel"></div>';
-  try{const l=await api('g.statusDaftar',{Semester:sem});if(ST.sem!==sem||!$('#stb'))return;ST.gl=l;stGGambar()}
-  catch(e){if($('#stb'))$('#stb').innerHTML='';fail(e)}}
-function stGGambar(){const l=ST.gl;
-  if(!l.length){$('#stb').innerHTML='<p>Anda belum mengampu mata pelajaran di kelas mana pun.</p>';return}
-  $('#stb').innerHTML=`<div class="tw"><table><tr><th>Kelas</th><th>Mata pelajaran</th><th>Kelengkapan</th><th>Status</th><th></th></tr>${l.map((b,i)=>`<tr><td>${esc(b.Kelas)}</td><td>${esc(b.Mapel)}</td><td>${stIsi(b)}</td><td>${stChip(b.Status)}${b.Status==='Dikembalikan'&&b.Catatan?`<div><small>Catatan wali kelas: ${esc(b.Catatan)}</small></div>`:''}</td>
-    <td>${b.Status==='Draf'||b.Status==='Dikembalikan'?`<button class="btn sm" onclick="stKirim(${i},this)">Kirim</button>`:b.Status==='Dikirim'?`<button class="btn sm ghost" onclick="stTarik(${i},this)">Tarik kembali</button>`:'<small>Diterima</small>'}</td></tr>`).join('')}</table></div>`}
-async function stKirim(i,b,konf){const x=ST.gl[i];b.disabled=true;
-  try{const r=await api('g.statusKirim',{Kelas_ID:x.Kelas_ID,Mapel_ID:x.Mapel_ID,Semester:ST.sem,Konfirmasi:konf===true});
-    if(r.perlu){b.disabled=false;if(await ask(r.peringatan.join('\n')+'\n\nTetap kirim?',{title:'Nilai belum lengkap',ok:'Tetap kirim'}))return stKirim(i,b,true);return}
-    toast('Nilai dikirim ke wali kelas');stGMuat()}
-  catch(e){fail(e);b.disabled=false}}
-async function stTarik(i,b){const x=ST.gl[i];b.disabled=true;
-  try{await api('g.statusTarik',{Kelas_ID:x.Kelas_ID,Mapel_ID:x.Mapel_ID,Semester:ST.sem});toast('Nilai ditarik kembali');stGMuat()}
-  catch(e){fail(e);b.disabled=false}}
-
-/* ---------- WALI KELAS ---------- */
-function vWStatus(){
-  MT(`<h2>Terima Nilai dari Guru</h2><p><small>Periksa nilai tiap mata pelajaran, lalu terima atau kembalikan dengan catatan. Rapor dan ekspor e-rapor sebaiknya dibuat setelah semua berstatus Diterima.</small></p><div id="rlbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="rlbox" style="margin-top:12px"></div>`);
-  rlBar('stWMuat').then(ok=>{if(ok)stWMuat()})}
-async function stWMuat(){const k=RL.wk,s=RL.sem;$('#rlbox').innerHTML='<div class="skel"></div>';
-  try{const d=await api('w.statusKelas',{Kelas_ID:k,Semester:s});if(RL.wk!==k||RL.sem!==s||!$('#rlbox'))return;ST.wd=d;stWGambar()}
-  catch(e){if($('#rlbox'))$('#rlbox').innerHTML='';fail(e)}}
-function stWGambar(){const d=ST.wd,r=d.ringkas;
-  $('#rlbox').innerHTML=`<p><b>${esc(d.Kelas)}</b> &middot; ${r.Diterima} dari ${r.total} diterima &middot; ${r.Dikirim} menunggu &middot; ${r.Dikembalikan} dikembalikan &middot; ${r.Draf} belum dikirim</p>
-  <div class="tw"><table><tr><th>Mata pelajaran</th><th>Guru</th><th>Kelengkapan</th><th>Status</th><th></th></tr>${d.baris.map((b,i)=>`<tr><td>${esc(b.Mapel)}</td><td>${esc(b.Guru)}</td><td>${stIsi(b)}${b.kurang.length&&b.Status!=='Diterima'?`<div><small>Belum lengkap: ${esc(b.kurang.slice(0,5).join(', '))}${b.kurang.length>5?' ...':''}</small></div>`:''}</td><td>${stChip(b.Status)}</td>
-    <td>${b.Status==='Dikirim'?`<button class="btn sm" onclick="stPutus(${i},'terima',this)">Terima</button> `:''}${b.Status==='Dikirim'||b.Status==='Diterima'?`<input id="stc${i}" placeholder="Catatan untuk guru" maxlength="500" style="width:170px"> <button class="btn sm ghost" onclick="stPutus(${i},'kembali',this)">Kembalikan</button>`:''}</td></tr>`).join('')}</table></div>`}
-async function stPutus(i,aksi,b,konf){const x=ST.wd.baris[i];b.disabled=true;const c=$('#stc'+i);
-  try{const r=await api('w.statusPutus',{Kelas_ID:RL.wk,Mapel_ID:x.Mapel_ID,Guru_ID:x.Guru_ID,Semester:RL.sem,Aksi:aksi,Catatan:c?c.value:'',Konfirmasi:konf===true});
-    if(r.perlu){b.disabled=false;if(await ask(r.peringatan.join('\n')+'\n\nTetap diterima?',{title:'Nilai belum lengkap',ok:'Tetap terima'}))return stPutus(i,aksi,b,true);return}
-    toast(aksi==='terima'?'Nilai diterima':'Nilai dikembalikan ke guru');stWMuat()}
-  catch(e){fail(e);b.disabled=false}}
+const PNGT={sem:'Ganjil',th:'',d:null,semua:false,teks:[],w:false};
+const pngtChip=(s,lewat)=>`${stChip(s)}${lewat?' <small style="color:var(--bad)">terkirim lewat tenggat</small>':''}`;
+const pngtSemSel=fn=>['Ganjil','Genap'].map(x=>`<option ${x===PNGT.sem?'selected':''}>${x}</option>`).join('');
+function pngtT(t){PNGT.teks.push(String(t==null?'':t));return PNGT.teks.length-1}
+async function pngtSalin(i,b){const t=PNGT.teks[i];
+  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(x){}a.remove()}
+  if(b){const l=b.textContent;b.textContent='Tersalin';setTimeout(()=>{b.textContent=l},1200)}toast('Pesan disalin, tinggal tempel di WhatsApp')}
+function pngtTenggatInfo(t){
+  if(!t.tgl)return '<small>Tenggat belum diatur.</small>';
+  const s=t.sisa,ket=s>1?s+' hari lagi':s===1?'besok':s===0?'hari ini':'lewat '+(-s)+' hari';
+  return `Tenggat: <b>${esc(t.tglIndo)}</b> <span style="color:${t.terlambat?'var(--bad)':'inherit'}">(${ket})</span>`}
+function pngtKartu(g,admin){
+  const i=pngtT(g.pesan),ada=g.belum>0;
+  const wa=admin&&g.nomor&&g.pesan?`<a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(g.nomor)}?text=${encodeURIComponent(g.pesan)}">Buka WhatsApp</a>`:'';
+  return `<details ${ada?'open':''} style="margin:6px 0;border-left:4px solid ${ada?(g.telat?'#c0392b':'#e0a800'):'#1b8a5a'};padding:4px 10px">
+    <summary><b>${esc(g.Guru)}</b> &middot; ${ada?`<span style="color:${g.telat?'var(--bad)':'inherit'}">${g.belum} belum kirim${g.kembali?' ('+g.kembali+' dikembalikan)':''}</span>`:'<span style="color:#1b8a5a">semua sudah dikirim</span>'} <small>dari ${g.total} mapel &middot; ${g.diterima} diterima &middot; ${g.dikirim} menunggu wali</small></summary>
+    <div class="tw"><table><tr><th>Kelas</th><th>Mata pelajaran</th><th>Status</th><th>Terisi</th><th>Dikirim</th></tr>${g.item.map(x=>`<tr><td>${esc(x.Kelas)}</td><td>${esc(x.Mapel)}</td><td>${pngtChip(x.Status,x.lewat)}${x.Status==='Dikembalikan'&&x.Catatan?`<div><small>${esc(x.Catatan)}</small></div>`:''}</td><td>${x.terisi}/${x.siswa}</td><td>${x.Dikirim?esc(x.Dikirim):'<small>-</small>'}</td></tr>`).join('')}</table></div>
+    ${ada?`<p class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="pngtSalin(${i},this)">Salin Pesan WhatsApp</button>${wa}</p>`:''}</details>`}
+function pngtGambar(){const d=PNGT.d,r=d.ringkas,admin=!PNGT.w;PNGT.teks=[];
+  const daftar=d.guru.filter(g=>PNGT.semua||g.belum>0);
+  const grup=d.pesanGrup?`<button class="btn" onclick="pngtSalin(${pngtT(d.pesanGrup)},this)">Salin rekap untuk grup guru</button>`:'';
+  $('#pgisi').innerHTML=`<p>${pngtTenggatInfo(d.tenggat)}</p>
+  <p><b>${r.guruBelum}</b> dari ${r.guru} guru masih punya nilai yang belum dikirim (${r.itemBelum} dari ${r.item} mapel${r.guruTelat?', <span style="color:var(--bad)">'+r.guruTelat+' guru melewati tenggat</span>':''}).</p>
+  <p class="row" style="gap:10px;flex-wrap:wrap;align-items:center">${grup}<label style="font-size:13px"><input type="checkbox" ${PNGT.semua?'checked':''} onchange="PNGT.semua=this.checked;pngtGambar()"> Tampilkan juga guru yang sudah selesai</label></p>
+  ${daftar.length?daftar.map(g=>pngtKartu(g,admin)).join(''):'<p>Semua guru sudah mengirim nilainya.</p>'}
+  ${admin&&r.guruBelum&&!d.adaNomor?'<p><small>Tombol Buka WhatsApp tidak tampil karena tabel guru belum punya kolom nomor WhatsApp/HP yang terbaca. Tombol Salin tetap bisa dipakai.</small></p>':''}
+  <p><small>Pesan hanya disalin; tidak ada yang dikirim otomatis. Guru yang statusnya Dikirim sudah ditangani dan menunggu wali kelas.</small></p>`}
 
 /* ---------- ADMIN ---------- */
-function vAStatus(){
-  M(`<h2>Pemantauan Nilai</h2><div id="stab"><div class="skel"></div></div>`);stAMuat()}
-async function stAMuat(){
-  try{const d=await api('a.statusRekap',{Tahun_Ajaran:ST.th,Semester:ST.sem});if(!$('#stab'))return;ST.ad=d;
-    $('#stab').innerHTML=`<div class="row" style="gap:8px;flex-wrap:wrap">${stSemSel('stAMuat')}<select id="stth" onchange="ST.th=this.value;stAMuat()"><option value="">Semua tahun ajaran</option>${d.tahunList.map(t=>`<option ${t===ST.th?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
-    <div class="tw" style="margin-top:12px"><table><tr><th>Kelas</th><th>Mapel x guru</th><th>Diterima</th><th>Dikirim</th><th>Dikembalikan</th><th>Belum dikirim</th></tr>${d.kelas.map(k=>`<tr><td>${esc(k.Kelas)}</td><td>${k.total}</td><td><b>${k.Diterima}</b></td><td>${k.Dikirim}</td><td>${k.Dikembalikan}</td><td>${k.Draf}</td></tr>`).join('')||'<tr><td colspan="6">Belum ada data.</td></tr>'}</table></div>`}
-  catch(e){if($('#stab'))$('#stab').innerHTML='';fail(e)}}
+function vAPengingat(){PNGT.w=false;
+  M(`<h2>Pengingat Pengiriman Nilai</h2><p><small>Atur tenggat pengiriman nilai, pantau guru yang belum mengirim, lalu salin pesan WhatsApp pengingatnya.</small></p><div id="pgbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="pgten" style="margin-top:10px"></div><div id="pgisi" style="margin-top:10px"><div class="skel"></div></div>`);pngtMuat()}
+async function pngtMuat(){const sem=PNGT.sem,th=PNGT.th;$('#pgisi').innerHTML='<div class="skel"></div>';
+  try{const d=await api('a.pengingat',{Tahun_Ajaran:th,Semester:sem});if(!$('#pgisi')||PNGT.sem!==sem)return;PNGT.d=d;PNGT.th=d.Tahun_Ajaran;
+    $('#pgbar').innerHTML=`<select id="pgth" onchange="PNGT.th=this.value;pngtMuat()">${d.tahunList.map(t=>`<option ${t===d.Tahun_Ajaran?'selected':''}>${esc(t)}</option>`).join('')}</select><select onchange="PNGT.sem=this.value;pngtMuat()">${pngtSemSel()}</select>`;
+    $('#pgten').innerHTML=`<div style="border-left:4px solid #1b8a5a;padding:8px 12px;background:rgba(0,0,0,.03)"><b>Tenggat pengiriman nilai</b> (${esc(d.Tahun_Ajaran)}, ${esc(d.Semester)})
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center"><input type="date" id="pgtgl" value="${esc(d.tenggat.tgl)}"><input id="pgcat" maxlength="300" placeholder="Catatan tambahan di pesan (opsional)" value="${esc(d.tenggat.cat)}" style="min-width:260px;flex:1"><button class="btn sm" onclick="pngtSimpanTenggat(this)">Simpan tenggat</button>${d.tenggat.tgl?`<button class="btn sm ghost" onclick="pngtHapusTenggat(this)">Hapus</button>`:''}</div></div>`;
+    pngtGambar()}
+  catch(e){if($('#pgisi'))$('#pgisi').innerHTML='';fail(e)}}
+async function pngtSimpanTenggat(b){const tgl=$('#pgtgl').value;if(!tgl){toast('Isi tanggal tenggat dulu');return}
+  b.disabled=true;try{await api('a.pengingatTenggat',{Tahun_Ajaran:PNGT.d.Tahun_Ajaran,Semester:PNGT.sem,tgl:tgl,cat:$('#pgcat').value});toast('Tenggat tersimpan');pngtMuat()}catch(e){fail(e);b.disabled=false}}
+async function pngtHapusTenggat(b){if(!await ask('Hapus tenggat semester ini?',{title:'Hapus tenggat',ok:'Hapus',bad:true}))return;
+  b.disabled=true;try{await api('a.pengingatTenggat',{Tahun_Ajaran:PNGT.d.Tahun_Ajaran,Semester:PNGT.sem,tgl:'',cat:''});toast('Tenggat dihapus');pngtMuat()}catch(e){fail(e);b.disabled=false}}
 
-rlMenu('Guru','g-status','Kirim Nilai','g-icp');rlMenu('Wali Kelas','g-status','Kirim Nilai','g-icp');
-rlMenu('Wali Kelas','w-status','Terima Nilai','w-binaan');rlMenu('Admin','a-status','Pemantauan Nilai','a-nilai');
-(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{ST.gl=ST.wd=ST.ad=null;ST.th=''});
-Object.assign(VIEWS,{'g-status':vGStatus,'w-status':vWStatus,'a-status':vAStatus});
+/* ---------- WALI KELAS ---------- */
+function vWPengingat(){PNGT.w=true;
+  MT(`<h2>Pantau Pengiriman Nilai</h2><p><small>Guru di kelas Anda yang belum mengirim nilai, lengkap dengan pesan WhatsApp pengingat yang tinggal disalin. Tenggat diatur oleh admin.</small></p><div id="rlbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="rlbox" style="margin-top:12px"><div id="pgisi"></div></div>`);
+  rlBar('pngtWMuat').then(ok=>{if(ok)pngtWMuat()})}
+async function pngtWMuat(){const k=RL.wk,s=RL.sem;if(!$('#rlbox'))return;$('#rlbox').innerHTML='<div id="pgisi"><div class="skel"></div></div>';
+  try{const d=await api('w.pengingat',{Kelas_ID:k,Semester:s});if(RL.wk!==k||RL.sem!==s||!$('#pgisi'))return;PNGT.d=d;pngtGambar()}
+  catch(e){if($('#pgisi'))$('#pgisi').innerHTML='';fail(e)}}
+
+rlMenu('Admin','a-pengingat','Pengingat Nilai','a-status');
+rlMenu('Wali Kelas','w-pengingat','Pantau Kirim Nilai','w-status');
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{PNGT.d=null;PNGT.th='';PNGT.teks=[]});
+Object.assign(VIEWS,{'a-pengingat':vAPengingat,'w-pengingat':vWPengingat});
 </script>
-
 <script>
 
 
@@ -14563,63 +14562,62 @@ Object.assign(VIEWS,{'w-salin':vWSalin,'a-pilbawaan':vAPilBawaan});
 <script>
 
 
-const PGU={sem:'Ganjil',th:'',d:null,semua:false,teks:[],w:false};
-const pgChip=(s,lewat)=>`${stChip(s)}${lewat?' <small style="color:var(--bad)">terkirim lewat tenggat</small>':''}`;
-const pgSemSel=fn=>['Ganjil','Genap'].map(x=>`<option ${x===PGU.sem?'selected':''}>${x}</option>`).join('');
-function pgT(t){PGU.teks.push(String(t==null?'':t));return PGU.teks.length-1}
-async function pgSalin(i,b){const t=PGU.teks[i];
+const PNGT={sem:'Ganjil',th:'',d:null,semua:false,teks:[],w:false};
+const pngtChip=(s,lewat)=>`${stChip(s)}${lewat?' <small style="color:var(--bad)">terkirim lewat tenggat</small>':''}`;
+const pngtSemSel=fn=>['Ganjil','Genap'].map(x=>`<option ${x===PNGT.sem?'selected':''}>${x}</option>`).join('');
+function pngtT(t){PNGT.teks.push(String(t==null?'':t));return PNGT.teks.length-1}
+async function pngtSalin(i,b){const t=PNGT.teks[i];
   try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(x){}a.remove()}
   if(b){const l=b.textContent;b.textContent='Tersalin';setTimeout(()=>{b.textContent=l},1200)}toast('Pesan disalin, tinggal tempel di WhatsApp')}
-function pgTenggatInfo(t){
+function pngtTenggatInfo(t){
   if(!t.tgl)return '<small>Tenggat belum diatur.</small>';
   const s=t.sisa,ket=s>1?s+' hari lagi':s===1?'besok':s===0?'hari ini':'lewat '+(-s)+' hari';
   return `Tenggat: <b>${esc(t.tglIndo)}</b> <span style="color:${t.terlambat?'var(--bad)':'inherit'}">(${ket})</span>`}
-function pgKartu(g,admin){
-  const i=pgT(g.pesan),ada=g.belum>0;
+function pngtKartu(g,admin){
+  const i=pngtT(g.pesan),ada=g.belum>0;
   const wa=admin&&g.nomor&&g.pesan?`<a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(g.nomor)}?text=${encodeURIComponent(g.pesan)}">Buka WhatsApp</a>`:'';
   return `<details ${ada?'open':''} style="margin:6px 0;border-left:4px solid ${ada?(g.telat?'#c0392b':'#e0a800'):'#1b8a5a'};padding:4px 10px">
     <summary><b>${esc(g.Guru)}</b> &middot; ${ada?`<span style="color:${g.telat?'var(--bad)':'inherit'}">${g.belum} belum kirim${g.kembali?' ('+g.kembali+' dikembalikan)':''}</span>`:'<span style="color:#1b8a5a">semua sudah dikirim</span>'} <small>dari ${g.total} mapel &middot; ${g.diterima} diterima &middot; ${g.dikirim} menunggu wali</small></summary>
-    <div class="tw"><table><tr><th>Kelas</th><th>Mata pelajaran</th><th>Status</th><th>Terisi</th><th>Dikirim</th></tr>${g.item.map(x=>`<tr><td>${esc(x.Kelas)}</td><td>${esc(x.Mapel)}</td><td>${pgChip(x.Status,x.lewat)}${x.Status==='Dikembalikan'&&x.Catatan?`<div><small>${esc(x.Catatan)}</small></div>`:''}</td><td>${x.terisi}/${x.siswa}</td><td>${x.Dikirim?esc(x.Dikirim):'<small>-</small>'}</td></tr>`).join('')}</table></div>
-    ${ada?`<p class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="pgSalin(${i},this)">Salin Pesan WhatsApp</button>${wa}</p>`:''}</details>`}
-function pgGambar(){const d=PGU.d,r=d.ringkas,admin=!PGU.w;PGU.teks=[];
-  const daftar=d.guru.filter(g=>PGU.semua||g.belum>0);
-  const grup=d.pesanGrup?`<button class="btn" onclick="pgSalin(${pgT(d.pesanGrup)},this)">Salin rekap untuk grup guru</button>`:'';
-  $('#pgisi').innerHTML=`<p>${pgTenggatInfo(d.tenggat)}</p>
+    <div class="tw"><table><tr><th>Kelas</th><th>Mata pelajaran</th><th>Status</th><th>Terisi</th><th>Dikirim</th></tr>${g.item.map(x=>`<tr><td>${esc(x.Kelas)}</td><td>${esc(x.Mapel)}</td><td>${pngtChip(x.Status,x.lewat)}${x.Status==='Dikembalikan'&&x.Catatan?`<div><small>${esc(x.Catatan)}</small></div>`:''}</td><td>${x.terisi}/${x.siswa}</td><td>${x.Dikirim?esc(x.Dikirim):'<small>-</small>'}</td></tr>`).join('')}</table></div>
+    ${ada?`<p class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="pngtSalin(${i},this)">Salin Pesan WhatsApp</button>${wa}</p>`:''}</details>`}
+function pngtGambar(){const d=PNGT.d,r=d.ringkas,admin=!PNGT.w;PNGT.teks=[];
+  const daftar=d.guru.filter(g=>PNGT.semua||g.belum>0);
+  const grup=d.pesanGrup?`<button class="btn" onclick="pngtSalin(${pngtT(d.pesanGrup)},this)">Salin rekap untuk grup guru</button>`:'';
+  $('#pgisi').innerHTML=`<p>${pngtTenggatInfo(d.tenggat)}</p>
   <p><b>${r.guruBelum}</b> dari ${r.guru} guru masih punya nilai yang belum dikirim (${r.itemBelum} dari ${r.item} mapel${r.guruTelat?', <span style="color:var(--bad)">'+r.guruTelat+' guru melewati tenggat</span>':''}).</p>
-  <p class="row" style="gap:10px;flex-wrap:wrap;align-items:center">${grup}<label style="font-size:13px"><input type="checkbox" ${PGU.semua?'checked':''} onchange="PGU.semua=this.checked;pgGambar()"> Tampilkan juga guru yang sudah selesai</label></p>
-  ${daftar.length?daftar.map(g=>pgKartu(g,admin)).join(''):'<p>Semua guru sudah mengirim nilainya.</p>'}
+  <p class="row" style="gap:10px;flex-wrap:wrap;align-items:center">${grup}<label style="font-size:13px"><input type="checkbox" ${PNGT.semua?'checked':''} onchange="PNGT.semua=this.checked;pngtGambar()"> Tampilkan juga guru yang sudah selesai</label></p>
+  ${daftar.length?daftar.map(g=>pngtKartu(g,admin)).join(''):'<p>Semua guru sudah mengirim nilainya.</p>'}
   ${admin&&r.guruBelum&&!d.adaNomor?'<p><small>Tombol Buka WhatsApp tidak tampil karena tabel guru belum punya kolom nomor WhatsApp/HP yang terbaca. Tombol Salin tetap bisa dipakai.</small></p>':''}
   <p><small>Pesan hanya disalin; tidak ada yang dikirim otomatis. Guru yang statusnya Dikirim sudah ditangani dan menunggu wali kelas.</small></p>`}
 
 /* ---------- ADMIN ---------- */
-function vAPengingat(){PGU.w=false;
-  M(`<h2>Pengingat Pengiriman Nilai</h2><p><small>Atur tenggat pengiriman nilai, pantau guru yang belum mengirim, lalu salin pesan WhatsApp pengingatnya.</small></p><div id="pgbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="pgten" style="margin-top:10px"></div><div id="pgisi" style="margin-top:10px"><div class="skel"></div></div>`);pgMuat()}
-async function pgMuat(){const sem=PGU.sem,th=PGU.th;$('#pgisi').innerHTML='<div class="skel"></div>';
-  try{const d=await api('a.pengingat',{Tahun_Ajaran:th,Semester:sem});if(!$('#pgisi')||PGU.sem!==sem)return;PGU.d=d;PGU.th=d.Tahun_Ajaran;
-    $('#pgbar').innerHTML=`<select id="pgth" onchange="PGU.th=this.value;pgMuat()">${d.tahunList.map(t=>`<option ${t===d.Tahun_Ajaran?'selected':''}>${esc(t)}</option>`).join('')}</select><select onchange="PGU.sem=this.value;pgMuat()">${pgSemSel()}</select>`;
+function vAPengingat(){PNGT.w=false;
+  M(`<h2>Pengingat Pengiriman Nilai</h2><p><small>Atur tenggat pengiriman nilai, pantau guru yang belum mengirim, lalu salin pesan WhatsApp pengingatnya.</small></p><div id="pgbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="pgten" style="margin-top:10px"></div><div id="pgisi" style="margin-top:10px"><div class="skel"></div></div>`);pngtMuat()}
+async function pngtMuat(){const sem=PNGT.sem,th=PNGT.th;$('#pgisi').innerHTML='<div class="skel"></div>';
+  try{const d=await api('a.pengingat',{Tahun_Ajaran:th,Semester:sem});if(!$('#pgisi')||PNGT.sem!==sem)return;PNGT.d=d;PNGT.th=d.Tahun_Ajaran;
+    $('#pgbar').innerHTML=`<select id="pgth" onchange="PNGT.th=this.value;pngtMuat()">${d.tahunList.map(t=>`<option ${t===d.Tahun_Ajaran?'selected':''}>${esc(t)}</option>`).join('')}</select><select onchange="PNGT.sem=this.value;pngtMuat()">${pngtSemSel()}</select>`;
     $('#pgten').innerHTML=`<div style="border-left:4px solid #1b8a5a;padding:8px 12px;background:rgba(0,0,0,.03)"><b>Tenggat pengiriman nilai</b> (${esc(d.Tahun_Ajaran)}, ${esc(d.Semester)})
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center"><input type="date" id="pgtgl" value="${esc(d.tenggat.tgl)}"><input id="pgcat" maxlength="300" placeholder="Catatan tambahan di pesan (opsional)" value="${esc(d.tenggat.cat)}" style="min-width:260px;flex:1"><button class="btn sm" onclick="pgSimpanTenggat(this)">Simpan tenggat</button>${d.tenggat.tgl?`<button class="btn sm ghost" onclick="pgHapusTenggat(this)">Hapus</button>`:''}</div></div>`;
-    pgGambar()}
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center"><input type="date" id="pgtgl" value="${esc(d.tenggat.tgl)}"><input id="pgcat" maxlength="300" placeholder="Catatan tambahan di pesan (opsional)" value="${esc(d.tenggat.cat)}" style="min-width:260px;flex:1"><button class="btn sm" onclick="pngtSimpanTenggat(this)">Simpan tenggat</button>${d.tenggat.tgl?`<button class="btn sm ghost" onclick="pngtHapusTenggat(this)">Hapus</button>`:''}</div></div>`;
+    pngtGambar()}
   catch(e){if($('#pgisi'))$('#pgisi').innerHTML='';fail(e)}}
-async function pgSimpanTenggat(b){const tgl=$('#pgtgl').value;if(!tgl){toast('Isi tanggal tenggat dulu');return}
-  b.disabled=true;try{await api('a.pengingatTenggat',{Tahun_Ajaran:PGU.d.Tahun_Ajaran,Semester:PGU.sem,tgl:tgl,cat:$('#pgcat').value});toast('Tenggat tersimpan');pgMuat()}catch(e){fail(e);b.disabled=false}}
-async function pgHapusTenggat(b){if(!await ask('Hapus tenggat semester ini?',{title:'Hapus tenggat',ok:'Hapus',bad:true}))return;
-  b.disabled=true;try{await api('a.pengingatTenggat',{Tahun_Ajaran:PGU.d.Tahun_Ajaran,Semester:PGU.sem,tgl:'',cat:''});toast('Tenggat dihapus');pgMuat()}catch(e){fail(e);b.disabled=false}}
+async function pngtSimpanTenggat(b){const tgl=$('#pgtgl').value;if(!tgl){toast('Isi tanggal tenggat dulu');return}
+  b.disabled=true;try{await api('a.pengingatTenggat',{Tahun_Ajaran:PNGT.d.Tahun_Ajaran,Semester:PNGT.sem,tgl:tgl,cat:$('#pgcat').value});toast('Tenggat tersimpan');pngtMuat()}catch(e){fail(e);b.disabled=false}}
+async function pngtHapusTenggat(b){if(!await ask('Hapus tenggat semester ini?',{title:'Hapus tenggat',ok:'Hapus',bad:true}))return;
+  b.disabled=true;try{await api('a.pengingatTenggat',{Tahun_Ajaran:PNGT.d.Tahun_Ajaran,Semester:PNGT.sem,tgl:'',cat:''});toast('Tenggat dihapus');pngtMuat()}catch(e){fail(e);b.disabled=false}}
 
 /* ---------- WALI KELAS ---------- */
-function vWPengingat(){PGU.w=true;
+function vWPengingat(){PNGT.w=true;
   MT(`<h2>Pantau Pengiriman Nilai</h2><p><small>Guru di kelas Anda yang belum mengirim nilai, lengkap dengan pesan WhatsApp pengingat yang tinggal disalin. Tenggat diatur oleh admin.</small></p><div id="rlbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="rlbox" style="margin-top:12px"><div id="pgisi"></div></div>`);
-  rlBar('pgWMuat').then(ok=>{if(ok)pgWMuat()})}
-async function pgWMuat(){const k=RL.wk,s=RL.sem;if(!$('#rlbox'))return;$('#rlbox').innerHTML='<div id="pgisi"><div class="skel"></div></div>';
-  try{const d=await api('w.pengingat',{Kelas_ID:k,Semester:s});if(RL.wk!==k||RL.sem!==s||!$('#pgisi'))return;PGU.d=d;pgGambar()}
+  rlBar('pngtWMuat').then(ok=>{if(ok)pngtWMuat()})}
+async function pngtWMuat(){const k=RL.wk,s=RL.sem;if(!$('#rlbox'))return;$('#rlbox').innerHTML='<div id="pgisi"><div class="skel"></div></div>';
+  try{const d=await api('w.pengingat',{Kelas_ID:k,Semester:s});if(RL.wk!==k||RL.sem!==s||!$('#pgisi'))return;PNGT.d=d;pngtGambar()}
   catch(e){if($('#pgisi'))$('#pgisi').innerHTML='';fail(e)}}
 
 rlMenu('Admin','a-pengingat','Pengingat Nilai','a-status');
 rlMenu('Wali Kelas','w-pengingat','Pantau Kirim Nilai','w-status');
-(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{PGU.d=null;PGU.th='';PGU.teks=[]});
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{PNGT.d=null;PNGT.th='';PNGT.teks=[]});
 Object.assign(VIEWS,{'a-pengingat':vAPengingat,'w-pengingat':vWPengingat});
 </script>
-
 <script>
  
 const HPU={o:null,cek:null,kunci:''};
