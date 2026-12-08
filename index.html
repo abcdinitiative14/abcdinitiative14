@@ -3463,6 +3463,18 @@ VIEWS.kampus=()=>{KP.neg='';vKampus()};
 .opt.bs.arl{font-size:18px}
 .bsrow.ar{flex-direction:row-reverse}
 @media(max-width:560px){.bsrow{flex-direction:column;align-items:stretch}.bsrow.ar{flex-direction:column}.bsb{width:100%}.opt.bs{flex:1}}
+ 
+.ux-atas{display:flex;flex-wrap:wrap;gap:14px}
+.ux-info1{flex:1 1 200px}
+.ux-tengah{flex:3 1 300px;padding:10px 14px}
+.ux-tengah .ux-chips,.ux-r{flex-wrap:wrap;white-space:normal}
+.ux-r{text-align:center}.ux-r span{min-width:0;overflow-wrap:anywhere}
+.ux-duo{gap:8px 28px}
+.ux-side{flex:1 1 180px;flex-direction:row;flex-wrap:wrap;width:auto;min-width:0}
+.ux-side>div{flex:1 1 140px;flex-direction:row;gap:10px;padding:6px 10px}
+.ux-side b{min-width:0}.ux-side span{min-width:0;text-align:left}
+.ux-grid .btn{white-space:normal}
+.ux-gab:not(.ux-duo){flex-wrap:nowrap}
 </style>
 <script>
 
@@ -14381,6 +14393,8 @@ Object.assign(VIEWS,{'g-impor':vGImpor});
 
 
 const NWU={mapel:[],wb:null,batch:null,kelasTeks:{},admin:false,kelasAdmin:[]};
+
+(function(){const st=document.createElement('style');st.textContent='.nwx{max-width:980px}.nwx-kepala{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.nwx-nama{flex:1 1 160px;min-width:0}.nwx-pilih{flex:2 1 240px;min-width:0}.nwx-pilih select{width:100%;max-width:100%}.nwx-stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:10px}.nwx-stat>div{padding:8px 10px;text-align:center;background:rgba(11,124,132,.07);border:1px solid rgba(11,124,132,.14);border-radius:12px}.nwx-stat b{display:block;font-size:22px;line-height:1.2;color:var(--teal)}.nwx-stat span{font-size:12.5px;color:#5b7478}.nwx .uf-det{margin:8px 0 0;overflow-wrap:anywhere}.nwx .uf-det ul{margin:6px 0 0;padding-left:18px}.nwx .ux-grid.nwx-tombol{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}';document.head.appendChild(st)})();
 const nwP=r=>({Kelas_ID:RL.wk,Mapel_ID:r.key,Semester:RL.sem});
 function vWImpor(){
   NWU.admin=false;
@@ -14396,9 +14410,10 @@ const nwKunci=m=>m.guru.some(g=>g.status==='Dikirim'||g.status==='Diterima');
 function nwGambar(){
   if(!$('#rlbox'))return;
   if(NWU.batch){nwBatch();return}
-  $('#rlbox').innerHTML=`<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="nwf" accept=".xlsx,.csv" onchange="nwPilihFile(this)"></div>
-  <h3 style="margin-top:18px">Mata pelajaran di kelas ini</h3>
-  <div class="tw"><table><tr><th>Mapel</th><th>Guru pengampu</th><th>Status nilai</th></tr>${NWU.mapel.map(m=>`<tr><td>${esc(m.Mapel)}</td><td>${m.guru.map(g=>esc(g.nama)).join(', ')}</td><td>${m.guru.map(g=>esc(g.status)).join(', ')}${nwKunci(m)?' <small>(terkunci)</small>':''}</td></tr>`).join('')||'<tr><td colspan="3">Belum ada guru pengampu di kelas ini.</td></tr>'}</table></div>`}
+  const warna=t=>t==='Diterima'?'ok':t==='Dikirim'?'warn':'abu';
+  $('#rlbox').innerHTML=`<div class="nwx"><div class="ux-kartu"><h3>Unggah form nilai</h3><p class="ux-ket">Satu berkas .xlsx atau .csv, boleh banyak lembar.</p><input type="file" id="nwf" accept=".xlsx,.csv" onchange="nwPilihFile(this)"></div>
+  <h3 style="margin:18px 0 0">Mata pelajaran di kelas ini</h3>
+  ${NWU.mapel.map(m=>`<div class="ux-kartu nwx-kepala"><div class="nwx-nama"><p class="ux-judul">${esc(m.Mapel)}</p><div class="ux-meta">${m.guru.map(g=>esc(g.nama)).join(', ')}</div></div><div class="ux-chips">${m.guru.map(g=>`<span class="ux-chip ux-${warna(g.status)}">${esc(g.status)}</span>`).join('')}${nwKunci(m)?'<span class="ux-chip ux-bad">Terkunci</span>':''}</div></div>`).join('')||'<div class="empty">Belum ada guru pengampu di kelas ini.</div>'}</div>`}
 async function nwPilihFile(inp){const f=inp.files[0];if(!f)return;NWU.wb=null;NWU.batch=null;
   try{
     if(/\.csv$/i.test(f.name)){const g=nfCsvGrid(await f.text());NWU.wb={nama:['CSV'],baca:async()=>g}}
@@ -14412,26 +14427,32 @@ async function nwPilihFile(inp){const f=inp.files[0];if(!f)return;NWU.wb=null;NW
   catch(e){fail(e)}}
 const nwM=id=>NWU.mapel.find(m=>m.Mapel_ID===id)||null;
 function nwKelasCocok(sheet){const t=nfNorm(NWU.kelasTeks[sheet]),k=RL.kelas&&RL.kelas.find(x=>x.Kelas_ID===RL.wk),n=nfNorm(k&&k.Kelas);return !t||!n||t.indexOf(n)>=0||n.indexOf(t)>=0}
-function nwBatch(){const B=NWU.batch;
+const nwSiap=r=>!!(r.key&&r.cek&&r.cek.cocok&&!r.hasil&&!r.galat&&!(r.cek.kunci||[]).length);
+function nwBatch(){const B=NWU.batch;if(!$('#rlbox'))return;
   const opsi=r=>`<option value="">(lewati lembar ini)</option>`+NWU.mapel.map(m=>`<option value="${esc(m.Mapel_ID)}" ${m.Mapel_ID===r.key?'selected':''}>${r.kand.indexOf(m.Mapel_ID)>=0?'★ ':''}${esc(m.Mapel)} (${esc(m.guru.map(g=>g.nama).join(', '))})</option>`).join('');
-  const siap=B.filter(r=>r.key&&r.cek&&r.cek.cocok&&!r.hasil&&!(r.cek.kunci||[]).length).length,adaKom=B.some(r=>r.cek&&r.cek.adaKomentar);
-  $('#rlbox').innerHTML=`<p><b>Pasangkan lembar dengan mapel.</b> <small>★ = usulan dari nama lembar. Ubah bila keliru atau pilih "lewati". Tahap: Periksa semua, lalu Impor yang siap.</small></p>
-  <div class="tw"><table><tr><th>Lembar</th><th>Mapel</th><th>Hasil pemeriksaan</th></tr>${B.map((r,i)=>`<tr><td>${esc(r.sheet)}${nwKelasCocok(r.sheet)?'':`<br><small style="color:#c0392b">Lembar menyebut kelas "${esc(NWU.kelasTeks[r.sheet])}", bukan kelas ini</small>`}</td><td><select style="max-width:300px" onchange="nwPilih(${i},this.value)">${opsi(r)}</select></td><td>${nwStatus(r,i)}</td></tr>`).join('')}</table></div>
-  <p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" id="nwtr" checked> Impor tanda TP optimal / perlu ditingkatkan</label>${adaKom?'<label><input type="checkbox" id="nwkom" checked> Impor Teacher\'s Comment (mapel ICP)</label>':''}
-  <button class="btn sm" onclick="nwPeriksaSemua(this)">Periksa semua</button><button class="btn" onclick="nwImporSemua(this)" ${siap?'':'disabled'}>Impor yang siap (${siap})</button><button class="btn sm ghost" onclick="NWU.batch=null;NWU.wb=null;nwGambar()">Ganti berkas</button></p>`}
+  const siap=B.filter(nwSiap).length,adaKom=B.some(r=>r.cek&&r.cek.adaKomentar),dipakai=B.filter(r=>r.key).length;
+  $('#rlbox').innerHTML=`<div class="nwx"><div class="ux-kartu"><h3>Pasangkan lembar dengan mapel</h3><p class="ux-ket">★ = usulan dari nama lembar. Tekan <b>Periksa semua</b>, lalu <b>Impor yang siap</b>.</p>
+  <div class="ux-chips"><span class="ux-chip ux-abu">${B.length} lembar</span><span class="ux-chip ux-tl">${dipakai} dipakai</span><span class="ux-chip ux-ok">${siap} siap diimpor</span></div>
+  <div class="uf-cek" style="margin-top:10px"><label><input type="checkbox" id="nwtr" ${NWU.tr===false?'':'checked'} onchange="NWU.tr=this.checked"> Impor tanda TP optimal / perlu ditingkatkan</label>${adaKom?`<label><input type="checkbox" id="nwkom" ${NWU.kom===false?'':'checked'} onchange="NWU.kom=this.checked"> Impor Teacher's Comment (mapel ICP)</label>`:''}</div>
+  <div class="ux-grid nwx-tombol"><button class="btn sm" onclick="nwPeriksaSemua(this)">Periksa semua</button><button class="btn sm" onclick="nwImporSemua(this)" ${siap?'':'disabled'}>Impor yang siap (${siap})</button><button class="btn sm ghost" onclick="NWU.batch=null;NWU.wb=null;nwGambar()">Ganti berkas</button></div></div>
+  ${B.map((r,i)=>`<div class="ux-kartu"><div class="nwx-kepala"><div class="nwx-nama"><p class="ux-judul">${esc(r.sheet)}</p>${nwChip(r)}</div><div class="nwx-pilih"><select aria-label="Mapel untuk lembar ${esc(r.sheet)}" onchange="nwPilih(${i},this.value)">${opsi(r)}</select></div></div>
+  ${nwKelasCocok(r.sheet)?'':`<div class="ux-awas">Lembar menyebut kelas "${esc(NWU.kelasTeks[r.sheet])}", bukan kelas ini.</div>`}${nwStatus(r,i)}</div>`).join('')}</div>`}
+function nwChip(r){const c=r.cek,[w,t]=!r.key?['abu','Dilewati']:r.hasil?['ok','Terimpor']:r.galat?['bad','Gagal']:!c?['abu','Belum diperiksa']:(c.kunci||[]).length?['bad','Terkunci']:c.cocok?['tl','Siap diimpor']:['warn','Tidak ada siswa cocok'];
+  return `<div class="ux-chips"><span class="ux-chip ux-${w}">${t}</span></div>`}
 function nwStatus(r,i){
-  if(!r.key)return '<small>Dilewati</small>';
-  if(r.hasil)return `<small>${esc(r.hasil)}</small>`;
-  if(r.galat)return `<small style="color:#c0392b">${esc(r.galat)}</small>`;
-  const c=r.cek;if(!c)return '<small>Belum diperiksa</small>';
-  const l=(t,a)=>a&&a.length?`<div><small>${t}: ${a.map(nfBdi).join('; ')}</small></div>`:'';
-  return `<small>Guru: ${(c.guru||[]).map(esc).join(', ')}. ${c.cocok} siswa cocok, ${c.baru} nilai baru, ${c.ubah} diubah, ${c.sama} sama. T/R untuk ${c.siswaTanda} siswa.${c.dibulatkan>0?' '+c.dibulatkan+' nilai desimal dibulatkan.':''}</small>`
-    +((c.kunci||[]).length?`<div><small style="color:#c0392b">Terkunci: ${c.kunci.map(esc).join(', ')}. Kembalikan dulu lewat Terima Nilai.</small></div>`:'')
-    +(c.tpBaru&&c.tpBaru.length?`<div><small>TP baru yang dibuat otomatis saat impor (${c.tpBaru.length}): ${c.tpBaru.map(x=>nfBdi(String(x).slice(0,70))).join('; ')}</small></div>`:'')
-    +(c.tpPanjang&&c.tpPanjang.length?`<div><small style="color:#c0392b">TP terlalu panjang (lebih dari ${c.tpMaks||300} karakter), tidak dibuat: ${c.tpPanjang.map(x=>nfBdi(String(x).slice(0,60))+'...').join('; ')}</small></div>`:'')
-    +(c.tpGalat?`<div><small style="color:#c0392b">TP otomatis: ${esc(c.tpGalat)}</small></div>`:'')
-    +l('Nama tidak cocok (dilewati)',c.tidak)+l('Nama kembar',c.kembar)+l('TP tidak ditemukan',c.tpTidak)+l('Perlu dicek',c.galat)
-    +(c.saran||[]).map((q,j)=>`<div><small>Mirip: "${esc(q.nama)}" dengan <b>${esc(q.Nama_Siswa)}</b> <button class="btn sm ghost" onclick="nwPakai(${i},${j})">Pakai</button></small></div>`).join('')}
+  if(!r.key)return '';
+  if(r.hasil)return `<div class="ux-info">${esc(r.hasil)}</div>`;
+  if(r.galat)return `<div class="ux-awas">${esc(r.galat)}</div>`;
+  const c=r.cek;if(!c)return '';
+  const kotak=(n,t)=>`<div><b>${esc(n)}</b><span>${t}</span></div>`;
+  const daftar=(t,a)=>a&&a.length?`<details class="uf-det"><summary>${t} (${a.length})</summary><ul>${a.map(x=>`<li>${nfBdi(x)}</li>`).join('')}</ul></details>`:'';
+  return `<div class="ux-meta">Guru: ${(c.guru||[]).map(esc).join(', ')||'-'}${c.dibulatkan>0?' · '+c.dibulatkan+' nilai desimal dibulatkan':''}</div>
+  <div class="nwx-stat">${kotak(c.cocok,'siswa cocok')}${kotak(c.baru,'nilai baru')}${kotak(c.ubah,'diubah')}${kotak(c.sama,'sama')}${kotak(c.siswaTanda,'siswa bertanda T/R')}</div>`
+    +((c.kunci||[]).length?`<div class="ux-awas">Terkunci: ${c.kunci.map(esc).join(', ')}. Kembalikan dulu lewat Terima Nilai.</div>`:'')
+    +(c.tpGalat?`<div class="ux-awas">TP otomatis: ${esc(c.tpGalat)}</div>`:'')
+    +(c.saran||[]).map((q,j)=>`<div class="ux-info">Mirip: "${esc(q.nama)}" dengan <b>${esc(q.Nama_Siswa)}</b> <button class="btn sm ghost" onclick="nwPakai(${i},${j})">Pakai</button></div>`).join('')
+    +daftar('TP baru yang dibuat saat impor',c.tpBaru)+daftar('TP terlalu panjang (lebih dari '+(c.tpMaks||300)+' karakter), tidak dibuat',c.tpPanjang)
+    +daftar('TP tidak ditemukan',c.tpTidak)+daftar('Nama tidak cocok (dilewati)',c.tidak)+daftar('Nama kembar',c.kembar)+daftar('Perlu dicek',c.galat)}
 function nwPilih(i,v){const r=NWU.batch[i];r.key=v;r.cek=null;r.hasil='';r.galat='';r.alias={};nwBatch()}
 async function nwPeriksa(i){const r=NWU.batch[i];if(!r.key)return;r.galat='';r.cek=null;
   try{r.cek=await api('nw.cek',Object.assign(nwP(r),{grid:await NWU.wb.baca(r.sheet),Sheet:r.sheet,alias:r.alias}));if(r.cek.sheets)r.cek=null}
@@ -14450,7 +14471,7 @@ async function nwImporSemua(b){b.disabled=true;const B=NWU.batch,tr=!!($('#nwtr'
     nwBatch()}
   toast(ok+' lembar terimpor'+(gagal?', '+gagal+' gagal':''),gagal?1:0);nwBatch()}
 
-/* ---------- bersihkan nilai (revisi 28) ---------- */
+ 
 const NBU={baris:[],pilih:{},tr:true,kom:false,siap:null};
 function vWBersih(){
   MT(`<h2>Bersihkan Nilai Mapel</h2><p><small>Menghapus nilai mata pelajaran di kelas binaan dan semester ini, misalnya setelah salah impor. Sistem tidak menandai asal nilai, jadi <b>semua</b> nilai mapel yang dipilih ikut terhapus, termasuk yang diisi guru sendiri. Status kirim/terima tidak berubah. Mapel yang sudah Dikirim atau Diterima tidak bisa dibersihkan: kembalikan dulu lewat Terima Nilai. Sebelum menghapus, unduh cadangan CSV dulu.</small></p><div id="rlbar" class="row" style="margin:8px 0"></div><div id="rlbox"></div>`);
