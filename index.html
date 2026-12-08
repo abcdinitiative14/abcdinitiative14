@@ -3370,6 +3370,8 @@ async function kSeed(){try{await api('kampus.seed');await kReload();toast('Data 
 VIEWS.kampus=()=>{KP.neg='';vKampus()};
 </script>
 <style>
+.ux-edit{margin-top:12px;padding:9px 26px;font-size:14.5px;font-weight:700;border:1.5px solid var(--teal);color:var(--teal);background:#fff;border-radius:10px}
+.ux-edit:hover{background:rgba(11,124,132,.08)}
  
 .ux-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .ux-bar>h3{margin:0;font-size:18px}
@@ -3427,7 +3429,7 @@ VIEWS.kampus=()=>{KP.neg='';vKampus()};
 .ux-side b{font-size:22px;line-height:1.2;min-width:58px;text-align:center;color:var(--teal)}.ux-side span{font-size:13px;color:#5b7478;min-width:92px}
 .ux-duo{display:flex;align-items:center;justify-content:center;gap:34px}.ux-duo>div{display:flex;align-items:center;gap:10px}
 @media (max-width:560px){.ux-side{flex-direction:row;flex-wrap:wrap;width:100%}.ux-side>div{flex:1 1 90px;flex-direction:column;gap:0;padding:6px}.ux-side span{min-width:0;text-align:center}}
-.ux-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin-top:14px}
+.ux-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:14px}
 .ux-grid .btn{width:100%;margin:0;justify-content:center;text-align:center;white-space:nowrap}
 .ujopt{display:block;max-width:100%;max-height:240px;border-radius:6px;margin:4px 0}
 .ujthumb{height:34px;width:auto;max-width:72px;object-fit:cover;border-radius:4px;border:1px solid #cfdde3;flex:none}
@@ -3504,12 +3506,12 @@ const uxChip=(t,c)=>`<span class="ux-chip ux-${c||'abu'}">${t}</span>`;
 const uxSt=s=>uxChip(esc(s),s==='Aktif'?'ok':s==='Ditutup'?'warn':'abu');
 function uxSbChip(u){const s=u.Sb;if(!s||s.Mode!=='supabase')return '';return uxChip('Supabase','tl')+(!s.Terbit?uxChip('Belum diterbitkan','bad'):s.Perlu_Ulang?uxChip('Perlu terbit ulang','bad'):'')}
 function uxKartu(u){const id=esc(u.Ujian_ID),r=(k,v)=>`<div><span>${k}</span><div>${v}</div></div>`;
-  return `<div class="ux-kartu"><div class="ux-atas"><div class="ux-info1"><p class="ux-judul">${esc(u.Judul)}</p><p class="ux-sub">${esc(u.Mapel)}</p><p class="ux-sub ux-sub2">${esc(u.Kelas)}</p></div>
+  return `<div class="ux-kartu"><div class="ux-atas"><div class="ux-info1"><p class="ux-judul">${esc(u.Judul)}</p><p class="ux-sub">${esc(u.Mapel)}</p><p class="ux-sub ux-sub2">${esc(u.Kelas)}</p><button class="btn ghost ux-edit" onclick="uForm('${id}')">Edit</button></div>
   <div class="ux-tengah"><div class="ux-r"><span class="ux-lb">Status</span><div class="ux-chips" style="margin:0">${uxSt(u.Status)}${u.Tinjau?uxChip('Tinjauan terbuka','tl'):''}${u.Seb?uxChip('Wajib SEB','tl'):''}${uxSbChip(u)}</div></div>
   <div class="ux-r ux-gab ux-duo"><div><svg class="ux-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 12h6M9 16h4"/></svg><span>${ujJt(u)}</span></div><div><svg class="ux-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 3h5"/></svg><span>${u.Durasi} menit</span></div></div>
   <div class="ux-r ux-gab"><svg class="ux-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>${esc(u.Mulai_Teks)} s.d. ${esc(u.Selesai_Teks)}</span></div></div>
   <div class="ux-side"><div><b>${u.Soal}</b><span>soal</span></div><div><b>${u.Selesai_N}/${u.Siswa}</b><span>murid selesai</span></div><div><b>${u.Mulai_N}</b><span>sudah mulai</span></div></div></div>
-  <div class="ux-grid"><button class="btn sm" onclick="uSoal('${id}')">Soal</button><button class="btn ghost sm" onclick="uHasil('${id}')">Hasil</button><button class="btn ghost sm" onclick="uCetak('${id}','list')">Cetak soal</button><button class="btn ghost sm" onclick="uTinjau('${id}')">${u.Tinjau?'Tutup tinjauan':'Buka tinjauan'}</button><button class="btn ghost sm" onclick="uSeb('${id}')">${u.Seb?'Lepas wajib SEB':'Wajib SEB'}</button><button class="btn ghost sm" onclick="uForm('${id}')">Edit</button><button class="btn bad sm" onclick="uDel('${id}')">Hapus</button></div></div>`}
+  <div class="ux-grid"><button class="btn sm" onclick="uSoal('${id}')">Soal</button><button class="btn ghost sm" onclick="uHasil('${id}')">Hasil</button><button class="btn ghost sm" onclick="uCetak('${id}','list')">Cetak soal</button><button class="btn ghost sm" onclick="uTinjau('${id}')">${u.Tinjau?'Tutup tinjauan':'Buka tinjauan'}</button><button class="btn ghost sm" onclick="uSeb('${id}')">${u.Seb?'Lepas wajib SEB':'Wajib SEB'}</button><button class="btn bad sm" onclick="uDel('${id}')">Hapus</button></div></div>`}
 function uDraw(){const l=MEM.ug&&MEM.ug.filter(u=>!UJ.pair||u.Kelas_ID+'|'+u.Mapel_ID===UJ.pair);if(!MEM.ug||!$('#ub'))return;
   $('#ub').innerHTML=l.length?l.map(uxKartu).join(''):'<div class="empty">Belum ada ujian. Klik "Buat ujian".</div>'}
 
