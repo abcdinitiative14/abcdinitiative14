@@ -14410,7 +14410,7 @@ function nwBatch(){const B=NWU.batch;
   const siap=B.filter(r=>r.key&&r.cek&&r.cek.cocok&&!r.hasil&&!(r.cek.kunci||[]).length).length,adaKom=B.some(r=>r.cek&&r.cek.adaKomentar);
   $('#rlbox').innerHTML=`<p><b>Pasangkan lembar dengan mapel.</b> <small>★ = usulan dari nama lembar. Ubah bila keliru atau pilih "lewati". Tahap: Periksa semua, lalu Impor yang siap.</small></p>
   <div class="tw"><table><tr><th>Lembar</th><th>Mapel</th><th>Hasil pemeriksaan</th></tr>${B.map((r,i)=>`<tr><td>${esc(r.sheet)}${nwKelasCocok(r.sheet)?'':`<br><small style="color:#c0392b">Lembar menyebut kelas "${esc(NWU.kelasTeks[r.sheet])}", bukan kelas ini</small>`}</td><td><select style="max-width:300px" onchange="nwPilih(${i},this.value)">${opsi(r)}</select></td><td>${nwStatus(r,i)}</td></tr>`).join('')}</table></div>
-  <p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" id="nwtr" checked> Impor tanda TP optimal / perlu ditingkatkan</label>${adaKom?'<label><input type="checkbox" id="nwkom" checked> Impor Teacher\'s Comment (mapel ICP)</label>':''}
+  <p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" id="nwtr" checked> Impor tanda TP optimal / perlu ditingkatkan</label>${adaKom?'<label><input type="checkbox" id="nwkom"> Impor komentar guru (khusus mapel ICP)</label>':''}
   <button class="btn sm" onclick="nwPeriksaSemua(this)">Periksa semua</button><button class="btn" onclick="nwImporSemua(this)" ${siap?'':'disabled'}>Impor yang siap (${siap})</button><button class="btn sm ghost" onclick="NWU.batch=null;NWU.wb=null;nwGambar()">Ganti berkas</button></p>`}
 function nwStatus(r,i){
   if(!r.key)return '<small>Dilewati</small>';
@@ -14509,25 +14509,6 @@ function nwABar(){const el=$('#rlbar');if(!el)return;
   el.innerHTML=`<div><label for="na-k">Kelas</label><select id="na-k" style="max-width:300px" onchange="nwAPilih()">${NWU.kelasAdmin.map(k=>`<option value="${esc(k.Kelas_ID)}" ${k.Kelas_ID===RL.wk?'selected':''}>${esc(k.Kelas)} (${esc(k.Tahun_Ajaran)})</option>`).join('')}</select></div>
   <div><label for="na-s">Semester</label><select id="na-s" style="max-width:130px" onchange="nwAPilih()">${nwSems().map(x=>`<option ${x===RL.sem?'selected':''}>${x}</option>`).join('')}</select></div>`}
 function nwAPilih(){RL.wk=$('#na-k').value;RL.sem=$('#na-s').value;nwMuat()}
-/* ikon menu admin 'Impor Nilai Mapel': dipasang ulang bila menu digambar ulang */
-const NW_IKON='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="m9.5 13.5 2.5-2.5 2.5 2.5"/></svg>';
-const NW_IKON2='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5 7 21l5-3 5 3-1.5-7.5"/></svg>';
-const svgIk=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-const NW_IKON3=svgIk('<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>');   // bersihkan nilai (tempat sampah)
-const NW_IKON4=svgIk('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>');   // impor presensi (kalender centang)
-// ikon semua menu fitur baru: impor nilai mapel (admin dan wali), bersihkan nilai, impor presensi, impor nilai ekskul (admin dan wali)
-const NW_IKONTABEL={'a-impor':NW_IKON,'w-impor':NW_IKON,'w-bersih':NW_IKON3,'w-presensi':NW_IKON4,'a-ekskul':NW_IKON2,'w-ekskul':NW_IKON2};
-// letak menu: tiap menu baru dipindah tepat di bawah menu sejenis (supaya ikut kelompok yang sama, bukan "Lainnya")
-const NW_URUT=[['a-impor',['pengampu']],['a-ekskul',['a-impor']],['w-impor',['w-status','w-binaan']],['w-bersih',['w-impor']],['w-presensi',['w-bersih']],['w-ekskul',['w-presensi']]];
-function nwMenuTata(){const A=id=>document.querySelector('#side a[href$="/'+id+'"]');
-  NW_URUT.forEach(([id,acuan])=>{const a=A(id);if(!a)return;const r=acuan.map(A).find(Boolean);if(r&&r.nextElementSibling!==a&&r!==a)r.insertAdjacentElement('afterend',a)})}
-function nwIkonPasang(){Object.keys(NW_IKONTABEL).forEach(id=>nwIkonSatu(id,NW_IKONTABEL[id]));nwMenuTata()}
-function nwIkonSatu(id,svg){const a=document.querySelector('#side a[href$="/'+id+'"]');if(!a||a.dataset.nwIk)return;
-  const t=document.createElement('template');t.innerHTML=svg;const ik=t.content.firstChild,lama=a.querySelector('svg');
-  if(lama){ik.setAttribute('class',lama.getAttribute('class')||'');ik.setAttribute('width',lama.getAttribute('width')||'18');ik.setAttribute('height',lama.getAttribute('height')||'18');lama.replaceWith(ik)}
-  else{ik.style.cssText='margin-right:8px;vertical-align:-3px;flex:none';a.insertBefore(ik,a.firstChild)}
-  a.dataset.nwIk='1'}
-try{new MutationObserver(nwIkonPasang).observe(document.body,{childList:true,subtree:true});nwIkonPasang()}catch(e){}
 (function(){const m=typeof MENU!=='undefined'&&MENU.Admin;if(m&&!m.some(x=>x[0]==='a-impor')){const i=m.findIndex(x=>x[0]==='pengampu');m.splice(i<0?m.length:i+1,0,['a-impor','Impor Nilai Mapel'])}if(m&&!m.some(x=>x[0]==='a-ekskul')){const j=m.findIndex(x=>x[0]==='a-impor');m.splice(j<0?m.length:j+1,0,['a-ekskul','Impor Nilai Ekskul'])}})();
 
 /* ---------- impor presensi dari Excel rekap kelas (revisi 34, Wali Kelas) ----------
@@ -14539,7 +14520,7 @@ const psN=s=>String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(
 const psHuruf=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
 const psIdx=h=>{let n=0;for(const c of String(h))n=n*26+c.charCodeAt(0)-64;return n-1};
 const psBaris=r=>Array.isArray(r)?Object.fromEntries(r.map((v,j)=>[psHuruf(j),v])):(r||{});
-// lembar:[{nama, grid}] -> {bulan:[nama lembar terbaca], lewat:[lembar dilewati], siswa:{namaNorm:{nama,S,I,A,T,bulan}}}
+
 function psHitung(lembar){
   const out={bulan:[],lewat:[],siswa:{}};
   lembar.forEach(L=>{
@@ -14548,14 +14529,14 @@ function psHitung(lembar){
       if(kn){h=i;kNama=kn;const kh=ks.find(k=>psN(g[i][k])==='hadir');if(kh)kHadir=psIdx(kh)}}
     if(h<0||kHadir<0){out.lewat.push(L.nama);return}
     out.bulan.push(L.nama);
-    const awal=psIdx(kNama)+2;   // kolom tanggal pertama: setelah kolom nama dan kolom L/P
+    const awal=psIdx(kNama)+2;   
     for(let i=h+1;i<g.length;i++){
       const r=g[i],no=Number(String(r.A==null?'':r.A).replace(',','.')),nm=String(r[kNama]==null?'':r[kNama]).trim();
       if(!nm||!(no>0))continue;
       const k=psN(nm),o=out.siswa[k]=out.siswa[k]||{nama:nm,S:0,I:0,A:0,T:0,bulan:0};o.bulan++;
       for(let c=awal;c<kHadir;c++){const v=psN(r[psHuruf(c)]);if(v==='s')o.S++;else if(v==='i')o.I++;else if(v==='a')o.A++;else if(v==='t')o.T++}}});
   return out}
-// cocokkan murid di sistem dengan nama di Excel: persis dulu, lalu satu-satunya nama yang diawali nama yang lain
+
 function psCocok(siswa,hasil){
   const ks=Object.keys(hasil.siswa),pakai={},baris=[];
   siswa.forEach(x=>{const k=psN(x.Nama_Siswa);let q=hasil.siswa[k]?k:'';
@@ -14594,8 +14575,11 @@ async function psSimpan(b){const C=PSU.cocok;if(!C)return;
   try{await api('w.semSiswa',{Kelas_ID:PSU.wk,Semester:PSU.sem,siswa:sw});toast('Presensi tersimpan: '+Object.keys(sw).length+' murid');await psMuat()}
   catch(e){fail(e);b.disabled=false}}
 
-
-
+/* ---------- impor nilai ekskul (revisi 34, Wali Kelas dan Admin) ----------
+   Excel: lembar PENILAIAN (skala: Predikat A-D, rentang Nilai, kolom NARASI) + satu lembar per ekskul (Nama Siswa, NH, UAS, Nilai Akhir, Predikat).
+   Nilai akhir = rata-rata NH dan UAS yang terisi, dibulatkan (0,5 ke atas). Predikat: kolom Predikat di lembar bila terisi (A-D), bila kosong dari nilai akhir menurut skala.
+   KETERANGAN di rapor = NARASI predikat itu dari lembar skala. Ekskul disimpan ke daftar ekstrakurikuler murid di Rapor Semester (maksimal 5; ekskul bernama sama diperbarui, yang lain dibiarkan).
+   Wali Kelas: kelas binaannya (w.semData, w.semSiswa). Admin: semua kelas pada tahun ajaran yang dipilih (nw.semData, nw.semSiswa); satu berkas mengisi banyak kelas. */
 const EKU={admin:false,kelas:[],tahun:'',sem:'',hasil:null,rencana:null,nama:'',wajib:'Renang'};
 const ekAngka=v=>{if(v==null)return null;const t=String(v).trim().replace(',','.');return /^\d{1,3}(\.\d+)?$/.test(t)?Number(t):null};
 const ekJudul=t=>String(t||'').toLowerCase().replace(/\s+/g,' ').trim().replace(/(^|[\s\-\/])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
@@ -14691,6 +14675,18 @@ async function ekSimpan(b){const R=EKU.rencana;if(!R)return;b.disabled=true;let 
     if(!Object.keys(sw).length)continue;
     try{await api(EKU.admin?'nw.semSiswa':'w.semSiswa',{Kelas_ID:c.k.Kelas_ID,Semester:EKU.sem,siswa:sw});ok+=Object.keys(sw).length}catch(e){gagal++;c.galat='Gagal menyimpan: '+String(e&&e.message||e)}}
   toast('Ekskul tersimpan untuk '+ok+' murid'+(gagal?', '+gagal+' kelas gagal':''),gagal?1:0);await ekMuat()}
+
+
+
+const NW_TEMPAT={'w-presensi':'Wali Kelas','w-ekskul':'Wali Kelas','a-impor':'Rapor','a-ekskul':'Rapor'};
+const NW_KUNCI_BARU=['w-impor','w-bersih','w-presensi','w-ekskul','a-impor','a-ekskul'];
+function nwTata(gs){
+  if(!Array.isArray(gs))return gs;
+  const ambil=[];
+  gs.forEach(g=>{if(!g||!Array.isArray(g.items))return;g.items=g.items.filter(x=>{const t=NW_TEMPAT[x[0]];if(t&&g.l!==t&&gs.some(z=>z&&z.l===t)){ambil.push(x);return false}return true})});
+  ambil.forEach(x=>{const t=gs.find(z=>z&&z.l===NW_TEMPAT[x[0]]);let at=-1;t.items.forEach((y,i)=>{if(NW_KUNCI_BARU.indexOf(y[0])>=0)at=i});t.items.splice(at<0?t.items.length:at+1,0,x)});
+  return gs.filter(g=>!g||!Array.isArray(g.items)||g.items.length)}
+if(typeof dsGroups==='function'&&!dsGroups.nwTata){const asli=dsGroups;dsGroups=function(role,menus){return nwTata(asli(role,menus))};dsGroups.nwTata=1}
 
 rlMenu('Wali Kelas','w-impor','Impor Nilai Mapel Lain','w-status');
 rlMenu('Wali Kelas','w-bersih','Bersihkan Nilai Mapel','w-impor');
