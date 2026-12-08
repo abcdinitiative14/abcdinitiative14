@@ -253,6 +253,9 @@ body .nav .nd-m a.on{background:var(--mist);color:var(--deep)}
 .sl.on .sc>:nth-child(1){animation-delay:.25s}.sl.on .sc>:nth-child(2){animation-delay:.37s}.sl.on .sc>:nth-child(3){animation-delay:.49s}.sl.on .sc>:nth-child(n+4){animation-delay:.61s}
 .dots button{transition:width .6s cubic-bezier(.22,1,.36,1),background .6s}
 @media(prefers-reduced-motion:reduce){.sl,.sl.on,.sl img,.sl.on img{transition:none}.sl.on .sc>*{animation:none}}
+ 
+td,li,textarea,input:not([type]),input[type=text]{unicode-bidi:plaintext}
+[dir=rtl]{line-height:1.9}
 </style>
 </head>
 <body>
@@ -13928,6 +13931,65 @@ VIEWS['g-tp']=vTp;
 <script>
 
 
+const STN={sem:'Ganjil',gl:null,wd:null,ad:null,th:''};
+const stChip=s=>{const c={Draf:'var(--line)',Dikirim:'#ffe8a3',Diterima:'#c9f3ee',Dikembalikan:'#ffd0cc'}[s]||'var(--line)';return `<span style="background:${c};color:var(--ink);padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600">${esc(s)}</span>`};
+const stSemSel=fn=>`<select id="stsem" onchange="STN.sem=this.value;${fn}()">${['Ganjil','Genap'].map(x=>`<option ${x===STN.sem?'selected':''}>${x}</option>`).join('')}</select>`;
+const stIsi=(b)=>`${b.terisi}/${b.siswa} terisi, ${b.lengkap}/${b.siswa} lengkap`;
+
+/* ---------- GURU ---------- */
+function vGStatus(){
+  MT(`<h2>Kirim Nilai ke Wali Kelas</h2><p><small>Setelah nilai selesai diisi, kirim ke wali kelas. Nilai yang sudah dikirim atau diterima terkunci. Bila dikembalikan, perbaiki lalu kirim lagi.</small></p><div class="row" style="gap:8px">${stSemSel('stGMuat')}</div><div id="stb" style="margin-top:12px"><div class="skel"></div></div>`);
+  stGMuat()}
+async function stGMuat(){const sem=STN.sem;$('#stb').innerHTML='<div class="skel"></div>';
+  try{const l=await api('g.statusDaftar',{Semester:sem});if(STN.sem!==sem||!$('#stb'))return;STN.gl=l;stGGambar()}
+  catch(e){if($('#stb'))$('#stb').innerHTML='';fail(e)}}
+function stGGambar(){const l=STN.gl;
+  if(!l.length){$('#stb').innerHTML='<p>Anda belum mengampu mata pelajaran di kelas mana pun.</p>';return}
+  $('#stb').innerHTML=`<div class="tw"><table><tr><th>Kelas</th><th>Mata pelajaran</th><th>Kelengkapan</th><th>Status</th><th></th></tr>${l.map((b,i)=>`<tr><td>${esc(b.Kelas)}</td><td>${esc(b.Mapel)}</td><td>${stIsi(b)}</td><td>${stChip(b.Status)}${b.Status==='Dikembalikan'&&b.Catatan?`<div><small>Catatan wali kelas: ${esc(b.Catatan)}</small></div>`:''}</td>
+    <td>${b.Status==='Draf'||b.Status==='Dikembalikan'?`<button class="btn sm" onclick="stKirim(${i},this)">Kirim</button>`:b.Status==='Dikirim'?`<button class="btn sm ghost" onclick="stTarik(${i},this)">Tarik kembali</button>`:'<small>Diterima</small>'}</td></tr>`).join('')}</table></div>`}
+async function stKirim(i,b,konf){const x=STN.gl[i];b.disabled=true;
+  try{const r=await api('g.statusKirim',{Kelas_ID:x.Kelas_ID,Mapel_ID:x.Mapel_ID,Semester:STN.sem,Konfirmasi:konf===true});
+    if(r.perlu){b.disabled=false;if(await ask(r.peringatan.join('\n')+'\n\nTetap kirim?',{title:'Nilai belum lengkap',ok:'Tetap kirim'}))return stKirim(i,b,true);return}
+    toast('Nilai dikirim ke wali kelas');stGMuat()}
+  catch(e){fail(e);b.disabled=false}}
+async function stTarik(i,b){const x=STN.gl[i];b.disabled=true;
+  try{await api('g.statusTarik',{Kelas_ID:x.Kelas_ID,Mapel_ID:x.Mapel_ID,Semester:STN.sem});toast('Nilai ditarik kembali');stGMuat()}
+  catch(e){fail(e);b.disabled=false}}
+
+/* ---------- WALI KELAS ---------- */
+function vWStatus(){
+  MT(`<h2>Terima Nilai dari Guru</h2><p><small>Periksa nilai tiap mata pelajaran, lalu terima atau kembalikan dengan catatan. Rapor dan ekspor e-rapor sebaiknya dibuat setelah semua berstatus Diterima.</small></p><div id="rlbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="rlbox" style="margin-top:12px"></div>`);
+  rlBar('stWMuat').then(ok=>{if(ok)stWMuat()})}
+async function stWMuat(){const k=RL.wk,s=RL.sem;$('#rlbox').innerHTML='<div class="skel"></div>';
+  try{const d=await api('w.statusKelas',{Kelas_ID:k,Semester:s});if(RL.wk!==k||RL.sem!==s||!$('#rlbox'))return;STN.wd=d;stWGambar()}
+  catch(e){if($('#rlbox'))$('#rlbox').innerHTML='';fail(e)}}
+function stWGambar(){const d=STN.wd,r=d.ringkas;
+  $('#rlbox').innerHTML=`<p><b>${esc(d.Kelas)}</b> &middot; ${r.Diterima} dari ${r.total} diterima &middot; ${r.Dikirim} menunggu &middot; ${r.Dikembalikan} dikembalikan &middot; ${r.Draf} belum dikirim</p>
+  <div class="tw"><table><tr><th>Mata pelajaran</th><th>Guru</th><th>Kelengkapan</th><th>Status</th><th></th></tr>${d.baris.map((b,i)=>`<tr><td>${esc(b.Mapel)}</td><td>${esc(b.Guru)}</td><td>${stIsi(b)}${b.kurang.length&&b.Status!=='Diterima'?`<div><small>Belum lengkap: ${esc(b.kurang.slice(0,5).join(', '))}${b.kurang.length>5?' ...':''}</small></div>`:''}</td><td>${stChip(b.Status)}</td>
+    <td>${b.Status==='Dikirim'?`<button class="btn sm" onclick="stPutus(${i},'terima',this)">Terima</button> `:''}${b.Status==='Dikirim'||b.Status==='Diterima'?`<input id="stc${i}" placeholder="Catatan untuk guru" maxlength="500" style="width:170px"> <button class="btn sm ghost" onclick="stPutus(${i},'kembali',this)">Kembalikan</button>`:''}</td></tr>`).join('')}</table></div>`}
+async function stPutus(i,aksi,b,konf){const x=STN.wd.baris[i];b.disabled=true;const c=$('#stc'+i);
+  try{const r=await api('w.statusPutus',{Kelas_ID:RL.wk,Mapel_ID:x.Mapel_ID,Guru_ID:x.Guru_ID,Semester:RL.sem,Aksi:aksi,Catatan:c?c.value:'',Konfirmasi:konf===true});
+    if(r.perlu){b.disabled=false;if(await ask(r.peringatan.join('\n')+'\n\nTetap diterima?',{title:'Nilai belum lengkap',ok:'Tetap terima'}))return stPutus(i,aksi,b,true);return}
+    toast(aksi==='terima'?'Nilai diterima':'Nilai dikembalikan ke guru');stWMuat()}
+  catch(e){fail(e);b.disabled=false}}
+
+/* ---------- ADMIN ---------- */
+function vAStatus(){
+  M(`<h2>Pemantauan Nilai</h2><div id="stab"><div class="skel"></div></div>`);stAMuat()}
+async function stAMuat(){
+  try{const d=await api('a.statusRekap',{Tahun_Ajaran:STN.th,Semester:STN.sem});if(!$('#stab'))return;STN.ad=d;
+    $('#stab').innerHTML=`<div class="row" style="gap:8px;flex-wrap:wrap">${stSemSel('stAMuat')}<select id="stth" onchange="STN.th=this.value;stAMuat()"><option value="">Semua tahun ajaran</option>${d.tahunList.map(t=>`<option ${t===STN.th?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
+    <div class="tw" style="margin-top:12px"><table><tr><th>Kelas</th><th>Mapel x guru</th><th>Diterima</th><th>Dikirim</th><th>Dikembalikan</th><th>Belum dikirim</th></tr>${d.kelas.map(k=>`<tr><td>${esc(k.Kelas)}</td><td>${k.total}</td><td><b>${k.Diterima}</b></td><td>${k.Dikirim}</td><td>${k.Dikembalikan}</td><td>${k.Draf}</td></tr>`).join('')||'<tr><td colspan="6">Belum ada data.</td></tr>'}</table></div>`}
+  catch(e){if($('#stab'))$('#stab').innerHTML='';fail(e)}}
+
+rlMenu('Guru','g-status','Kirim Nilai','g-icp');rlMenu('Wali Kelas','g-status','Kirim Nilai','g-icp');
+rlMenu('Wali Kelas','w-status','Terima Nilai','w-binaan');rlMenu('Admin','a-status','Pemantauan Nilai','a-nilai');
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{STN.gl=STN.wd=STN.ad=null;STN.th=''});
+Object.assign(VIEWS,{'g-status':vGStatus,'w-status':vWStatus,'a-status':vAStatus});
+</script>
+<script>
+
+
 const RL={kelas:null,wk:'',sem:'Ganjil',cap:null,siswa:[],icp:null,gl:[],gp:'',gd:null,adm:null};
 
 
@@ -14146,66 +14208,10 @@ Object.assign(VIEWS,{'w-capaian':vWCapaian,'w-cetak':vWCetak,'w-icp':vWICP,'g-ic
 <script>
 
 
-const STN={sem:'Ganjil',gl:null,wd:null,ad:null,th:''};
-const stChip=s=>{const c={Draf:'var(--line)',Dikirim:'#ffe8a3',Diterima:'#c9f3ee',Dikembalikan:'#ffd0cc'}[s]||'var(--line)';return `<span style="background:${c};color:var(--ink);padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600">${esc(s)}</span>`};
-const stSemSel=fn=>`<select id="stsem" onchange="STN.sem=this.value;${fn}()">${['Ganjil','Genap'].map(x=>`<option ${x===STN.sem?'selected':''}>${x}</option>`).join('')}</select>`;
-const stIsi=(b)=>`${b.terisi}/${b.siswa} terisi, ${b.lengkap}/${b.siswa} lengkap`;
-
-/* ---------- GURU ---------- */
-function vGStatus(){
-  MT(`<h2>Kirim Nilai ke Wali Kelas</h2><p><small>Setelah nilai selesai diisi, kirim ke wali kelas. Nilai yang sudah dikirim atau diterima terkunci. Bila dikembalikan, perbaiki lalu kirim lagi.</small></p><div class="row" style="gap:8px">${stSemSel('stGMuat')}</div><div id="stb" style="margin-top:12px"><div class="skel"></div></div>`);
-  stGMuat()}
-async function stGMuat(){const sem=STN.sem;$('#stb').innerHTML='<div class="skel"></div>';
-  try{const l=await api('g.statusDaftar',{Semester:sem});if(STN.sem!==sem||!$('#stb'))return;STN.gl=l;stGGambar()}
-  catch(e){if($('#stb'))$('#stb').innerHTML='';fail(e)}}
-function stGGambar(){const l=STN.gl;
-  if(!l.length){$('#stb').innerHTML='<p>Anda belum mengampu mata pelajaran di kelas mana pun.</p>';return}
-  $('#stb').innerHTML=`<div class="tw"><table><tr><th>Kelas</th><th>Mata pelajaran</th><th>Kelengkapan</th><th>Status</th><th></th></tr>${l.map((b,i)=>`<tr><td>${esc(b.Kelas)}</td><td>${esc(b.Mapel)}</td><td>${stIsi(b)}</td><td>${stChip(b.Status)}${b.Status==='Dikembalikan'&&b.Catatan?`<div><small>Catatan wali kelas: ${esc(b.Catatan)}</small></div>`:''}</td>
-    <td>${b.Status==='Draf'||b.Status==='Dikembalikan'?`<button class="btn sm" onclick="stKirim(${i},this)">Kirim</button>`:b.Status==='Dikirim'?`<button class="btn sm ghost" onclick="stTarik(${i},this)">Tarik kembali</button>`:'<small>Diterima</small>'}</td></tr>`).join('')}</table></div>`}
-async function stKirim(i,b,konf){const x=STN.gl[i];b.disabled=true;
-  try{const r=await api('g.statusKirim',{Kelas_ID:x.Kelas_ID,Mapel_ID:x.Mapel_ID,Semester:STN.sem,Konfirmasi:konf===true});
-    if(r.perlu){b.disabled=false;if(await ask(r.peringatan.join('\n')+'\n\nTetap kirim?',{title:'Nilai belum lengkap',ok:'Tetap kirim'}))return stKirim(i,b,true);return}
-    toast('Nilai dikirim ke wali kelas');stGMuat()}
-  catch(e){fail(e);b.disabled=false}}
-async function stTarik(i,b){const x=STN.gl[i];b.disabled=true;
-  try{await api('g.statusTarik',{Kelas_ID:x.Kelas_ID,Mapel_ID:x.Mapel_ID,Semester:STN.sem});toast('Nilai ditarik kembali');stGMuat()}
-  catch(e){fail(e);b.disabled=false}}
-
-/* ---------- WALI KELAS ---------- */
-function vWStatus(){
-  MT(`<h2>Terima Nilai dari Guru</h2><p><small>Periksa nilai tiap mata pelajaran, lalu terima atau kembalikan dengan catatan. Rapor dan ekspor e-rapor sebaiknya dibuat setelah semua berstatus Diterima.</small></p><div id="rlbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="rlbox" style="margin-top:12px"></div>`);
-  rlBar('stWMuat').then(ok=>{if(ok)stWMuat()})}
-async function stWMuat(){const k=RL.wk,s=RL.sem;$('#rlbox').innerHTML='<div class="skel"></div>';
-  try{const d=await api('w.statusKelas',{Kelas_ID:k,Semester:s});if(RL.wk!==k||RL.sem!==s||!$('#rlbox'))return;STN.wd=d;stWGambar()}
-  catch(e){if($('#rlbox'))$('#rlbox').innerHTML='';fail(e)}}
-function stWGambar(){const d=STN.wd,r=d.ringkas;
-  $('#rlbox').innerHTML=`<p><b>${esc(d.Kelas)}</b> &middot; ${r.Diterima} dari ${r.total} diterima &middot; ${r.Dikirim} menunggu &middot; ${r.Dikembalikan} dikembalikan &middot; ${r.Draf} belum dikirim</p>
-  <div class="tw"><table><tr><th>Mata pelajaran</th><th>Guru</th><th>Kelengkapan</th><th>Status</th><th></th></tr>${d.baris.map((b,i)=>`<tr><td>${esc(b.Mapel)}</td><td>${esc(b.Guru)}</td><td>${stIsi(b)}${b.kurang.length&&b.Status!=='Diterima'?`<div><small>Belum lengkap: ${esc(b.kurang.slice(0,5).join(', '))}${b.kurang.length>5?' ...':''}</small></div>`:''}</td><td>${stChip(b.Status)}</td>
-    <td>${b.Status==='Dikirim'?`<button class="btn sm" onclick="stPutus(${i},'terima',this)">Terima</button> `:''}${b.Status==='Dikirim'||b.Status==='Diterima'?`<input id="stc${i}" placeholder="Catatan untuk guru" maxlength="500" style="width:170px"> <button class="btn sm ghost" onclick="stPutus(${i},'kembali',this)">Kembalikan</button>`:''}</td></tr>`).join('')}</table></div>`}
-async function stPutus(i,aksi,b,konf){const x=STN.wd.baris[i];b.disabled=true;const c=$('#stc'+i);
-  try{const r=await api('w.statusPutus',{Kelas_ID:RL.wk,Mapel_ID:x.Mapel_ID,Guru_ID:x.Guru_ID,Semester:RL.sem,Aksi:aksi,Catatan:c?c.value:'',Konfirmasi:konf===true});
-    if(r.perlu){b.disabled=false;if(await ask(r.peringatan.join('\n')+'\n\nTetap diterima?',{title:'Nilai belum lengkap',ok:'Tetap terima'}))return stPutus(i,aksi,b,true);return}
-    toast(aksi==='terima'?'Nilai diterima':'Nilai dikembalikan ke guru');stWMuat()}
-  catch(e){fail(e);b.disabled=false}}
-
-/* ---------- ADMIN ---------- */
-function vAStatus(){
-  M(`<h2>Pemantauan Nilai</h2><div id="stab"><div class="skel"></div></div>`);stAMuat()}
-async function stAMuat(){
-  try{const d=await api('a.statusRekap',{Tahun_Ajaran:STN.th,Semester:STN.sem});if(!$('#stab'))return;STN.ad=d;
-    $('#stab').innerHTML=`<div class="row" style="gap:8px;flex-wrap:wrap">${stSemSel('stAMuat')}<select id="stth" onchange="STN.th=this.value;stAMuat()"><option value="">Semua tahun ajaran</option>${d.tahunList.map(t=>`<option ${t===STN.th?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
-    <div class="tw" style="margin-top:12px"><table><tr><th>Kelas</th><th>Mapel x guru</th><th>Diterima</th><th>Dikirim</th><th>Dikembalikan</th><th>Belum dikirim</th></tr>${d.kelas.map(k=>`<tr><td>${esc(k.Kelas)}</td><td>${k.total}</td><td><b>${k.Diterima}</b></td><td>${k.Dikirim}</td><td>${k.Dikembalikan}</td><td>${k.Draf}</td></tr>`).join('')||'<tr><td colspan="6">Belum ada data.</td></tr>'}</table></div>`}
-  catch(e){if($('#stab'))$('#stab').innerHTML='';fail(e)}}
-
-rlMenu('Guru','g-status','Kirim Nilai','g-icp');rlMenu('Wali Kelas','g-status','Kirim Nilai','g-icp');
-rlMenu('Wali Kelas','w-status','Terima Nilai','w-binaan');rlMenu('Admin','a-status','Pemantauan Nilai','a-nilai');
-(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{STN.gl=STN.wd=STN.ad=null;STN.th=''});
-Object.assign(VIEWS,{'g-status':vGStatus,'w-status':vWStatus,'a-status':vAStatus});
-</script>
-<script>
-
-
 const NFU={sem:'Ganjil',list:null,sel:'',file:null,cek:null,sheet:'',data:null,wb:null,grid:null,alias:{},batch:null};
+
+const nfArah=t=>{const s=String(t||'');return (s.match(/[\u0621-\u064A\u0671-\u06D3]/g)||[]).length>(s.match(/[A-Za-z]/g)||[]).length?'rtl':'ltr'};
+const nfBdi=t=>`<bdi dir="${nfArah(t)}">${esc(t)}</bdi>`;
 const nfSel=()=>{const l=NFU.list||[];return l.find(x=>x.Kelas_ID+'|'+x.Mapel_ID===NFU.sel)||null};
 function vGImpor(){
   MT(`<h2>Impor Form Nilai</h2><p><small>Unggah form nilai sekolah (.xlsx atau .csv) yang sudah diisi: nilai formatif, STS, SAS, dan tanda TP optimal / perlu ditingkatkan ikut terbaca. Siswa dicocokkan lewat nama. Hanya siswa yang Anda ajar yang diproses.</small></p>
@@ -14224,10 +14230,10 @@ function nfGambar(){const x=nfSel();if(!$('#nfb'))return;
   let h=`<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="nff" accept=".xlsx,.csv" onchange="nfPilihFile(this)"><button class="btn sm ghost" onclick="nfTemplat(this)">Unduh template terisi</button></div>`;
   if(c&&c.sheets)h+=`<p style="margin-top:10px">File berisi beberapa lembar. Pilih lembar untuk <b>${esc(x.Mapel)}</b>: <select id="nfsh">${c.sheets.map(n=>`<option ${n===c.saran?'selected':''}>${esc(n)}</option>`).join('')}</select> <button class="btn sm" onclick="nfPeriksa(this)">Periksa</button> <button class="btn sm ghost" onclick="nbMulai(this)">Impor semua lembar sekaligus</button></p>`;
   else if(c){
-    const l=(t,a)=>a&&a.length?`<div><small>${t}: ${a.map(esc).join('; ')}</small></div>`:'';
+    const l=(t,a)=>a&&a.length?`<div><small>${t}: ${a.map(nfBdi).join('; ')}</small></div>`:'';
     h+=`<div style="margin-top:10px"><p><b>Lembar ${esc(c.Sheet)}</b>: ${c.cocok} siswa cocok, ${c.baru} nilai baru, ${c.ubah} diubah, ${c.sama} sama. Kolom formatif terbaca: ${c.kolomFormatif}. Tanda T/R untuk ${c.siswaTanda} siswa${c.tpAda?'':' (belum ada TP aktif untuk mapel ini, tanda tidak bisa diimpor)'}.</p>
     ${l('Nama tidak cocok (dilewati)',c.tidak)}${(c.saran||[]).map((q,j)=>`<div><small>Mirip: "${esc(q.nama)}" dengan <b>${esc(q.Nama_Siswa)}</b> <button class="btn sm ghost" onclick="nfPakai(${j})">Pakai</button></small></div>`).join('')}${l('Nama kembar (dilewati)',c.kembar)}${l('TP di sheet tidak ditemukan di LMS',c.tpTidak)}${l('Perlu dicek',c.galat)}
-    <p style="margin-top:8px"><label><input type="checkbox" id="nftr" checked> Impor tanda TP optimal / perlu ditingkatkan</label>${c.adaKomentar?`<br><label><input type="checkbox" id="nfkom" ${c.komentar?'checked':''}> Impor komentar guru (${c.komentar}), khusus mapel ICP</label>`:''}</p>
+    <p style="margin-top:8px"><label><input type="checkbox" id="nftr" checked> Impor tanda TP optimal / perlu ditingkatkan</label>${c.adaKomentar?`<br><label><input type="checkbox" id="nfkom" checked> Impor Teacher's Comment (${c.komentar}), khusus mapel ICP, langsung masuk Rapor ICP</label>`:''}</p>
     <p><button class="btn" onclick="nfImpor(this)" ${c.cocok?'':'disabled'}>Impor</button></p></div>`}
   h+='<div id="nfd" style="margin-top:20px"></div>';
   $('#nfb').innerHTML=h;nfDataMuat()}
@@ -14272,7 +14278,7 @@ async function nfPeriksa(b){const x=nfSel();if(!x||!(NFU.wb||NFU.file))return;if
   catch(e){fail(e);if(b)b.disabled=false}}
 async function nfImpor(b){const x=nfSel();b.disabled=true;
   try{const r=await api('nf.impor',Object.assign(await nfIsi(),{tandaTR:$('#nftr').checked,komentar:!!($('#nfkom')&&$('#nfkom').checked)}));
-    toast(r.nilaiDiubah+' nilai tersimpan, '+r.tanda+' siswa bertanda'+(r.komentar?', '+r.komentar+' komentar':''));NFU.cek=null;NFU.file=null;NFU.wb=null;NFU.grid=null;NFU.alias={};nfGambar()}
+    toast(r.nilaiDiubah+' nilai tersimpan, '+r.tanda+' siswa bertanda'+(r.komentar?', '+r.komentar+' komentar':'')+(r.tpDibuat?', '+r.tpDibuat+' TP baru':'')+(r.komentarDilewati?' ('+r.komentarDilewati+' komentar dilewati: mapel ini bukan mapel ICP)':''));NFU.cek=null;NFU.file=null;NFU.wb=null;NFU.grid=null;NFU.alias={};nfGambar()}
   catch(e){fail(e);b.disabled=false}}
 
 
@@ -14298,8 +14304,8 @@ function nbStatus(r,i){
   if(r.hasil)return `<small>${esc(r.hasil)}</small>`;
   if(r.galat)return `<small style="color:#c0392b">${esc(r.galat)}</small>`;
   const c=r.cek;if(!c)return '<small>Belum diperiksa</small>';
-  const l=(t,a)=>a&&a.length?`<div><small>${t}: ${a.map(esc).join('; ')}</small></div>`:'';
-  return `<small>${c.cocok} siswa cocok, ${c.baru} nilai baru, ${c.ubah} diubah, ${c.sama} sama. T/R untuk ${c.siswaTanda} siswa.</small>`+l('Nama tidak cocok (dilewati)',c.tidak)+l('Nama kembar',c.kembar)+l('TP tidak ditemukan',c.tpTidak)
+  const l=(t,a)=>a&&a.length?`<div><small>${t}: ${a.map(nfBdi).join('; ')}</small></div>`:'';
+  return `<small>${c.cocok} siswa cocok, ${c.baru} nilai baru, ${c.ubah} diubah, ${c.sama} sama. T/R untuk ${c.siswaTanda} siswa.</small>`+(c.tpBaru&&c.tpBaru.length?`<div><small>TP baru yang dibuat otomatis saat impor (${c.tpBaru.length}): ${c.tpBaru.map(x=>nfBdi(String(x).slice(0,70))).join('; ')}</small></div>`:'')+(c.tpPanjang&&c.tpPanjang.length?`<div><small style="color:#c0392b">TP terlalu panjang (lebih dari ${c.tpMaks||300} karakter), tidak dibuat: ${c.tpPanjang.map(x=>nfBdi(String(x).slice(0,60))+'...').join('; ')}</small></div>`:'')+(c.tpGalat?`<div><small style="color:#c0392b">TP otomatis: ${esc(c.tpGalat)}</small></div>`:'')+l('Nama tidak cocok (dilewati)',c.tidak)+l('Nama kembar',c.kembar)+l('TP tidak ditemukan',c.tpTidak)
     +(c.saran||[]).map((q,j)=>`<div><small>Mirip: "${esc(q.nama)}" dengan <b>${esc(q.Nama_Siswa)}</b> <button class="btn sm ghost" onclick="nbPakai(${i},${j})">Pakai</button></small></div>`).join('')}
 function nbPilih(i,v){const r=NFU.batch[i];r.key=v;r.cek=null;r.hasil='';r.galat='';r.alias={};nbGambar()}
 async function nbPeriksa(i){const r=NFU.batch[i],x=nbX(r.key);if(!x)return;r.galat='';r.cek=null;
@@ -14314,7 +14320,7 @@ async function nbPakai(i,j){const r=NFU.batch[i],q=(r.cek.saran||[])[j];if(!q)re
 async function nbImporSemua(b){b.disabled=true;const B=NFU.batch,tr=!!($('#nbtr')&&$('#nbtr').checked),kom=!!($('#nbkom')&&$('#nbkom').checked);let ok=0,gagal=0;
   for(let i=0;i<B.length;i++){const r=B[i],x=nbX(r.key);if(!x||!r.cek||!r.cek.cocok||r.hasil)continue;
     try{const h=await api('nf.impor',Object.assign(nfP(x),{grid:await NFU.wb.baca(r.sheet),Sheet:r.sheet,alias:r.alias,tandaTR:tr,komentar:kom}));
-      r.hasil='Terimpor: '+h.nilaiDiubah+' nilai, '+h.tanda+' siswa bertanda'+(h.komentar?', '+h.komentar+' komentar':'');r.galat='';ok++}
+      r.hasil='Terimpor: '+h.nilaiDiubah+' nilai, '+h.tanda+' siswa bertanda'+(h.komentar?', '+h.komentar+' komentar':'')+(h.tpDibuat?', '+h.tpDibuat+' TP baru':'');r.galat='';ok++}
     catch(e){r.galat=String(e&&e.message||e);gagal++}
     nbGambar()}
   toast(ok+' lembar terimpor'+(gagal?', '+gagal+' gagal':''),gagal?1:0);nbGambar()}
@@ -14350,11 +14356,11 @@ function nfDataGambar(){const d=NFU.data;if(!$('#nfd'))return;
     <p><small>${infoSaran}</small></p>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn sm" ${nSaran?'':'disabled'} onclick="nfTrSaran(false)">Terima saran KKTP (kotak kosong)</button><button class="btn sm ghost" ${nSaran?'':'disabled'} onclick="nfTrSaran(true)">Terima saran KKTP (semua, timpa)</button><button class="btn sm ghost" onclick="nfTrIsi('','T',true)">Kolom kosong semua jadi T</button><button class="btn sm ghost" onclick="nfTrIsi('','T',false)">Semua jadi T</button><button class="btn sm ghost" onclick="nfTrIsi('','',false)">Kosongkan semua</button></div>
     <div class="tw"><table><tr><th>Siswa</th>${d.tp.map(t=>`<th title="${esc(t.Teks)}">TP${t.No}<br><a href="#" title="Semua siswa T untuk TP ini" onclick="nfTrIsi('${esc(t.Key)}','T',false);return false">T</a> <a href="#" title="Semua siswa R untuk TP ini" onclick="nfTrIsi('${esc(t.Key)}','R',false);return false">R</a></th>`).join('')}</tr>${d.siswa.map((s,i)=>`<tr><td>${esc(s.Nama_Siswa)}</td>${d.tp.map(t=>`<td><select id="nft${i}_${esc(t.Key)}" ${s.tr[t.Key]&&s.auto[t.Key]&&s.tr[t.Key]!==s.auto[t.Key]?`title="Berbeda dari saran KKTP (${esc(s.auto[t.Key])})"`:''} style="width:62px${s.tr[t.Key]?'':';color:#888'}${s.tr[t.Key]&&s.auto[t.Key]&&s.tr[t.Key]!==s.auto[t.Key]?';outline:2px solid #e0a800':''}"><option value=""${s.tr[t.Key]?'':' selected'}>${s.auto[t.Key]?esc(s.auto[t.Key]):'-'}</option><option value="T" ${s.tr[t.Key]==='T'?'selected':''}>T</option><option value="R" ${s.tr[t.Key]==='R'?'selected':''}>R</option></select></td>`).join('')}</tr>`).join('')}</table></div><p><button class="btn" onclick="nfTrSimpan(this)">Simpan tanda</button></p>
-    <ol style="font-size:13px">${d.tp.map(t=>`<li>TP${t.No}: ${esc(t.Teks)}</li>`).join('')}</ol>`;
+    <ol style="font-size:13px">${d.tp.map(t=>`<li>TP${t.No}: <div dir="${nfArah(t.Teks)}" style="overflow-wrap:anywhere">${esc(t.Teks)}</div></li>`).join('')}</ol>`;
   $('#nfd').innerHTML=pet+tr}
 async function nfPetaSimpan(b){const x=nfSel(),peta={};NFU.data.kolom.forEach(k=>{const v=$('#nfp'+k.k).value;if(v)peta['F'+k.k]=v});b.disabled=true;
   try{await api('nf.petaSimpan',Object.assign(nfP(x),{peta:peta}));toast('Pemetaan tersimpan');nfDataMuat()}catch(e){fail(e)}b.disabled=false}
-// isi massal kotak T/R: kunci '' = semua TP; hanyaKosong = lewati kotak yang sudah bertanda (belum disimpan sampai klik Simpan tanda)
+
 function nfTrIsi(kunci,nilai,hanyaKosong){const d=NFU.data;d.siswa.forEach((s,i)=>d.tp.forEach(t=>{if(kunci&&t.Key!==kunci)return;const e=$('#nft'+i+'_'+t.Key);if(!e||(hanyaKosong&&e.value))return;e.value=nilai;e.style.color=nilai?'':'#888'}));toast('Terisi. Klik Simpan tanda untuk menyimpan.')}
 
 async function nfTrSaran(timpa){const d=NFU.data;let isi=0,ubah=0;
@@ -14370,6 +14376,7 @@ rlMenu('Guru','g-impor','Impor Form Nilai','g-status');rlMenu('Wali Kelas','g-im
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{NFU.list=null;NFU.file=null;NFU.cek=null;NFU.data=null;NFU.sel='';NFU.wb=null;NFU.grid=null});
 Object.assign(VIEWS,{'g-impor':vGImpor});
 </script>
+
 <script>
 
 
@@ -14410,18 +14417,18 @@ function nwBatch(){const B=NWU.batch;
   const siap=B.filter(r=>r.key&&r.cek&&r.cek.cocok&&!r.hasil&&!(r.cek.kunci||[]).length).length,adaKom=B.some(r=>r.cek&&r.cek.adaKomentar);
   $('#rlbox').innerHTML=`<p><b>Pasangkan lembar dengan mapel.</b> <small>★ = usulan dari nama lembar. Ubah bila keliru atau pilih "lewati". Tahap: Periksa semua, lalu Impor yang siap.</small></p>
   <div class="tw"><table><tr><th>Lembar</th><th>Mapel</th><th>Hasil pemeriksaan</th></tr>${B.map((r,i)=>`<tr><td>${esc(r.sheet)}${nwKelasCocok(r.sheet)?'':`<br><small style="color:#c0392b">Lembar menyebut kelas "${esc(NWU.kelasTeks[r.sheet])}", bukan kelas ini</small>`}</td><td><select style="max-width:300px" onchange="nwPilih(${i},this.value)">${opsi(r)}</select></td><td>${nwStatus(r,i)}</td></tr>`).join('')}</table></div>
-  <p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" id="nwtr" checked> Impor tanda TP optimal / perlu ditingkatkan</label>${adaKom?'<label><input type="checkbox" id="nwkom"> Impor komentar guru (khusus mapel ICP)</label>':''}
+  <p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" id="nwtr" checked> Impor tanda TP optimal / perlu ditingkatkan</label>${adaKom?'<label><input type="checkbox" id="nwkom" checked> Impor Teacher\'s Comment (mapel ICP)</label>':''}
   <button class="btn sm" onclick="nwPeriksaSemua(this)">Periksa semua</button><button class="btn" onclick="nwImporSemua(this)" ${siap?'':'disabled'}>Impor yang siap (${siap})</button><button class="btn sm ghost" onclick="NWU.batch=null;NWU.wb=null;nwGambar()">Ganti berkas</button></p>`}
 function nwStatus(r,i){
   if(!r.key)return '<small>Dilewati</small>';
   if(r.hasil)return `<small>${esc(r.hasil)}</small>`;
   if(r.galat)return `<small style="color:#c0392b">${esc(r.galat)}</small>`;
   const c=r.cek;if(!c)return '<small>Belum diperiksa</small>';
-  const l=(t,a)=>a&&a.length?`<div><small>${t}: ${a.map(esc).join('; ')}</small></div>`:'';
+  const l=(t,a)=>a&&a.length?`<div><small>${t}: ${a.map(nfBdi).join('; ')}</small></div>`:'';
   return `<small>Guru: ${(c.guru||[]).map(esc).join(', ')}. ${c.cocok} siswa cocok, ${c.baru} nilai baru, ${c.ubah} diubah, ${c.sama} sama. T/R untuk ${c.siswaTanda} siswa.${c.dibulatkan>0?' '+c.dibulatkan+' nilai desimal dibulatkan.':''}</small>`
     +((c.kunci||[]).length?`<div><small style="color:#c0392b">Terkunci: ${c.kunci.map(esc).join(', ')}. Kembalikan dulu lewat Terima Nilai.</small></div>`:'')
-    +(c.tpBaru&&c.tpBaru.length?`<div><small>TP baru yang dibuat otomatis saat impor (${c.tpBaru.length}): ${c.tpBaru.map(x=>esc(String(x).slice(0,70))).join('; ')}</small></div>`:'')
-    +(c.tpPanjang&&c.tpPanjang.length?`<div><small style="color:#c0392b">TP terlalu panjang (lebih dari 100 karakter), tidak dibuat: ${c.tpPanjang.map(x=>esc(String(x).slice(0,60))+'...').join('; ')}</small></div>`:'')
+    +(c.tpBaru&&c.tpBaru.length?`<div><small>TP baru yang dibuat otomatis saat impor (${c.tpBaru.length}): ${c.tpBaru.map(x=>nfBdi(String(x).slice(0,70))).join('; ')}</small></div>`:'')
+    +(c.tpPanjang&&c.tpPanjang.length?`<div><small style="color:#c0392b">TP terlalu panjang (lebih dari ${c.tpMaks||300} karakter), tidak dibuat: ${c.tpPanjang.map(x=>nfBdi(String(x).slice(0,60))+'...').join('; ')}</small></div>`:'')
     +(c.tpGalat?`<div><small style="color:#c0392b">TP otomatis: ${esc(c.tpGalat)}</small></div>`:'')
     +l('Nama tidak cocok (dilewati)',c.tidak)+l('Nama kembar',c.kembar)+l('TP tidak ditemukan',c.tpTidak)+l('Perlu dicek',c.galat)
     +(c.saran||[]).map((q,j)=>`<div><small>Mirip: "${esc(q.nama)}" dengan <b>${esc(q.Nama_Siswa)}</b> <button class="btn sm ghost" onclick="nwPakai(${i},${j})">Pakai</button></small></div>`).join('')}
@@ -14438,7 +14445,7 @@ async function nwPakai(i,j){const r=NWU.batch[i],q=(r.cek.saran||[])[j];if(!q)re
 async function nwImporSemua(b){b.disabled=true;const B=NWU.batch,tr=!!($('#nwtr')&&$('#nwtr').checked),kom=!!($('#nwkom')&&$('#nwkom').checked);let ok=0,gagal=0;
   for(let i=0;i<B.length;i++){const r=B[i];if(!r.key||!r.cek||!r.cek.cocok||r.hasil||(r.cek.kunci||[]).length)continue;
     try{const h=await api('nw.impor',Object.assign(nwP(r),{grid:await NWU.wb.baca(r.sheet),Sheet:r.sheet,alias:r.alias,tandaTR:tr,komentar:kom}));
-      r.hasil='Terimpor: '+h.nilaiDiubah+' nilai, '+h.tanda+' siswa bertanda'+(h.komentar?', '+h.komentar+' komentar':'')+(h.tpDibuat?', '+h.tpDibuat+' TP baru':'')+(h.tpPanjang&&h.tpPanjang.length?', '+h.tpPanjang.length+' TP terlalu panjang dilewati':'')+(h.tpGalat?' (TP: '+h.tpGalat+')':'');r.galat=''; ok++}
+      r.hasil='Terimpor: '+h.nilaiDiubah+' nilai, '+h.tanda+' siswa bertanda'+(h.komentar?', '+h.komentar+' komentar':'')+(h.tpDibuat?', '+h.tpDibuat+' TP baru':'')+(h.komentarDilewati?', '+h.komentarDilewati+' komentar dilewati (mapel bukan ICP)':'')+(h.tpPanjang&&h.tpPanjang.length?', '+h.tpPanjang.length+' TP terlalu panjang dilewati':'')+(h.tpGalat?' (TP: '+h.tpGalat+')':'');r.galat=''; ok++}
     catch(e){r.galat=String(e&&e.message||e);gagal++}
     nwBatch()}
   toast(ok+' lembar terimpor'+(gagal?', '+gagal+' gagal':''),gagal?1:0);nwBatch()}
@@ -14509,6 +14516,25 @@ function nwABar(){const el=$('#rlbar');if(!el)return;
   el.innerHTML=`<div><label for="na-k">Kelas</label><select id="na-k" style="max-width:300px" onchange="nwAPilih()">${NWU.kelasAdmin.map(k=>`<option value="${esc(k.Kelas_ID)}" ${k.Kelas_ID===RL.wk?'selected':''}>${esc(k.Kelas)} (${esc(k.Tahun_Ajaran)})</option>`).join('')}</select></div>
   <div><label for="na-s">Semester</label><select id="na-s" style="max-width:130px" onchange="nwAPilih()">${nwSems().map(x=>`<option ${x===RL.sem?'selected':''}>${x}</option>`).join('')}</select></div>`}
 function nwAPilih(){RL.wk=$('#na-k').value;RL.sem=$('#na-s').value;nwMuat()}
+/* ikon menu admin 'Impor Nilai Mapel': dipasang ulang bila menu digambar ulang */
+const NW_IKON='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="m9.5 13.5 2.5-2.5 2.5 2.5"/></svg>';
+const NW_IKON2='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5 7 21l5-3 5 3-1.5-7.5"/></svg>';
+const svgIk=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const NW_IKON3=svgIk('<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>');   // bersihkan nilai (tempat sampah)
+const NW_IKON4=svgIk('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>');   // impor presensi (kalender centang)
+// ikon semua menu fitur baru: impor nilai mapel (admin dan wali), bersihkan nilai, impor presensi, impor nilai ekskul (admin dan wali)
+const NW_IKONTABEL={'a-impor':NW_IKON,'w-impor':NW_IKON,'w-bersih':NW_IKON3,'w-presensi':NW_IKON4,'a-ekskul':NW_IKON2,'w-ekskul':NW_IKON2};
+// letak menu: tiap menu baru dipindah tepat di bawah menu sejenis (supaya ikut kelompok yang sama, bukan "Lainnya")
+const NW_URUT=[['a-impor',['pengampu']],['a-ekskul',['a-impor']],['w-impor',['w-status','w-binaan']],['w-bersih',['w-impor']],['w-presensi',['w-bersih']],['w-ekskul',['w-presensi']]];
+function nwMenuTata(){const A=id=>document.querySelector('#side a[href$="/'+id+'"]');
+  NW_URUT.forEach(([id,acuan])=>{const a=A(id);if(!a)return;const r=acuan.map(A).find(Boolean);if(r&&r.nextElementSibling!==a&&r!==a)r.insertAdjacentElement('afterend',a)})}
+function nwIkonPasang(){Object.keys(NW_IKONTABEL).forEach(id=>nwIkonSatu(id,NW_IKONTABEL[id]));nwMenuTata()}
+function nwIkonSatu(id,svg){const a=document.querySelector('#side a[href$="/'+id+'"]');if(!a||a.dataset.nwIk)return;
+  const t=document.createElement('template');t.innerHTML=svg;const ik=t.content.firstChild,lama=a.querySelector('svg');
+  if(lama){ik.setAttribute('class',lama.getAttribute('class')||'');ik.setAttribute('width',lama.getAttribute('width')||'18');ik.setAttribute('height',lama.getAttribute('height')||'18');lama.replaceWith(ik)}
+  else{ik.style.cssText='margin-right:8px;vertical-align:-3px;flex:none';a.insertBefore(ik,a.firstChild)}
+  a.dataset.nwIk='1'}
+try{new MutationObserver(nwIkonPasang).observe(document.body,{childList:true,subtree:true});nwIkonPasang()}catch(e){}
 (function(){const m=typeof MENU!=='undefined'&&MENU.Admin;if(m&&!m.some(x=>x[0]==='a-impor')){const i=m.findIndex(x=>x[0]==='pengampu');m.splice(i<0?m.length:i+1,0,['a-impor','Impor Nilai Mapel'])}if(m&&!m.some(x=>x[0]==='a-ekskul')){const j=m.findIndex(x=>x[0]==='a-impor');m.splice(j<0?m.length:j+1,0,['a-ekskul','Impor Nilai Ekskul'])}})();
 
 /* ---------- impor presensi dari Excel rekap kelas (revisi 34, Wali Kelas) ----------
@@ -14520,7 +14546,7 @@ const psN=s=>String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(
 const psHuruf=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
 const psIdx=h=>{let n=0;for(const c of String(h))n=n*26+c.charCodeAt(0)-64;return n-1};
 const psBaris=r=>Array.isArray(r)?Object.fromEntries(r.map((v,j)=>[psHuruf(j),v])):(r||{});
-
+// lembar:[{nama, grid}] -> {bulan:[nama lembar terbaca], lewat:[lembar dilewati], siswa:{namaNorm:{nama,S,I,A,T,bulan}}}
 function psHitung(lembar){
   const out={bulan:[],lewat:[],siswa:{}};
   lembar.forEach(L=>{
@@ -14529,14 +14555,14 @@ function psHitung(lembar){
       if(kn){h=i;kNama=kn;const kh=ks.find(k=>psN(g[i][k])==='hadir');if(kh)kHadir=psIdx(kh)}}
     if(h<0||kHadir<0){out.lewat.push(L.nama);return}
     out.bulan.push(L.nama);
-    const awal=psIdx(kNama)+2;   
+    const awal=psIdx(kNama)+2;   // kolom tanggal pertama: setelah kolom nama dan kolom L/P
     for(let i=h+1;i<g.length;i++){
       const r=g[i],no=Number(String(r.A==null?'':r.A).replace(',','.')),nm=String(r[kNama]==null?'':r[kNama]).trim();
       if(!nm||!(no>0))continue;
       const k=psN(nm),o=out.siswa[k]=out.siswa[k]||{nama:nm,S:0,I:0,A:0,T:0,bulan:0};o.bulan++;
       for(let c=awal;c<kHadir;c++){const v=psN(r[psHuruf(c)]);if(v==='s')o.S++;else if(v==='i')o.I++;else if(v==='a')o.A++;else if(v==='t')o.T++}}});
   return out}
-
+// cocokkan murid di sistem dengan nama di Excel: persis dulu, lalu satu-satunya nama yang diawali nama yang lain
 function psCocok(siswa,hasil){
   const ks=Object.keys(hasil.siswa),pakai={},baris=[];
   siswa.forEach(x=>{const k=psN(x.Nama_Siswa);let q=hasil.siswa[k]?k:'';
@@ -14575,11 +14601,8 @@ async function psSimpan(b){const C=PSU.cocok;if(!C)return;
   try{await api('w.semSiswa',{Kelas_ID:PSU.wk,Semester:PSU.sem,siswa:sw});toast('Presensi tersimpan: '+Object.keys(sw).length+' murid');await psMuat()}
   catch(e){fail(e);b.disabled=false}}
 
-/* ---------- impor nilai ekskul (revisi 34, Wali Kelas dan Admin) ----------
-   Excel: lembar PENILAIAN (skala: Predikat A-D, rentang Nilai, kolom NARASI) + satu lembar per ekskul (Nama Siswa, NH, UAS, Nilai Akhir, Predikat).
-   Nilai akhir = rata-rata NH dan UAS yang terisi, dibulatkan (0,5 ke atas). Predikat: kolom Predikat di lembar bila terisi (A-D), bila kosong dari nilai akhir menurut skala.
-   KETERANGAN di rapor = NARASI predikat itu dari lembar skala. Ekskul disimpan ke daftar ekstrakurikuler murid di Rapor Semester (maksimal 5; ekskul bernama sama diperbarui, yang lain dibiarkan).
-   Wali Kelas: kelas binaannya (w.semData, w.semSiswa). Admin: semua kelas pada tahun ajaran yang dipilih (nw.semData, nw.semSiswa); satu berkas mengisi banyak kelas. */
+
+
 const EKU={admin:false,kelas:[],tahun:'',sem:'',hasil:null,rencana:null,nama:'',wajib:'Renang'};
 const ekAngka=v=>{if(v==null)return null;const t=String(v).trim().replace(',','.');return /^\d{1,3}(\.\d+)?$/.test(t)?Number(t):null};
 const ekJudul=t=>String(t||'').toLowerCase().replace(/\s+/g,' ').trim().replace(/(^|[\s\-\/])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
@@ -14676,18 +14699,6 @@ async function ekSimpan(b){const R=EKU.rencana;if(!R)return;b.disabled=true;let 
     try{await api(EKU.admin?'nw.semSiswa':'w.semSiswa',{Kelas_ID:c.k.Kelas_ID,Semester:EKU.sem,siswa:sw});ok+=Object.keys(sw).length}catch(e){gagal++;c.galat='Gagal menyimpan: '+String(e&&e.message||e)}}
   toast('Ekskul tersimpan untuk '+ok+' murid'+(gagal?', '+gagal+' kelas gagal':''),gagal?1:0);await ekMuat()}
 
-
-
-const NW_TEMPAT={'w-presensi':'Wali Kelas','w-ekskul':'Wali Kelas','a-impor':'Rapor','a-ekskul':'Rapor'};
-const NW_KUNCI_BARU=['w-impor','w-bersih','w-presensi','w-ekskul','a-impor','a-ekskul'];
-function nwTata(gs){
-  if(!Array.isArray(gs))return gs;
-  const ambil=[];
-  gs.forEach(g=>{if(!g||!Array.isArray(g.items))return;g.items=g.items.filter(x=>{const t=NW_TEMPAT[x[0]];if(t&&g.l!==t&&gs.some(z=>z&&z.l===t)){ambil.push(x);return false}return true})});
-  ambil.forEach(x=>{const t=gs.find(z=>z&&z.l===NW_TEMPAT[x[0]]);let at=-1;t.items.forEach((y,i)=>{if(NW_KUNCI_BARU.indexOf(y[0])>=0)at=i});t.items.splice(at<0?t.items.length:at+1,0,x)});
-  return gs.filter(g=>!g||!Array.isArray(g.items)||g.items.length)}
-if(typeof dsGroups==='function'&&!dsGroups.nwTata){const asli=dsGroups;dsGroups=function(role,menus){return nwTata(asli(role,menus))};dsGroups.nwTata=1}
-
 rlMenu('Wali Kelas','w-impor','Impor Nilai Mapel Lain','w-status');
 rlMenu('Wali Kelas','w-bersih','Bersihkan Nilai Mapel','w-impor');
 rlMenu('Wali Kelas','w-presensi','Impor Presensi','w-bersih');
@@ -14695,6 +14706,7 @@ rlMenu('Wali Kelas','w-ekskul','Impor Nilai Ekskul','w-presensi');
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{NWU.mapel=[];NWU.wb=null;NWU.batch=null;NWU.kelasTeks={};NBU.baris=[];NBU.pilih={};NBU.siap=null;NWU.kelasAdmin=[];NWU.admin=false;EKU.kelas=[];EKU.hasil=null;EKU.rencana=null;PSU.kelas=[];PSU.hasil=null;PSU.cocok=null;PSU.siswa=[]});
 Object.assign(VIEWS,{'w-impor':vWImpor,'w-bersih':vWBersih,'a-impor':vAImpor,'w-presensi':vWPresensi,'w-ekskul':vWEkskul,'a-ekskul':vAEkskul});
 </script>
+
 <script>
 
 
@@ -14931,6 +14943,7 @@ rlMenu('Admin','a-rkelompok','Kelompok Mapel Rapor','a-rl');
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{RKU.d=null});
 Object.assign(VIEWS,{'a-rkelompok':vAKelompok});
 </script>
+
 <script>
  
 const KPU={d:null};
@@ -15841,7 +15854,7 @@ Object.assign(VIEWS,{'g-icp':vGIcp});
   /* ---- susunan kelompok ---- */
   /* fitur kelas yang ditempatkan di "Penilaian Mapel"; bila wali tidak mengampu mapel (kelompok itu disembunyikan) ia pindah ke kelompok Wali Kelas agar tidak hilang */
   const WALI_PEN=['w-kesiapan','w-tempel','w-salin','w-pengingat'];
-  const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-status','w-impor','w-bersih','w-capaian','w-pilmapel','w-cetak','w-icp','w-erapor']};
+  const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-status','w-impor','w-bersih','w-presensi','w-ekskul','w-capaian','w-pilmapel','w-cetak','w-icp','w-erapor']};
   const SUSUN=[
     {id:'g-penilaian',l:'Penilaian',i:'g_nilai',k:['g-tp','g-status','g-impor'].concat(WALI_PEN)},
     {id:'g-komentar',l:'Komentar ICP',i:'g_icp',k:['g-icp']},
