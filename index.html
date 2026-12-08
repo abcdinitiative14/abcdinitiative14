@@ -14851,6 +14851,87 @@ rlMenu('Admin','a-erakun','Akun dan Kelas e-Rapor','a-rl');
 Object.assign(VIEWS,{'w-pilmapel':vWPil,'a-erakun':vAErAkun});
 </script>
 <script>
+
+
+const RKU={d:null,lv:'SMP',sibuk:false};
+const RK_GR=[['W','Wajib'],['P','Pilihan'],['K','Khas Al-Biruni']];
+const RK_IKON='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-5px;margin-right:8px"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>';
+
+async function vAKelompok(){
+  MT(`<h2>${RK_IKON}Kelompok Mapel Rapor Sekolah</h2>
+  <p><small>Mengatur mapel mana yang tercetak di rapor sekolah, masuk kelompok apa (Wajib, Pilihan, atau Muatan Khas Al-Biruni), urutannya, dan nama yang tampil di rapor. Aturan dibedakan per jenjang. Hanya berlaku untuk rapor sekolah (PDF/DOCX); e-Rapor dan rapor ICP tidak berubah.</small></p>
+  <div id="rkbox"><div class="skel"></div></div>`);
+  try{RKU.d=await api('rk.get',{});rkGambar()}catch(e){if($('#rkbox'))$('#rkbox').innerHTML='';fail(e)}}
+
+const rkBaris=(d,key)=>d.rows.find(r=>r.key===key);
+const rkLabel=(r,lv)=>r.khusus?r.Mapel:(r.bawaan.nama[lv]||r.bawaan.nama.SMP||r.key);
+
+function rkBeda(r,lv){if(r.khusus)return true;const a=JSON.stringify(r.pos[lv]||null),b=JSON.stringify(r.bawaan.pos[lv]||null);return a!==b||(String(r.nama[lv]||'').trim()!==''&&r.nama[lv]!==r.bawaan.nama[lv])}
+
+function rkGambar(){const d=RKU.d,lv=RKU.lv,el=$('#rkbox');if(!d||!el)return;
+  const urut=(a,b)=>{const pa=a.pos[lv],pb=b.pos[lv];if(!pa&&!pb)return 0;if(!pa)return 1;if(!pb)return -1;return RK_GR.findIndex(g=>g[0]===pa[0])-RK_GR.findIndex(g=>g[0]===pb[0])||pa[1]-pb[1]};
+  const R=d.rows.slice().sort(urut),cetak=R.filter(r=>r.pos[lv]).length,ganda=rkGanda(R,lv);
+  el.innerHTML=`<div class="rx">
+  <div class="tabs" style="margin:6px 0 10px">${Object.keys(d.jenjang).map(k=>`<a href="javascript:void 0" onclick="rkTab('${k}')" class="${k===lv?'on':''}">${esc(d.jenjang[k])}</a>`).join('')}</div>
+  <div class="rx-aksi" style="margin:0 0 8px"><span class="rx-chip rx-ok">${cetak} mapel dicetak</span><span class="rx-chip rx-abu">${R.length-cetak} tidak dicetak</span>${ganda.length?`<span class="rx-chip rx-warn" title="Boleh disimpan, tetapi urutan tampil bisa tidak sesuai harapan">Urutan ganda: ${esc(ganda.join('; '))}</span>`:''}</div>
+  <div class="rx-kartu"><div class="tw" style="overflow:auto"><table class="rx-tabel"><tr><th>Mata pelajaran</th><th>Nama di rapor</th><th>Kelompok</th><th style="width:90px">Urutan</th><th></th></tr>
+  ${R.map(r=>rkTr(r,lv)).join('')}</table></div></div>
+  ${rkBelum(d)}
+  <div class="rx-aksi"><button class="btn" id="rksv" onclick="rkSimpan(this)">Simpan semua jenjang</button><button class="btn ghost" onclick="rkReset()">Kembali ke aturan bawaan</button><small>Perubahan di semua tab tersimpan sekaligus. Pilih "Tidak dicetak" agar mapel tidak muncul di rapor jenjang itu.</small></div></div>`}
+
+function rkTr(r,lv){const p=r.pos[lv],beda=rkBeda(r,lv);
+  return `<tr data-key="${esc(r.key)}"><td>${esc(rkLabel(r,lv))}${r.khusus?' <span class="rx-chip rx-warn">aturan khusus</span>':''}${beda&&!r.khusus?' <span class="rx-chip rx-warn">diubah</span>':''}
+    <br><small>${r.cocok.length?'Di sheet: '+esc(r.cocok.join(', ')):(r.khusus?'':'Belum ada mapel di sheet yang cocok')}</small></td>
+    <td><input maxlength="80" value="${esc(r.nama[lv]||'')}" placeholder="${esc(r.bawaan?(r.bawaan.nama[lv]||r.bawaan.nama.SMP):'Nama di rapor')}" onchange="rkSetNama(this)" aria-label="Nama di rapor"></td>
+    <td><select onchange="rkSetGrup(this)" aria-label="Kelompok"><option value="">Tidak dicetak</option>${RK_GR.map(g=>`<option value="${g[0]}" ${p&&p[0]===g[0]?'selected':''}>${g[1]}</option>`).join('')}</select></td>
+    <td><input type="number" min="1" max="99" value="${p?p[1]:''}" ${p?'':'disabled'} onchange="rkSetUrut(this)" aria-label="Urutan"></td>
+    <td class="row">${r.khusus?`<button class="btn bad sm" onclick="rkHapusKhusus(this)">Hapus</button>`:(beda?`<button class="btn ghost sm" onclick="rkBawaanBaris(this)">Bawaan</button>`:'')}</td></tr>`}
+
+function rkBelum(d){if(!d.belum.length)return '';
+  return `<div class="rx-kartu"><h3>Mapel di sekolah yang belum punya aturan</h3>
+  <p class="rx-ket">Mapel ini tidak cocok dengan aturan mana pun, jadi tidak dicetak di rapor sekolah. Klik Tambah aturan untuk menentukan kelompok dan urutannya. (Mapel ICP memakai rapor ICP, abaikan saja.)</p>
+  <div class="tw"><table class="rx-tabel"><tr><th>Mata pelajaran</th><th>Kode</th><th></th></tr>${d.belum.map(m=>`<tr data-id="${esc(m.Mapel_ID)}"><td>${esc(m.Mapel)}</td><td>${esc(m.Kode)}</td><td><button class="btn ghost sm" onclick="rkTambah(this)">Tambah aturan</button></td></tr>`).join('')}</table></div></div>`}
+
+function rkGanda(R,lv){const c={},o=[];R.forEach(r=>{const p=r.pos[lv];if(!p)return;const k=p[0]+'|'+p[1];(c[k]=c[k]||[]).push(r)});
+  Object.keys(c).forEach(k=>{if(c[k].length>1){const g=RK_GR.find(x=>x[0]===k[0]);o.push(g[1]+' no. '+k.split('|')[1]+' ('+c[k].map(r=>rkLabel(r,RKU.lv)).join(', ')+')')}});return o}
+
+function rkTab(k){RKU.lv=k;rkGambar()}
+const rkRow=el=>rkBaris(RKU.d,el.closest('tr').dataset.key);
+function rkSetNama(el){const r=rkRow(el);if(!r)return;const v=el.value.trim();
+  if(r.khusus){['SMP','X','XI'].forEach(l=>{r.nama[l]=v})}else r.nama[RKU.lv]=v;rkGambar()}
+function rkSetGrup(el){const r=rkRow(el);if(!r)return;const lv=RKU.lv,g=el.value;
+  if(!g)r.pos[lv]=null;
+  else{const pakai=RKU.d.rows.filter(x=>x!==r&&x.pos[lv]&&x.pos[lv][0]===g).map(x=>x.pos[lv][1]);r.pos[lv]=[g,r.pos[lv]?r.pos[lv][1]:(pakai.length?Math.max(...pakai)+1:1)]}
+  rkGambar()}
+function rkSetUrut(el){const r=rkRow(el);if(!r||!r.pos[RKU.lv])return;const n=Math.round(Number(el.value));
+  if(!(n>=1&&n<=99)){toast('Urutan harus angka 1 sampai 99',1);el.value=r.pos[RKU.lv][1];return}
+  r.pos[RKU.lv][1]=n;rkGambar()}
+function rkBawaanBaris(el){const r=rkRow(el);if(!r||!r.bawaan)return;const lv=RKU.lv;
+  r.pos[lv]=r.bawaan.pos[lv]?r.bawaan.pos[lv].slice():null;r.nama[lv]=r.bawaan.nama[lv];rkGambar()}
+function rkTambah(el){const id=el.closest('tr').dataset.id,d=RKU.d,i=d.belum.findIndex(m=>m.Mapel_ID===id);if(i<0)return;
+  const m=d.belum.splice(i,1)[0];
+  d.rows.push({key:'M:'+m.Mapel_ID,Mapel_ID:m.Mapel_ID,Mapel:m.Mapel,kode:[],nama:{SMP:m.Mapel,X:m.Mapel,XI:m.Mapel},pos:{SMP:null,X:null,XI:null},bawaan:null,ubah:true,cocok:[],khusus:true});
+  rkGambar();toast('Aturan ditambahkan. Pilih kelompok untuk tiap jenjang lalu simpan.')}
+function rkHapusKhusus(el){const r=rkRow(el);if(!r)return;const d=RKU.d;
+  d.rows=d.rows.filter(x=>x!==r);d.belum.push({Mapel_ID:r.Mapel_ID,Mapel:r.Mapel,Kode:''});rkGambar()}
+
+async function rkSimpan(b){if(RKU.sibuk)return;const d=RKU.d,r={},t=[];
+  d.rows.forEach(x=>{if(x.khusus){t.push({id:x.Mapel_ID,nama:x.nama.SMP||x.Mapel,pos:x.pos})}else r[x.key]={nama:x.nama,pos:x.pos}});
+  RKU.sibuk=true;b.disabled=true;b.textContent='Menyimpan...';
+  try{RKU.d=await api('rk.simpan',{r:r,t:t});toast('Pengelompokan mapel tersimpan')}catch(e){fail(e)}
+  RKU.sibuk=false;rkGambar()}
+async function rkReset(){if(RKU.sibuk)return;
+  if(!await ask('Kembalikan semua pengelompokan ke aturan bawaan? Perubahan dan aturan khusus yang pernah Anda simpan akan dihapus.'))return;
+  RKU.sibuk=true;
+  try{RKU.d=await api('rk.reset',{});toast('Kembali ke aturan bawaan')}catch(e){fail(e)}
+  RKU.sibuk=false;rkGambar()}
+
+
+rlMenu('Admin','a-rkelompok','Kelompok Mapel Rapor','a-rl');
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{RKU.d=null});
+Object.assign(VIEWS,{'a-rkelompok':vAKelompok});
+</script>
+<script>
  
 const KPU={d:null};
 function vWKesiapan(){
