@@ -9198,6 +9198,9 @@ function dsGagal(sel,ulang,err){const e=$(sel);if(!e)return;if(err)console.error
   e.querySelector('button').onclick=ulang||(()=>location.reload())}
 const DS={cur:''};
 const DS_P={
+ filein:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6M9 14.5l3-3 3 3"/>',    
+ trash:'<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',    
+ calcheck:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',    
  sparkle:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>',
  kelas:'<rect x="2.5" y="3" width="19" height="11" rx="2"/><path d="M7 7.5h5M7 10.5h3"/><circle cx="8" cy="19" r="2"/><circle cx="16" cy="19" r="2"/><path d="M4.5 23v-.8A2.2 2.2 0 0 1 6.7 20h2.6a2.2 2.2 0 0 1 2.2 2.2v.8M12.5 23v-.8a2.2 2.2 0 0 1 2.2-2.2h2.6a2.2 2.2 0 0 1 2.2 2.2v.8"/>',
  grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
@@ -9228,7 +9231,8 @@ const DS_P={
 const DS_K={ringkasan:'grid',pengguna:'users',siswa:'user',guru:'user',kelas:'kelas',mapel:'book',wali:'users',pengampu:'clip',artikel:'edit',kampus:'globe',lab:'monitor',sert:'award',profil:'cap',bobot:'chart',backup:'db',migrasi:'upload',cek:'shield',log:'list',panduan:'help',
  'g-kelas':'cap','g-tugas':'clip','g-ujian':'edit','g-lab':'monitor','g-nilai':'chart','g-sert':'award','w-siswa':'users','w-rekap':'chart','w-rapor':'file','m-materi':'book','m-tugas':'clip','m-ujian':'edit','m-kelas':'kelas','m-ringkasan':'grid','m-lab':'monitor','m-pid':'monitor',
  mm:'globe','mm-masuk':'inbox','mm-admin':'db',
- 'w-ringkasan':'grid','g-ringkasan':'grid','w-nilai':'chart','w-binaan':'kelas','g-mapel':'kelas','g-prompt':'sparkle','urutan-prompt':'sparkle'};
+ 'w-ringkasan':'grid','g-ringkasan':'grid','w-nilai':'chart','w-binaan':'kelas','g-mapel':'kelas','g-prompt':'sparkle','urutan-prompt':'sparkle',
+ 'a-impor':'filein','a-ekskul':'award','w-impor':'filein','w-bersih':'trash','w-presensi':'calcheck','w-ekskul':'award'};
 const dsI=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DS_P[n]||DS_P.dot}</svg>`;
 const dsK=k=>dsI(DS_K[k]||'dot');
 
@@ -9242,7 +9246,7 @@ const DS_GROUPS=[
  {id:'tulis',l:'Artikel / Menulis',i:'edit',k:['profil','artikel']},
  {id:'pengguna',l:'Pengguna',i:'users',k:['pengguna']},
  {id:'sekolah',l:'Sekolah',i:'school',k:['siswa','guru','kelas','mapel','lab']},
- {id:'rapor',l:'Rapor',i:'file',k:['wali','pengampu','bobot']},
+ {id:'rapor',l:'Rapor',i:'file',k:['wali','pengampu','bobot','a-impor','a-ekskul']},
  {id:'global',l:'Global',i:'globe',k:['kampus','mm-masuk','mm-admin']},
  {id:'sert',l:'Sertifikat',i:'award',k:['sert']},
  {id:'promptadm',l:'Generator Prompt',i:'sparkle',k:['urutan-prompt']},
@@ -9258,7 +9262,7 @@ const DS_SERT={id:'sert',l:'Sertifikat',i:'award',k:['g-sert']};
 const DS_BANTU={id:'bantuan',l:'Panduan',i:'help',k:['panduan']};
 const DS_PROMPT={id:'prompt',l:'Generator Prompt',i:'sparkle',k:['g-prompt']};   
 const DS_PERAN={
- 'Wali Kelas':[DS_RING_W,DS_MAPEL,{id:'binaan',l:'Kelas Binaan',i:'school',k:['w-binaan']},DS_PROMPT,DS_LAB,DS_SERT,DS_BANTU],
+ 'Wali Kelas':[DS_RING_W,DS_MAPEL,{id:'binaan',l:'Kelas Binaan',i:'school',k:['w-binaan','w-status','w-impor','w-bersih','w-presensi','w-ekskul']},DS_PROMPT,DS_LAB,DS_SERT,DS_BANTU],
  Guru:[DS_RING_G,DS_MAPEL,DS_PROMPT,DS_LAB,DS_SERT,DS_BANTU]};
 function dsPack(defs,menus){
   const used=new Set(),out=[];
@@ -14286,7 +14290,7 @@ function nbGambar(){const B=NFU.batch;if(!B||!$('#nfb'))return;
   const siap=B.filter(r=>r.key&&r.cek&&r.cek.cocok&&!r.hasil).length;
   $('#nfb').innerHTML=`<p><b>Impor semua lembar sekaligus.</b> <small>Usulan kelas dan mapel dibaca dari nama lembar (★ = cocok dengan yang Anda ajar). Ubah bila keliru, atau pilih "lewati". Tahap: Periksa semua, lalu Impor yang siap.</small></p>
   <div class="tw"><table><tr><th>Lembar</th><th>Kelas dan mapel</th><th>Hasil pemeriksaan</th></tr>${B.map((r,i)=>`<tr><td>${esc(r.sheet)}</td><td><select style="max-width:300px" onchange="nbPilih(${i},this.value)">${opsi(r)}</select></td><td>${nbStatus(r,i)}</td></tr>`).join('')}</table></div>
-  <p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" id="nbtr" checked> Impor tanda TP optimal / perlu ditingkatkan</label>
+  <p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" id="nbtr" checked> Impor tanda TP optimal / perlu ditingkatkan</label>${B.some(r=>r.cek&&r.cek.adaKomentar)?'<label><input type="checkbox" id="nbkom" checked> Impor Teacher\'s Comment (mapel ICP: English, Math, Science)</label>':''}
   <button class="btn sm" onclick="nbPeriksaSemua(this)">Periksa semua</button><button class="btn" onclick="nbImporSemua(this)" ${siap?'':'disabled'}>Impor yang siap (${siap})</button>
   <button class="btn sm ghost" onclick="NFU.batch=null;nfGambar()">Kembali</button></p>`}
 function nbStatus(r,i){
@@ -14307,10 +14311,10 @@ async function nbPeriksaSemua(b){b.disabled=true;const B=NFU.batch,pakai={};
     nbGambar()}
   b.disabled=false;nbGambar()}
 async function nbPakai(i,j){const r=NFU.batch[i],q=(r.cek.saran||[])[j];if(!q)return;r.alias[q.nama]=q.Siswa_ID;await nbPeriksa(i);nbGambar()}
-async function nbImporSemua(b){b.disabled=true;const B=NFU.batch,tr=!!($('#nbtr')&&$('#nbtr').checked);let ok=0,gagal=0;
+async function nbImporSemua(b){b.disabled=true;const B=NFU.batch,tr=!!($('#nbtr')&&$('#nbtr').checked),kom=!!($('#nbkom')&&$('#nbkom').checked);let ok=0,gagal=0;
   for(let i=0;i<B.length;i++){const r=B[i],x=nbX(r.key);if(!x||!r.cek||!r.cek.cocok||r.hasil)continue;
-    try{const h=await api('nf.impor',Object.assign(nfP(x),{grid:await NFU.wb.baca(r.sheet),Sheet:r.sheet,alias:r.alias,tandaTR:tr,komentar:false}));
-      r.hasil='Terimpor: '+h.nilaiDiubah+' nilai, '+h.tanda+' siswa bertanda';r.galat='';ok++}
+    try{const h=await api('nf.impor',Object.assign(nfP(x),{grid:await NFU.wb.baca(r.sheet),Sheet:r.sheet,alias:r.alias,tandaTR:tr,komentar:kom}));
+      r.hasil='Terimpor: '+h.nilaiDiubah+' nilai, '+h.tanda+' siswa bertanda'+(h.komentar?', '+h.komentar+' komentar':'');r.galat='';ok++}
     catch(e){r.galat=String(e&&e.message||e);gagal++}
     nbGambar()}
   toast(ok+' lembar terimpor'+(gagal?', '+gagal+' gagal':''),gagal?1:0);nbGambar()}
@@ -14333,7 +14337,7 @@ async function nfTemplat(b){const x=nfSel();if(!x)return;
     bkxSimpanBerkas(unXlsx('Nilai',nfTemplatAoa(d),5,[5,30,7,7,7,7,7,7,7,7,7,7,12,9,9,10,60,10,14],{}),'form-nilai-'+unNama(d.Mapel+'-'+d.Kelas)+'.xlsx');toast('Template diunduh')}
   catch(e){fail(e)}b.disabled=false}
 
- 
+/* ---------- formatif -> TP dan T/R per siswa ---------- */
 async function nfDataMuat(){const x=nfSel();if(!x||!$('#nfd'))return;
   try{const d=await api('nf.data',nfP(x));if(nfSel()!==x||!$('#nfd'))return;NFU.data=d;nfDataGambar()}catch(e){if($('#nfd'))$('#nfd').innerHTML='';fail(e)}}
 function nfDataGambar(){const d=NFU.data;if(!$('#nfd'))return;
@@ -14350,7 +14354,7 @@ function nfDataGambar(){const d=NFU.data;if(!$('#nfd'))return;
   $('#nfd').innerHTML=pet+tr}
 async function nfPetaSimpan(b){const x=nfSel(),peta={};NFU.data.kolom.forEach(k=>{const v=$('#nfp'+k.k).value;if(v)peta['F'+k.k]=v});b.disabled=true;
   try{await api('nf.petaSimpan',Object.assign(nfP(x),{peta:peta}));toast('Pemetaan tersimpan');nfDataMuat()}catch(e){fail(e)}b.disabled=false}
-
+// isi massal kotak T/R: kunci '' = semua TP; hanyaKosong = lewati kotak yang sudah bertanda (belum disimpan sampai klik Simpan tanda)
 function nfTrIsi(kunci,nilai,hanyaKosong){const d=NFU.data;d.siswa.forEach((s,i)=>d.tp.forEach(t=>{if(kunci&&t.Key!==kunci)return;const e=$('#nft'+i+'_'+t.Key);if(!e||(hanyaKosong&&e.value))return;e.value=nilai;e.style.color=nilai?'':'#888'}));toast('Terisi. Klik Simpan tanda untuk menyimpan.')}
 
 async function nfTrSaran(timpa){const d=NFU.data;let isi=0,ubah=0;
@@ -14366,7 +14370,6 @@ rlMenu('Guru','g-impor','Impor Form Nilai','g-status');rlMenu('Wali Kelas','g-im
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{NFU.list=null;NFU.file=null;NFU.cek=null;NFU.data=null;NFU.sel='';NFU.wb=null;NFU.grid=null});
 Object.assign(VIEWS,{'g-impor':vGImpor});
 </script>
-
 <script>
 
 
@@ -14407,7 +14410,7 @@ function nwBatch(){const B=NWU.batch;
   const siap=B.filter(r=>r.key&&r.cek&&r.cek.cocok&&!r.hasil&&!(r.cek.kunci||[]).length).length,adaKom=B.some(r=>r.cek&&r.cek.adaKomentar);
   $('#rlbox').innerHTML=`<p><b>Pasangkan lembar dengan mapel.</b> <small>★ = usulan dari nama lembar. Ubah bila keliru atau pilih "lewati". Tahap: Periksa semua, lalu Impor yang siap.</small></p>
   <div class="tw"><table><tr><th>Lembar</th><th>Mapel</th><th>Hasil pemeriksaan</th></tr>${B.map((r,i)=>`<tr><td>${esc(r.sheet)}${nwKelasCocok(r.sheet)?'':`<br><small style="color:#c0392b">Lembar menyebut kelas "${esc(NWU.kelasTeks[r.sheet])}", bukan kelas ini</small>`}</td><td><select style="max-width:300px" onchange="nwPilih(${i},this.value)">${opsi(r)}</select></td><td>${nwStatus(r,i)}</td></tr>`).join('')}</table></div>
-  <p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" id="nwtr" checked> Impor tanda TP optimal / perlu ditingkatkan</label>${adaKom?'<label><input type="checkbox" id="nwkom"> Impor komentar guru (khusus mapel ICP)</label>':''}
+  <p class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label><input type="checkbox" id="nwtr" checked> Impor tanda TP optimal / perlu ditingkatkan</label>${adaKom?'<label><input type="checkbox" id="nwkom" checked> Impor Teacher\'s Comment (mapel ICP)</label>':''}
   <button class="btn sm" onclick="nwPeriksaSemua(this)">Periksa semua</button><button class="btn" onclick="nwImporSemua(this)" ${siap?'':'disabled'}>Impor yang siap (${siap})</button><button class="btn sm ghost" onclick="NWU.batch=null;NWU.wb=null;nwGambar()">Ganti berkas</button></p>`}
 function nwStatus(r,i){
   if(!r.key)return '<small>Dilewati</small>';
@@ -14512,8 +14515,19 @@ const NW_IKON2='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stro
 const svgIk=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const NW_IKON3=svgIk('<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>');   // bersihkan nilai (tempat sampah)
 const NW_IKON4=svgIk('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>');   // impor presensi (kalender centang)
-// data ikon menu fitur baru (id menu -> SVG). TIDAK dipasang lewat DOM: pemasangan ikon dan kelompok menu harus lewat TemaDashboard.
+// ikon semua menu fitur baru: impor nilai mapel (admin dan wali), bersihkan nilai, impor presensi, impor nilai ekskul (admin dan wali)
 const NW_IKONTABEL={'a-impor':NW_IKON,'w-impor':NW_IKON,'w-bersih':NW_IKON3,'w-presensi':NW_IKON4,'a-ekskul':NW_IKON2,'w-ekskul':NW_IKON2};
+// letak menu: tiap menu baru dipindah tepat di bawah menu sejenis (supaya ikut kelompok yang sama, bukan "Lainnya")
+const NW_URUT=[['a-impor',['pengampu']],['a-ekskul',['a-impor']],['w-impor',['w-status','w-binaan']],['w-bersih',['w-impor']],['w-presensi',['w-bersih']],['w-ekskul',['w-presensi']]];
+function nwMenuTata(){const A=id=>document.querySelector('#side a[href$="/'+id+'"]');
+  NW_URUT.forEach(([id,acuan])=>{const a=A(id);if(!a)return;const r=acuan.map(A).find(Boolean);if(r&&r.nextElementSibling!==a&&r!==a)r.insertAdjacentElement('afterend',a)})}
+function nwIkonPasang(){Object.keys(NW_IKONTABEL).forEach(id=>nwIkonSatu(id,NW_IKONTABEL[id]));nwMenuTata()}
+function nwIkonSatu(id,svg){const a=document.querySelector('#side a[href$="/'+id+'"]');if(!a||a.dataset.nwIk)return;
+  const t=document.createElement('template');t.innerHTML=svg;const ik=t.content.firstChild,lama=a.querySelector('svg');
+  if(lama){ik.setAttribute('class',lama.getAttribute('class')||'');ik.setAttribute('width',lama.getAttribute('width')||'18');ik.setAttribute('height',lama.getAttribute('height')||'18');lama.replaceWith(ik)}
+  else{ik.style.cssText='margin-right:8px;vertical-align:-3px;flex:none';a.insertBefore(ik,a.firstChild)}
+  a.dataset.nwIk='1'}
+try{new MutationObserver(nwIkonPasang).observe(document.body,{childList:true,subtree:true});nwIkonPasang()}catch(e){}
 (function(){const m=typeof MENU!=='undefined'&&MENU.Admin;if(m&&!m.some(x=>x[0]==='a-impor')){const i=m.findIndex(x=>x[0]==='pengampu');m.splice(i<0?m.length:i+1,0,['a-impor','Impor Nilai Mapel'])}if(m&&!m.some(x=>x[0]==='a-ekskul')){const j=m.findIndex(x=>x[0]==='a-impor');m.splice(j<0?m.length:j+1,0,['a-ekskul','Impor Nilai Ekskul'])}})();
 
 /* ---------- impor presensi dari Excel rekap kelas (revisi 34, Wali Kelas) ----------
@@ -14935,7 +14949,7 @@ function tmSel(r,j){
   return `<td style="font-size:13px;max-width:360px">${l?`<span ${b!==undefined?'style="color:#999;text-decoration:line-through"':''} title="${esc(l)}">${esc(pot(l))}</span>${ket}`:'<small>-</small>'}</td><td style="font-size:13px;max-width:360px">${b!==undefined?`<b style="color:${tmWarna[r.status]}" title="${esc(b)}">${esc(pot(b))}</b>`:''}</td>`}
 function tmGambar(){const d=TMU.d,j=TMU.jenis,rg=d.ringkas,ada=!!TMU.teks.trim();
   const tabs=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${tmTabs.map(([k,n])=>`<button class="btn sm ${j===k?'':'ghost'}" onclick="tmTab('${k}')">${n}</button>`).join('')}</div>`;
-  const kotak=`<div style="margin-bottom:10px"><p style="font-size:14px">${tmBantu[j]}</p><textarea id="tmteks" rows="6" style="width:100%;font-family:monospace;font-size:13px" placeholder="Tempel (Ctrl+V) data dari Excel di sini" onpaste="setTimeout(tmPeriksa,60)">${esc(TMU.teks)}</textarea>
+  const kotak=`<div style="margin-bottom:10px"><div style="border:1px solid #c8d3df;border-radius:8px;padding:8px 10px;margin-bottom:10px"><b>Pakai template Excel</b> <small>(sudah berisi nama dan NISN seluruh siswa kelas ini${j==='catatan'?', serta catatan yang sudah ada':''})</small><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px"><button class="btn sm" onclick="tmUnduhTpl()">1. Unduh template ${esc(tmTabs.find(x=>x[0]===j)[1])}</button><label class="btn sm ghost" style="cursor:pointer">2. Unggah template yang sudah diisi<input type="file" accept=".xlsx,.csv" style="display:none" onchange="tmUnggah(this)"></label></div><small>Isi kolom catatan/isian saja (jangan ubah No, NISN, Nama), simpan, lalu unggah. Hasilnya diperiksa dulu di layar; belum ada yang tersimpan sampai Anda menekan Simpan.</small></div><p style="font-size:14px"><small>Atau tempel langsung dari Excel:</small><br>${tmBantu[j]}</p><textarea id="tmteks" rows="6" style="width:100%;font-family:monospace;font-size:13px" placeholder="Tempel (Ctrl+V) data dari Excel di sini" onpaste="setTimeout(tmPeriksa,60)">${esc(TMU.teks)}</textarea>
     <div class="row" style="gap:8px;margin-top:6px"><button class="btn sm" onclick="tmPeriksa()">Periksa tempelan</button><button class="btn sm ghost" onclick="tmKosongkan()" ${ada?'':'disabled'}>Bersihkan</button></div></div>`;
   let lap='';
   if(ada){
@@ -14962,6 +14976,40 @@ async function tmSimpan(b){const d=TMU.d,j=TMU.jenis,nilai={};let ubah=0;
   b.disabled=true;
   try{const r=await api('w.tempelSimpan',{Kelas_ID:RL.wk,Semester:RL.sem,jenis:j,nilai:nilai});toast(r.disimpan+' siswa tersimpan');TMU.teks='';TMU.alias={};await tmKirim(false)}
   catch(e){fail(e);b.disabled=false}}
+
+
+const TM_KOLOM={hadir:[['Sakit','s'],['Izin','i'],['Alpa','a']],catatan:[['Catatan Wali Kelas','t']],kokur:[['Kokurikuler','t']]};
+const TM_JUDUL={hadir:'KEHADIRAN',catatan:'CATATAN WALI KELAS',kokur:'KOKURIKULER'};
+
+function tmTemplatAoa(jenis,d){
+  const kol=TM_KOLOM[jenis],maks=jenis==='catatan'?1000:1500;
+  const a=[['FORM '+TM_JUDUL[jenis]+' - TEMPLATE LMS'],['Kelas: '+d.Kelas+' | Semester '+d.Semester],
+    ['Isi HANYA kolom '+kol.map(k=>k[0]).join(', ')+'. Jangan mengubah kolom No, NISN, dan Nama Siswa, dan jangan mengganti judul kolom. Baris yang tidak diisi boleh dihapus; sel kosong tidak mengubah isian lama di LMS.'],
+    [jenis==='hadir'?'Kehadiran = angka bulat 0-366 (hari); tanda - dibaca 0.':'Maksimal '+maks+' karakter per siswa; baris baru di dalam sel dijadikan spasi.'],[]];
+  a.push(['No','NISN','Nama Siswa'].concat(kol.map(k=>k[0])));
+  d.rows.forEach((x,i)=>{const r=[i+1,String(x.NIS||''),String(x.Nama_Siswa||'')];
+    kol.forEach(k=>{const v=x.lama[k[1]];r.push(x.lama.umum||v==null||v===''?'':(jenis==='hadir'?Number(v):String(v)))});a.push(r)});
+  return a}
+function tmUnduhTpl(){const d=TMU.d,j=TMU.jenis;if(!d||!d.rows.length){toast('Belum ada siswa di kelas ini');return}
+  if(typeof unXlsx!=='function'||typeof bkxSimpanBerkas!=='function'){toast('Unduhan template belum tersedia di peramban ini',1);return}
+  const nm=(typeof unNama==='function'?unNama:x=>String(x).toLowerCase().split(' ').join('-'))(d.Kelas+'-'+d.Semester);
+  bkxSimpanBerkas(unXlsx(TM_JUDUL[j].toLowerCase(),tmTemplatAoa(j,d),5,[5,16,38].concat(TM_KOLOM[j].map(k=>j==='hadir'?9:80)),{}),'template-'+(j==='hadir'?'kehadiran':j==='catatan'?'catatan-wali':'kokurikuler')+'-'+nm+'.xlsx');
+  toast('Template diunduh')}
+
+function tmGridTeks(g){const nomor=Object.keys(g).map(Number).sort((a,b)=>a-b),huruf=['A','B','C','D','E','F','G','H'],nn=typeof nfNorm==='function'?nfNorm:x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const judul=nomor.find(r=>huruf.some(h=>{const t=nn((g[r]||{})[h]);return t==='namasiswa'||t==='namamurid'}));
+  const pakai=judul===undefined?nomor:nomor.filter(r=>r>=judul);
+  const q=v=>{v=String(v==null?'':v);return /[\t\r\n"]/.test(v)?'"'+v.split('"').join('""')+'"':v};
+  return pakai.map(r=>huruf.map(h=>q((g[r]||{})[h])).join('\t').replace(/\t+$/,'')).join('\n')}
+async function tmUnggah(inp){const f=inp.files[0];inp.value='';if(!f)return;
+  try{let g;
+    if(/\.csv$/i.test(f.name))g=nfCsvGrid(await f.text());
+    else{if(typeof nfXlsxBuka!=='function'||typeof ujZip!=='function')throw new Error('Pembaca xlsx belum termuat. Muat ulang halaman.');
+      if(f.size>6*1024*1024)throw new Error('Berkas terlalu besar (maksimal 6 MB)');
+      const wb=await nfXlsxBuka(await f.arrayBuffer()),n=wb.nama[0];g=await wb.baca(n)}
+    const t=tmGridTeks(g);if(!t.trim())throw new Error('Berkas kosong');
+    TMU.teks=t;TMU.alias={};await tmKirim(false);toast('Berkas dibaca, periksa hasilnya lalu Simpan')}
+  catch(e){fail(e)}}
 rlMenu('Wali Kelas','w-tempel','Tempel dari Excel','w-binaan');
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{TMU.d=null;TMU.teks='';TMU.alias={}});
 Object.assign(VIEWS,{'w-tempel':vWTempel});
