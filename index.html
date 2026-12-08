@@ -14526,10 +14526,10 @@ const NW_IKON4=svgIk('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="
 const NW_IKONTABEL={'a-impor':NW_IKON,'w-impor':NW_IKON,'w-bersih':NW_IKON3,'w-presensi':NW_IKON4,'a-ekskul':NW_IKON2,'w-ekskul':NW_IKON2};
 // letak menu: tiap menu baru dipindah tepat di bawah menu sejenis (supaya ikut kelompok yang sama, bukan "Lainnya")
 const NW_URUT=[['a-impor',['pengampu']],['a-ekskul',['a-impor']],['w-impor',['w-status','w-binaan']],['w-bersih',['w-impor']],['w-presensi',['w-bersih']],['w-ekskul',['w-presensi']]];
-function nwMenuTata(){const A=id=>document.querySelector('#side a[href$="/'+id+'"]');
+function nwMenuTata(){const A=id=>document.querySelector('#side .pmenu a[href$="/'+id+'"]');
   NW_URUT.forEach(([id,acuan])=>{const a=A(id);if(!a)return;const r=acuan.map(A).find(Boolean);if(r&&r.nextElementSibling!==a&&r!==a)r.insertAdjacentElement('afterend',a)})}
 function nwIkonPasang(){Object.keys(NW_IKONTABEL).forEach(id=>nwIkonSatu(id,NW_IKONTABEL[id]));nwMenuTata()}
-function nwIkonSatu(id,svg){const a=document.querySelector('#side a[href$="/'+id+'"]');if(!a||a.dataset.nwIk)return;
+function nwIkonSatu(id,svg){const a=document.querySelector('#side .pmenu a[href$="/'+id+'"]');if(!a||a.dataset.nwIk)return;
   const t=document.createElement('template');t.innerHTML=svg;const ik=t.content.firstChild,lama=a.querySelector('svg');
   if(lama){ik.setAttribute('class',lama.getAttribute('class')||'');ik.setAttribute('width',lama.getAttribute('width')||'18');ik.setAttribute('height',lama.getAttribute('height')||'18');lama.replaceWith(ik)}
   else{ik.style.cssText='margin-right:8px;vertical-align:-3px;flex:none';a.insertBefore(ik,a.firstChild)}
@@ -14706,7 +14706,6 @@ rlMenu('Wali Kelas','w-ekskul','Impor Nilai Ekskul','w-presensi');
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{NWU.mapel=[];NWU.wb=null;NWU.batch=null;NWU.kelasTeks={};NBU.baris=[];NBU.pilih={};NBU.siap=null;NWU.kelasAdmin=[];NWU.admin=false;EKU.kelas=[];EKU.hasil=null;EKU.rencana=null;PSU.kelas=[];PSU.hasil=null;PSU.cocok=null;PSU.siswa=[]});
 Object.assign(VIEWS,{'w-impor':vWImpor,'w-bersih':vWBersih,'a-impor':vAImpor,'w-presensi':vWPresensi,'w-ekskul':vWEkskul,'a-ekskul':vAEkskul});
 </script>
-
 <script>
 
 
@@ -14940,10 +14939,12 @@ async function rkReset(){if(RKU.sibuk)return;
 
 
 rlMenu('Admin','a-rkelompok','Kelompok Mapel Rapor','a-rl');
+
+if(typeof DS_GROUPS!=='undefined'){const g=DS_GROUPS.find(x=>x.id==='rapor');if(g&&g.k.indexOf('a-rkelompok')<0)g.k.push('a-rkelompok')}
+if(typeof DS_P==='object'&&typeof DS_K==='object'){DS_P.r_kelompok='<path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>';DS_K['a-rkelompok']='r_kelompok'}
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{RKU.d=null});
 Object.assign(VIEWS,{'a-rkelompok':vAKelompok});
 </script>
-
 <script>
  
 const KPU={d:null};
