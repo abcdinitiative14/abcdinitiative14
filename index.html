@@ -14512,19 +14512,8 @@ const NW_IKON2='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stro
 const svgIk=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const NW_IKON3=svgIk('<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>');   // bersihkan nilai (tempat sampah)
 const NW_IKON4=svgIk('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>');   // impor presensi (kalender centang)
-// ikon semua menu fitur baru: impor nilai mapel (admin dan wali), bersihkan nilai, impor presensi, impor nilai ekskul (admin dan wali)
+// data ikon menu fitur baru (id menu -> SVG). TIDAK dipasang lewat DOM: pemasangan ikon dan kelompok menu harus lewat TemaDashboard.
 const NW_IKONTABEL={'a-impor':NW_IKON,'w-impor':NW_IKON,'w-bersih':NW_IKON3,'w-presensi':NW_IKON4,'a-ekskul':NW_IKON2,'w-ekskul':NW_IKON2};
-// letak menu: tiap menu baru dipindah tepat di bawah menu sejenis (supaya ikut kelompok yang sama, bukan "Lainnya")
-const NW_URUT=[['a-impor',['pengampu']],['a-ekskul',['a-impor']],['w-impor',['w-status','w-binaan']],['w-bersih',['w-impor']],['w-presensi',['w-bersih']],['w-ekskul',['w-presensi']]];
-function nwMenuTata(){const A=id=>document.querySelector('#side a[href$="/'+id+'"]');
-  NW_URUT.forEach(([id,acuan])=>{const a=A(id);if(!a)return;const r=acuan.map(A).find(Boolean);if(r&&r.nextElementSibling!==a&&r!==a)r.insertAdjacentElement('afterend',a)})}
-function nwIkonPasang(){Object.keys(NW_IKONTABEL).forEach(id=>nwIkonSatu(id,NW_IKONTABEL[id]));nwMenuTata()}
-function nwIkonSatu(id,svg){const a=document.querySelector('#side a[href$="/'+id+'"]');if(!a||a.dataset.nwIk)return;
-  const t=document.createElement('template');t.innerHTML=svg;const ik=t.content.firstChild,lama=a.querySelector('svg');
-  if(lama){ik.setAttribute('class',lama.getAttribute('class')||'');ik.setAttribute('width',lama.getAttribute('width')||'18');ik.setAttribute('height',lama.getAttribute('height')||'18');lama.replaceWith(ik)}
-  else{ik.style.cssText='margin-right:8px;vertical-align:-3px;flex:none';a.insertBefore(ik,a.firstChild)}
-  a.dataset.nwIk='1'}
-try{new MutationObserver(nwIkonPasang).observe(document.body,{childList:true,subtree:true});nwIkonPasang()}catch(e){}
 (function(){const m=typeof MENU!=='undefined'&&MENU.Admin;if(m&&!m.some(x=>x[0]==='a-impor')){const i=m.findIndex(x=>x[0]==='pengampu');m.splice(i<0?m.length:i+1,0,['a-impor','Impor Nilai Mapel'])}if(m&&!m.some(x=>x[0]==='a-ekskul')){const j=m.findIndex(x=>x[0]==='a-impor');m.splice(j<0?m.length:j+1,0,['a-ekskul','Impor Nilai Ekskul'])}})();
 
 /* ---------- impor presensi dari Excel rekap kelas (revisi 34, Wali Kelas) ----------
