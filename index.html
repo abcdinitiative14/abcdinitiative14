@@ -1132,18 +1132,50 @@ function pgImUnduh(){const L=[['baris','username','nama','role','password_baru',
 const BG={kid:'',mid:'',utama:'',guru:[],siswa:[],sel:new Set(),q:'',tampil:[],sibuk:false};
 const bgNama=id=>{const g=BG.guru.find(x=>x.Guru_ID===id);return g?g.Nama:'(belum dibagi)'};
 
-async function vBagi(kid,mid){
-  M(`<div class="row" style="justify-content:space-between"><h2>Pembagian murid per guru</h2><button class="btn ghost" onclick="vPengguna2()">Kembali ke Pengguna</button></div>
-  <p><small>Dipakai bila satu mata pelajaran di satu kelas diajar lebih dari satu guru, misalnya kelas reguler dan ICP. Tambahkan guru ke kelas dan mapel yang sama lewat Pengguna &gt; tombol "Kelas &amp; Mapel" pada akun guru, lalu atur murid tiap guru di sini.
-  Tanpa pembagian, guru pertama tetap mengajar seluruh kelas seperti sebelumnya.</small></p><div id="bgbody"><div class="skel"></div></div>`);
+// Gaya daftar pembagian (kartu per kelas-mapel). Memakai pola yang sama dengan akCss.
+function bgCss(){if($('#bgcss'))return;const s=document.createElement('style');s.id='bgcss';
+  s.textContent=`.bg-atas{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+  .bg-atas input{flex:1 1 220px;max-width:340px}
+  .bg-pil{border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;display:inline-flex;gap:6px;align-items:center}
+  .bg-pil:hover{background:rgba(128,128,128,.12)}.bg-pil.on{background:var(--teal);color:#fff;border-color:transparent}
+  .bg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:14px;margin:8px 0 18px}
+  .bg-kartu{border:1px solid rgba(128,128,128,.35);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+  .bg-kartu.perlu{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad) inset}
+  .bg-kh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .bg-kh h3{margin:0 0 2px;font-size:1.05em}.bg-kh small{opacity:.8}
+  .bg-lencana{font-size:.8em;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;background:rgba(46,158,107,.16);color:#2e9e6b}
+  .bg-lencana.bad{background:rgba(220,53,69,.14);color:var(--bad)}
+  .bg-guru{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;margin:0 0 10px}.bg-guru:last-child{margin:0}
+  .bg-utama{font-size:.72em;opacity:.85;border:1px solid rgba(128,128,128,.5);border-radius:6px;padding:0 6px;margin-left:6px;white-space:nowrap}
+  .bg-bar{grid-column:1/-1;height:5px;border-radius:3px;background:rgba(128,128,128,.22);overflow:hidden}.bg-bar i{display:block;height:100%;background:var(--teal)}
+  .bg-kf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto}`;
+  document.head.appendChild(s)}
+const BGL={l:[],q:'',f:'semua'};
+
+async function vBagi(kid,mid){bgCss();
+  M(`<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px"><h2>Pembagian murid per guru</h2><button class="btn ghost" onclick="vPengguna2()">Kembali ke Pengguna</button></div>
+  <p style="margin:6px 0">Atur murid tiap guru bila satu mata pelajaran di satu kelas diajar lebih dari satu guru, misalnya kelas reguler dan ICP.</p>
+  <details style="margin:0 0 4px"><summary style="cursor:pointer"><small>Bagaimana cara kerjanya?</small></summary>
+  <small>Tambahkan guru ke kelas dan mapel yang sama lewat Pengguna &gt; tombol "Kelas &amp; Mapel" pada akun guru, lalu atur murid tiap guru di sini. Tanpa pembagian, guru pertama tetap mengajar seluruh kelas seperti sebelumnya.</small></details><div id="bgbody"><div class="skel"></div></div>`);
   if(kid&&mid){bagiBuka(kid,mid);return}   // dibuka dari "Cari pengampu": langsung ke kelas+mapel itu
-  try{const l=await api('bagi.ringkas',{});
-    $('#bgbody').innerHTML=l.length?`<div class="tw"><table><tr><th>Kelas</th><th>Mata pelajaran</th><th>Guru dan jumlah murid</th><th>Status</th><th></th></tr>`+l.map(x=>`<tr><td>${esc(x.Kelas)}<br><small>${esc(x.Tahun_Ajaran)}</small></td><td>${esc(x.Mapel)}</td>
-      <td>${x.Guru.map(g=>`${esc(g.Nama)}${g.Utama?' <small>(utama)</small>':''}: <b>${g.Jumlah}</b>`).join('<br>')}</td>
-      <td>${x.Belum?`<span style="color:var(--bad)">${x.Belum} murid belum dibagi</span>`:'Lengkap'}<br><small>${x.Siswa} murid di kelas</small></td>
-      <td><button class="btn sm" onclick="bagiBuka('${esc(x.Kelas_ID)}','${esc(x.Mapel_ID)}')">Atur</button></td></tr>`).join('')+'</table></div>'
-      :'<div class="empty">Belum ada mapel yang diajar lebih dari satu guru di kelas yang sama.</div>'}
+  try{const l=await api('bagi.ringkas',{});BGL.l=l;BGL.q='';BGL.f='semua';
+    if(l.length)bgListDraw();else $('#bgbody').innerHTML='<div class="empty">Belum ada mapel yang diajar lebih dari satu guru di kelas yang sama.</div>'}
   catch(e){$('#bgbody').innerHTML='';fail(e)}}
+
+// Bilah cari + filter status (digambar sekali; mengetik hanya menggambar ulang kartu agar kotak cari tidak kehilangan fokus)
+function bgListDraw(){const el=$('#bgbody');if(!el)return;const L=BGL.l,perlu=L.filter(x=>x.Belum).length;
+  const pil=(k,t,n)=>`<button type="button" class="bg-pil${BGL.f===k?' on':''}" onclick="BGL.f='${k}';bgListDraw()">${t} <b>${n}</b></button>`;
+  el.innerHTML=`<div class="bg-atas"><input id="bgfq" type="search" placeholder="Cari kelas, mapel, atau nama guru..." value="${esc(BGL.q)}" oninput="BGL.q=this.value;bgListKartu()" aria-label="Cari kelas, mapel, atau guru">
+    ${pil('semua','Semua',L.length)}${pil('perlu','Perlu dibagi',perlu)}${pil('lengkap','Lengkap',L.length-perlu)}</div><div id="bgkartu"></div>`;
+  bgListKartu()}
+function bgListKartu(){const el=$('#bgkartu');if(!el)return;const q=(BGL.q||'').trim().toLowerCase();
+  const l=BGL.l.filter(x=>(BGL.f==='semua'||(BGL.f==='perlu'?!!x.Belum:!x.Belum))&&(!q||(x.Kelas+' '+x.Mapel+' '+x.Guru.map(g=>g.Nama).join(' ')).toLowerCase().includes(q)))
+    .sort((a,b)=>(!!b.Belum-!!a.Belum)||String(a.Kelas).localeCompare(String(b.Kelas),'id',{numeric:true})||String(a.Mapel).localeCompare(String(b.Mapel),'id'));
+  el.innerHTML=l.length?'<div class="bg-grid">'+l.map(x=>{const bad=!!x.Belum,tot=Math.max(1,x.Siswa);
+    return `<div class="bg-kartu${bad?' perlu':''}"><div class="bg-kh"><div><h3>${esc(x.Mapel)}</h3><small>${esc(x.Kelas)} &middot; ${esc(x.Tahun_Ajaran)}</small></div><span class="bg-lencana${bad?' bad':''}">${bad?x.Belum+' murid belum dibagi':'Lengkap'}</span></div>
+    <div>${x.Guru.map(g=>`<div class="bg-guru"><span>${esc(g.Nama)}${g.Utama?'<span class="bg-utama">utama</span>':''}</span><b>${g.Jumlah} murid</b><div class="bg-bar"><i style="width:${Math.min(100,Math.round(g.Jumlah*100/tot))}%"></i></div></div>`).join('')}</div>
+    <div class="bg-kf"><small>${x.Siswa} murid di kelas</small><button class="btn sm" onclick="bagiBuka('${esc(x.Kelas_ID)}','${esc(x.Mapel_ID)}')">${bad?'Bagi sekarang':'Atur pembagian'}</button></div></div>`}).join('')+'</div>'
+    :'<div class="empty">Tidak ada yang cocok dengan pencarian atau filter ini.</div>'}
 
 async function bagiBuka(kid,mid){
   $('#bgbody').innerHTML='<div class="skel"></div>';
