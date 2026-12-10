@@ -3705,6 +3705,125 @@ Object.assign(VIEWS,{'w-ringkasan':vWRingkasan,'w-rapor':vWRapor});
 </script>
 <style>
  
+.cw-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.cw-bar input[type=search]{flex:1 1 220px;max-width:340px}
+.cw-chip{border:1px solid var(--line);background:transparent;color:inherit;border-radius:99px;padding:4px 12px;cursor:pointer;font:inherit;font-size:.9em}
+.cw-chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.cw-sum{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.cw-sum .wr-bar{flex:1 1 200px;max-width:360px}
+.cw-c{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.cw-c.kotor{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset}
+.cw-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;margin:0 0 8px}
+.cw-h b{overflow-wrap:anywhere}
+.cw-st{font-size:.82em;border-radius:99px;padding:1px 10px;background:rgba(224,168,46,.18)}
+.cw-st.ok{background:rgba(15,118,110,.16)}
+.cw-seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+.cw-seg button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit}
+.cw-seg button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.cw-g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.cw-g label{display:block;font-weight:600;margin:0 0 2px}
+.cw-g textarea{width:100%;min-height:84px;box-sizing:border-box}
+.cw-pv{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:rgba(127,127,127,.1);font-size:.93em;line-height:1.55;white-space:pre-wrap}
+.cw-pv.kosong{opacity:.65;font-style:italic}
+.cw-n{font-size:.8em;opacity:.75;text-align:right}.cw-n.lebih{color:var(--bad);opacity:1;font-weight:700}
+.cw-simpan{position:sticky;bottom:0;margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:Canvas;color:CanvasText;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 -2px 10px rgba(0,0,0,.12)}
+.cw-simpan .grow{flex:1 1 200px}.cw-kotor{color:var(--bad);font-weight:600}
+</style>
+<script>
+
+
+const CW={d:null,k:'',sem:'',sw:{},dirty:{},q:'',f:'semua',sibuk:false};
+const CW_PRED=['sangat baik','baik','cukup baik'];
+const cwUp=t=>t.charAt(0).toUpperCase()+t.slice(1);
+const cwJudul=t=>String(t||'').toLowerCase().replace(/(^|[\s\-'])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\s+/g,' ').trim();
+function cwPanggil(nama){const t=cwJudul(nama).split(' ').filter(x=>x),lewat=/^(muhammad|muh\.?|mohammad|moh\.?|m\.?|andi|a\.?)$/i;
+  for(let i=0;i<t.length-1;i++)if(!lewat.test(t[i]))return t[i];return t[0]||'Ananda'}
+const cwTitik=t=>{t=String(t||'').replace(/\s+/g,' ').trim().replace(/[.\s]+$/,'');return t?t+'.':''};
+function cwSusun(nama,p,w2,w3){
+  w2=String(w2||'').trim();w3=String(w3||'').trim();if(!w2&&!w3)return '';
+  const pn=cwPanggil(nama),o=[];
+  
+  w2=w2.replace(/^wc\s*2\s*[:.)\-]?\s*/i,'').replace(/^karakteristik\s+yang\s+kuat\s+dari\s+ananda\s+adalah\s*[:.\u2026]*\s*/i,'');
+  w3=w3.replace(/^wc\s*3\s*[:.)\-]?\s*/i,'').replace(new RegExp('^(?:'+pn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s+)?masih\\s+perlu\\s*[:.\u2026]*\\s*','i'),'');
+  if(!w2&&!w3)return '';
+  if(CW_PRED.indexOf(p)>=0)o.push('Alhamdulillah, '+cwJudul(nama)+' menunjukkan prestasi belajar yang '+p+'.');
+  if(w2)o.push('Karakteristik yang kuat dari Ananda adalah '+cwTitik(w2));
+  if(w3)o.push(pn+' masih perlu '+cwTitik(w3));
+  o.push("Semoga Allah Subhanahu wa Ta'ala senantiasa membersamai "+pn+' menjadi anak yang saleh, semangat menuntut ilmu, serta kebanggaan ayah, bunda, dan bangsa. Aamiin.');
+  return o.join(' ')}
+const cwLen=w=>((w.w2?('WC2: '+w.w2).length:0)+(w.w3?('WC3: '+w.w3).length+1:0));
+const cwLengkap=w=>!!(w.p&&String(w.w2||'').trim()&&String(w.w3||'').trim());
+const cwKotor=()=>!!(CW.d&&Object.keys(CW.dirty).length);
+
+function cwInit(r){CW.d=r;CW.k=WR.k;CW.sem=WR.sem;CW.sw={};CW.dirty={};CW.q='';CW.f='semua';
+  r.siswa.forEach(x=>CW.sw[x.Siswa_ID]={p:x.p||'',w2:x.w2||'',w3:x.w3||''})}
+
+function cwDraw(){const el=$('#wr-body');if(!el||!CW.d)return;
+  const n=CW.d.siswa.length;
+  if(!n){el.innerHTML='<div class="empty">Belum ada siswa di kelas ini.</div>';return}
+  el.innerHTML=`<div class="dcard" style="padding:12px 14px"><div class="cw-sum" id="cw-sum"></div>
+   <p style="margin:6px 0"><small>Pilih <b>WC1</b> (predikat), lalu isi <b>WC2</b> (karakteristik yang kuat dari ananda) dan <b>WC3</b> (yang masih perlu ditingkatkan). Tulis lanjutan kalimatnya saja: kalimat pembuka dan doa penutup disusun otomatis di rapor. Pratinjau di bawah tiap murid sama dengan hasil cetak.</small></p>
+   <div class="cw-bar"><input type="search" id="cw-q" placeholder="Cari nama atau NISN..." value="${esc(CW.q)}" oninput="CW.q=this.value;cwList()" aria-label="Cari murid">
+    <button type="button" class="cw-chip" id="cw-f1" aria-pressed="${CW.f==='semua'}" onclick="cwFilter('semua')">Semua</button>
+    <button type="button" class="cw-chip" id="cw-f2" aria-pressed="${CW.f==='belum'}" onclick="cwFilter('belum')">Belum lengkap</button></div>
+   <p class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0"><button class="ghost" id="sm-wt" onclick="smWcTemplate()">Unduh template (Excel)</button> <button class="ghost" id="sm-wi" onclick="$('#sm-wf').click()">Impor dari Excel</button><input type="file" id="sm-wf" accept=".xlsx,.csv" style="display:none" onchange="smWcImpor(this)"></p><div id="sm-wr"></div></div>
+   <div id="cw-list" style="margin-top:12px"></div><div class="cw-simpan" id="cw-simpan"></div>`;
+  cwRingkas();cwList();cwBar()}
+
+function cwRingkas(){const e=$('#cw-sum');if(!e||!CW.d)return;
+  const n=CW.d.siswa.length,l=CW.d.siswa.filter(x=>cwLengkap(CW.sw[x.Siswa_ID])).length,pct=Math.round(l*100/n);
+  e.innerHTML=`<b>${l} dari ${n} murid lengkap</b><div class="wr-bar${pct<50?' low':''}" role="img" aria-label="${pct} persen lengkap"><i style="width:${pct}%"></i></div><small>${pct}%</small>`}
+
+function cwFilter(f){CW.f=f;[['cw-f1','semua'],['cw-f2','belum']].forEach(([i,v])=>{const b=$('#'+i);if(b)b.setAttribute('aria-pressed',String(CW.f===v))});cwList()}
+
+function cwKartu(x){const w=CW.sw[x.Siswa_ID],id=esc(x.Siswa_ID),lk=cwLengkap(w),sisa=1200-cwLen(w),pv=cwSusun(x.Nama_Siswa,w.p,w.w2,w.w3);
+  const kurang=[!w.p?'WC1':'',!String(w.w2||'').trim()?'WC2':'',!String(w.w3||'').trim()?'WC3':''].filter(z=>z);
+  return `<div class="cw-c${CW.dirty[x.Siswa_ID]?' kotor':''}" id="cw-c-${id}">
+   <div class="cw-h"><span><b>${esc(x.Nama_Siswa)}</b> <small>NISN ${esc(x.NIS||'-')}</small></span><span class="cw-st${lk?' ok':''}" id="cw-st-${id}">${lk?'Lengkap':'Belum: '+kurang.join(', ')}</span></div>
+   <label>WC1 Predikat prestasi belajar</label>
+   <div class="cw-seg" role="group" aria-label="Predikat ${esc(x.Nama_Siswa)}">${CW_PRED.map(o=>`<button type="button" data-s="${id}" data-v="${o}" aria-pressed="${w.p===o}" onclick="cwP(this.dataset.s,this.dataset.v)">${cwUp(o)}</button>`).join('')}</div>
+   <div class="cw-g"><div><label for="cw-2-${id}">WC2 Karakteristik yang kuat dari Ananda adalah...</label><textarea id="cw-2-${id}" maxlength="900" data-s="${id}" oninput="cwT(this.dataset.s,'w2',this.value)">${esc(w.w2)}</textarea></div>
+    <div><label for="cw-3-${id}">WC3 ${esc(cwPanggil(x.Nama_Siswa))} masih perlu...</label><textarea id="cw-3-${id}" maxlength="900" data-s="${id}" oninput="cwT(this.dataset.s,'w3',this.value)">${esc(w.w3)}</textarea></div></div>
+   <div class="cw-n${sisa<0?' lebih':''}" id="cw-n-${id}">${sisa<0?'Terlalu panjang, kurangi '+(-sisa)+' karakter':'Sisa '+sisa+' karakter'}</div>
+   <div class="cw-pv${pv?'':' kosong'}" id="cw-pv-${id}">${pv?esc(pv):'Pratinjau muncul setelah WC2 atau WC3 diisi.'}</div></div>`}
+
+function cwList(){const e=$('#cw-list');if(!e||!CW.d)return;
+  const q=CW.q.trim().toLowerCase();
+  const l=CW.d.siswa.filter(x=>(!q||String(x.Nama_Siswa).toLowerCase().indexOf(q)>=0||String(x.NIS).toLowerCase().indexOf(q)>=0)&&(CW.f==='semua'||!cwLengkap(CW.sw[x.Siswa_ID])));
+  e.innerHTML=l.length?l.map(cwKartu).join(''):`<div class="empty">${CW.f==='belum'&&!q?'Semua murid sudah lengkap.':'Tidak ada murid yang cocok.'}</div>`}
+
+// memperbarui satu kartu tanpa menggambar ulang kotak teks (agar kursor tidak pindah)
+function cwSegar(id){const x=CW.d.siswa.find(s=>s.Siswa_ID===id),w=CW.sw[id];if(!x)return;
+  const c=document.getElementById('cw-c-'+id);if(c)c.classList.toggle('kotor',!!CW.dirty[id]);
+  const st=document.getElementById('cw-st-'+id);if(st){const lk=cwLengkap(w),kr=[!w.p?'WC1':'',!String(w.w2||'').trim()?'WC2':'',!String(w.w3||'').trim()?'WC3':''].filter(z=>z);st.className='cw-st'+(lk?' ok':'');st.textContent=lk?'Lengkap':'Belum: '+kr.join(', ')}
+  const sisa=1200-cwLen(w),n=document.getElementById('cw-n-'+id);if(n){n.className='cw-n'+(sisa<0?' lebih':'');n.textContent=sisa<0?'Terlalu panjang, kurangi '+(-sisa)+' karakter':'Sisa '+sisa+' karakter'}
+  const pv=cwSusun(x.Nama_Siswa,w.p,w.w2,w.w3),p=document.getElementById('cw-pv-'+id);if(p){p.className='cw-pv'+(pv?'':' kosong');p.textContent=pv||'Pratinjau muncul setelah WC2 atau WC3 diisi.'}
+  document.querySelectorAll('#cw-c-'+CSS.escape(id)+' .cw-seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===w.p)));
+  cwRingkas();cwBar()}
+function cwP(id,v){const w=CW.sw[id];if(!w)return;w.p=w.p===v?'':v;CW.dirty[id]=1;cwSegar(id)}
+function cwT(id,f,v){const w=CW.sw[id];if(!w)return;w[f]=v;CW.dirty[id]=1;cwSegar(id)}
+
+function cwBar(){const e=$('#cw-simpan');if(!e)return;const n=Object.keys(CW.dirty).length;
+  const lebih=CW.d.siswa.some(x=>CW.dirty[x.Siswa_ID]&&cwLen(CW.sw[x.Siswa_ID])>1200);
+  e.innerHTML=`<span class="grow${n?' cw-kotor':''}">${n?n+' murid berubah dan belum disimpan':'Semua perubahan sudah tersimpan.'}</span><button class="btn" id="cw-sv" onclick="cwSimpan()" ${n&&!lebih?'':'disabled'}>Simpan catatan</button>`}
+
+
+async function cwSimpan(auto){if(!cwKotor()||CW.sibuk)return;CW.sibuk=true;
+  const b=$('#cw-sv');if(b){b.disabled=true;b.textContent='Menyimpan...'}
+  const kirim={};Object.keys(CW.dirty).forEach(id=>{const w=CW.sw[id];kirim[id]={p:w.p,w2:w.w2,w3:w.w3}});
+  try{await api('wc.simpan',{Kelas_ID:CW.k,Semester:CW.sem,siswa:kirim});CW.dirty={};toast(auto?'Catatan tersimpan otomatis':'Catatan tersimpan')}
+  catch(e){fail(e);if(b){b.textContent='Simpan catatan'}}
+  CW.sibuk=false;if(!auto&&CW.d&&$('#cw-simpan')){cwBar();document.querySelectorAll('.cw-c.kotor').forEach(c=>c.classList.remove('kotor'))}}
+
+async function cwAuto(){if(cwKotor())await cwSimpan(true);if(!cwKotor())CW.d=null}
+
+async function wcSimpanDulu(){if(WR.tab==='cat'){await cwSimpan(true);if(cwKotor())throw new Error('Catatan belum tersimpan. Perbaiki yang ditandai lalu coba lagi.')}else await smSimpan()}
+window.addEventListener('beforeunload',e=>{if(cwKotor()){e.preventDefault();e.returnValue=''}});
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{CW.d=null;CW.sw={};CW.dirty={};CW.q='';CW.f='semua'});
+</script>
+
+<style>
+ 
 #bn-body>h2:first-child{display:none}               
 .bn-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px}
 .bn-head b{font-size:17px}.bn-head small{color:#5b7083}
@@ -6667,7 +6786,7 @@ function svLapisPanel(){svLapisPanel0();svSoalLogoUi()}
 function svLapisPanel0(){const el=$('#sv_lp');if(!el)return;const L=SV.lapis,l=L[SV.pilih];
   const sl=(k,nama,min,max,st)=>`<div class="sv-sl"><label for="sv_r_${k}" style="margin:0">${nama}</label><input id="sv_r_${k}" type="range" min="${min}" max="${max}" step="${st}" value="${l?l[k]:0}" oninput="svL('${k}',this.value)"><output id="sv_ov_${k}">${l?l[k]:''}</output></div>`;
   el.innerHTML=`<div class="row" style="margin-top:6px">${L.length?L.map((x,i)=>`<button type="button" class="sv-it${i===SV.pilih?' on':''}" onclick="svPilihL(${i})">${esc(x.label)} <small>(${SV_JANGKAR[x.jangkar]})</small></button>`).join(''):'<small>Belum ada gambar.</small>'}</div>`
-   +(l?`<div class="sv-box"><label for="sv_gl" style="margin-top:0">Nama gambar</label><input id="sv_gl" maxlength="40" autocomplete="off" value="${esc(l.label)}" oninput="svL('label',this.value)">
+   +(l?`<div class="sv-box">${l.img?'':'<p role="alert" style="color:#b3261e;margin:0 0 8px"><b>Isi gambar ini tidak terbaca di server.</b> Klik Ganti gambar, pilih berkasnya lagi, lalu Simpan.</p>'}<label for="sv_gl" style="margin-top:0">Nama gambar</label><input id="sv_gl" maxlength="40" autocomplete="off" value="${esc(l.label)}" oninput="svL('label',this.value)">
      ${l.jangkar==='halaman'?`<div class="sv-sl"><label for="sv_gp" style="margin:0">Bentuk</label><select id="sv_gp" onchange="svL('p',this.value)"><option value="" ${l.p?'':'selected'}>Biasa (atur ukuran dan posisi)</option><option value="penuh" ${l.p==='penuh'?'selected':''}>Bingkai: menutup seluruh kertas (diregangkan)</option><option value="lebar" ${l.p==='lebar'?'selected':''}>Bingkai: selebar kertas (rasio tetap, dari atas)</option></select><span></span></div>`:''}
      ${l.p?'<small>Bingkai selalu menempel di tepi kertas, jadi ukuran dan posisi tidak perlu diatur. Atur margin halaman di bawah agar isi surat tetap di dalam bingkai.</small>':sl('w','Ukuran (lebar %)',2,100,1)+sl('x','Posisi kiri-kanan %',-20,120,0.5)+sl('y','Posisi atas-bawah %',-20,120,0.5)}${sl('o','Opacity %',0,100,1)}
      <div class="sv-sl"><label for="sv_gz" style="margin:0">Letak</label><select id="sv_gz" onchange="svL('z',this.value)"><option value="depan" ${l.z==='depan'?'selected':''}>Di depan teks</option><option value="belakang" ${l.z==='belakang'?'selected':''}>Di belakang teks</option></select><span></span></div>
@@ -16741,6 +16860,8 @@ Object.assign(VIEWS,{'g-icp':vGIcp});
     'a-rl':['r_atur','<path d="M11 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l5 5v3"/><path d="M14 3v5h5M8 12h4M8 16h2"/><circle cx="17" cy="17" r="2.2"/><path d="M17 13v1.8M17 19.2V21M13 17h1.8M19.2 17H21M14.2 14.2l1.2 1.2M18.6 18.6l1.2 1.2M19.8 14.2l-1.2 1.2M15.4 18.6l-1.2 1.2"/>'],
     'a-erakun':['r_akun','<rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5.5 16c.4-1.8 1.5-2.7 3-2.7s2.6.9 3 2.7M14 10h4.5M14 14h4.5"/>'],
     'a-pilbawaan':['r_bawaan','<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8l1.500 1.500L11 7M7 15l1.500 1.500L11 14M14 8.500h4M14 15.500h4"/>'],
+    'a-rkelompok':['r_kelompok','<path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>'],
+    'a-rkokur':['r_kokur','<path d="M4 4h16v12H8l-4 4V4Z"/><path d="M8 9h8M8 12h5"/>'],
     'a-hapus':['r_hapus','<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>']};
   Object.keys(IKON).forEach(k=>{DS_P[IKON[k][0]]=IKON[k][1];DS_K[k]=IKON[k][0]});
   /* Diagnosa: menu yang masih tersisa di kelompok "Lainnya" dicatat satu kali di konsol peramban (F12), supaya mudah dicari yang belum punya ikon/kelompok. */
@@ -16769,6 +16890,5 @@ Object.assign(VIEWS,{'g-icp':vGIcp});
   try{if(typeof mnuRedash==='function')mnuRedash()}catch(e){}
 })();
 </script>
-
 </body>
 </html>
