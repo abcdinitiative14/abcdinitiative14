@@ -7233,7 +7233,7 @@ function svForm(){
   <div class="sv-g" style="margin-top:6px"><div>
    <h3 class="sv-h">Template</h3>${fld('nama_template','Nama template (contoh: Kop resmi)','in','Kop resmi',100)}
    <h3 class="sv-h">Teks ${JN[J]}</h3>
-   ${fld('judul','Judul kop (bebas: nama sekolah, nama yayasan, atau kosongkan)','in','',100)}${fld('slogan','Slogan (boleh kosong)','in',"Leadership - Entrepreneurship - Qur'anic",100)}
+   ${fld('judul','Judul kop (Enter = baris kedua)','ta','',200)}${fld('slogan','Slogan (boleh kosong)','in',"Leadership - Entrepreneurship - Qur'anic",100)}
    ${UJ?'':fld('alamat','Alamat (Enter = baris baru)','ta','Jl. Jipang No. 11 Kel. Karunrung\nKec. Rappocini, Kota Makassar',250)+fld('kontak','Telepon / email (boleh kosong)','in','+62 411 8205500',150)+fld('web','Situs web (boleh kosong)','in','www.sitalbirunimakassar.sch.id',100)}
    <div class="row" style="align-items:flex-end;margin-top:6px"><div><label for="sv_warna" style="margin:0">Warna judul dan garis kop</label><input id="sv_warna" type="color" value="${esc(p.warna)}" style="width:64px;padding:2px" oninput="svSet('warna',this.value)"></div>
     <div><label for="sv_warna_slogan" style="margin:0">Warna slogan</label><input id="sv_warna_slogan" type="color" value="${esc(p.warna_slogan||'#000000')}" style="width:64px;padding:2px" oninput="svSet('warna_slogan',this.value)"></div>
@@ -7264,6 +7264,7 @@ ${UJ?`   <h3 class="sv-h">Kop soal ujian</h3><small>Dipakai guru saat mencetak s
    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="sv_soal_nilai" type="checkbox" style="width:auto" ${p.soal_nilai===false?'':'checked'} onchange="svSet('soal_nilai',this.checked)"> Kotak Nilai dan Paraf Guru di lembar soal</label>
    ${fld('soal_petunjuk','Petunjuk soal (satu baris = satu nomor; kosong = teks bawaan)','ta',typeof CS_PET==='string'?CS_PET:'',1200)}${fld('soal_basmalah','Kalimat pembuka di tengah (kosong = bawaan)','in','Bismillahirrahmanirrahiim',120)}${fld('soal_penutup','Kalimat penutup di tengah (kosong = bawaan)','in','-Alhamdulillahirrabbil ‘alamiin-',120)}
    <details style="margin-top:8px"><summary>Kalimat petunjuk tiap jenis soal</summary>${[['pg','Pilihan ganda'],['pgk','Pilihan ganda kompleks'],['bs','Benar/Salah'],['st','Setuju/Tidak setuju'],['ura','Uraian']].map(x=>fld('soal_ins_'+x[0],x[1]+' (kosong = bawaan)','in',typeof CS_INS==='object'?CS_INS['ins_'+x[0]]:'',200)).join('')}</details>`:''}
+${RA?`<h3 class="sv-h">Susunan rapor</h3><label class="row" style="gap:8px"><input type="checkbox" style="width:auto" ${p.kop_tiap_hal?'checked':''} onchange="svSet('kop_tiap_hal',this.checked)"> Kop dan data murid di setiap halaman</label><label class="row" style="gap:8px"><input type="checkbox" style="width:auto" ${p.ttd_sejajar?'checked':''} onchange="svSet('ttd_sejajar',this.checked)"> Tiga tanda tangan sejajar</label>`:''}
 ${SU||RA?`   <h3 class="sv-h">${SU?'Isi surat':'Tanggal rapor'}</h3>${fld('kota',SU?'Kota tempat surat dibuat':'Kota di tanggal rapor','in','Makassar',60)}${SU?fld('kode_lokasi','Kode lokasi di nomor surat (contoh: JIPANG)','in','JIPANG',30):''}
    ${SU?`<label for="sv_ta_n">Daftar tahun ajaran (muncul sebagai pilihan di formulir surat)</label>
    <div class="row" style="align-items:center"><input id="sv_ta_n" maxlength="20" autocomplete="off" placeholder="2026-2027" style="flex:1;min-width:120px" onkeydown="if(event.key==='Enter'){event.preventDefault();svTaTambah()}"><button class="btn ghost sm" type="button" id="sv_ta_b" onclick="svTaTambah()">+ Tambah</button></div>
@@ -16775,7 +16776,15 @@ function rcPaper(tpl,model,opt){opt=opt||{};const t=tpl.profil,lapis=tpl.lapis,t
 /* ---------- PDF: pembagian halaman sendiri (footer "VIII | NAMA | NIS ... Halaman : n" harus ada di setiap halaman, mesin svPdf tidak punya footer) ----------
    Halaman diukur di peramban dengan gaya Surat yang sama: tinggi kop, tinggi tiap blok dan tiap baris tabel. Baris tabel dibagi antar halaman, baris judul diulang,
    judul/kelompok tidak tertinggal sendirian, kotak Tanggapan dan tanda tangan satu halaman. Tiap halaman dibuat setinggi kertas sehingga svPdf tidak memotongnya lagi. */
+// tiga tanda tangan satu baris: Orang Tua | Kepala Sekolah (cap) | Wali Kelas
+function rcSejajar(t,model){if(!t.ttd_sejajar)return model;const out=[];
+  model.forEach(m=>{const a=out[out.length-1];
+    if(m.k==='ttd'&&m.cap===0&&m.kol&&m.kol.length===1&&a&&a.k==='ttd'&&a.kol&&a.kol.length===2){const k=m.kol[0];
+      out[out.length-1]={k:'ttd',tanpaGaris:true,cap:1,kn:a.kn,kol:[a.kol[0],Object.assign({},k,{jabatan:'\n'+k.jabatan}),a.kol[1]]}}
+    else out.push(m)});
+  return out}
 function rcPages(tpl,h,kertas){
+  h=Object.assign({},h,{model:rcSejajar(tpl.profil,h.model)});
   if(!h.foot){const ix=h.model.findIndex(m=>m.k==='pb');if(ix<0)return [rcPaper(tpl,h.model,{})];
     return [rcPaper(tpl,h.model.slice(0,ix),{}),rcPaper(tpl,h.model.slice(ix+1),{first:false})]}
   const t=tpl.profil,dim=rcKertas(kertas),model=h.model,lapis=tpl.lapis;
@@ -16794,7 +16803,8 @@ function rcPages(tpl,h,kertas){
         m.rows.forEach((r,ri)=>atoms.push({b:i,r:ri,cost:rh[ri]+(ri===last?extra:0),keep:!!((o.kepala&&ri===0)||(o.gabung&&o.gabung[ri])||(m.kn&&ri===last))}))}
       else atoms.push({b:i,cost:costOf(i),keep:!!((m.k==='p'&&m.o&&m.o.kn)||(m.k==='ttd'&&m.kn))})})
   }finally{pr.remove()}
-  const mg=rcMg(t),PH=dim[1]*mm,bawah=Math.max(padB,13*mm),avail=PH-padT-bawah-2*mm,limit=[avail-kopH,avail];
+  const ident=t.kop_tiap_hal&&model[0]&&model[0].k==='ident'?atoms.filter(a=>a.b===0).reduce((s,a)=>s+a.cost,0):0;
+  const mg=rcMg(t),PH=dim[1]*mm,bawah=Math.max(padB,13*mm),avail=PH-padT-bawah-2*mm,limit=[avail-kopH,t.kop_tiap_hal?avail-kopH-ident:avail];
   const chunks=[];let cur=[];atoms.forEach(a=>{cur.push(a);if(!a.keep){chunks.push(cur);cur=[]}});if(cur.length)chunks.push(cur);
   const pages=[[]];let used=0,on={};
   const newPage=()=>{pages.push([]);used=0;on={}};
@@ -16809,8 +16819,8 @@ function rcPages(tpl,h,kertas){
   return pages.map((pg,pi)=>{const frag=[];
     pg.forEach(a=>{const m=model[a.b],prev=frag[frag.length-1];
       if(m.k==='tb'){if(prev&&prev.b===a.b)prev.rows.push(a.r);else frag.push({b:a.b,rows:[a.r]})}else frag.push({b:a.b})});
-    const html=frag.map(f=>{const m=model[f.b];return m.k==='tb'?rcTabelHtml(m,f.rows,f.rows[0]>0):rcBlokHtml(m,lapis)}).join('');
-    return rcPaper(tpl,model,{sek:true,html:html,first:pi===0,tinggi:dim[1]-0.6,foot:h.foot,n:pi+1,kertas:kertas})})}
+    const html=(pi&&ident?rcBlokHtml(model[0],lapis):'')+frag.map(f=>{const m=model[f.b];return m.k==='tb'?rcTabelHtml(m,f.rows,f.rows[0]>0):rcBlokHtml(m,lapis)}).join('');
+    return rcPaper(tpl,model,{sek:true,html:html,first:pi===0||!!t.kop_tiap_hal,tinggi:dim[1]-0.6,foot:h.foot,n:pi+1,kertas:kertas})})}
 async function rcPdf(tpl,hal,nama,kertas,btn){
   if(typeof svPdf!=='function'||typeof svKop!=='function'||typeof svLayers!=='function')throw new Error('Mesin halaman Surat (SuratUI) belum termuat di aplikasi ini');
   rcCssPasang();const n=Math.ceil(hal.length/RC_PDF_PER),t0=btn?btn.textContent:'';
@@ -16871,6 +16881,7 @@ async function rcDocx(tpl,hal,nama,kertas,jenis){
   RC_FONT_DOCX='Arial Narrow';   // rapor sekolah dan ICP sama-sama Arial Narrow (template)
   const t=tpl.profil,dim=rcKertas(kertas),PW=dim[0],PH=dim[1],mg=rcMg(t),CW=PW-mg.k-mg.r,CWt=CW*RC_TW;
   const media=[],relDoc=[],relHdr=[];let did=0;
+  const diHeader=jenis==='sekolah'&&!!tpl.profil.kop_tiap_hal&&hal.some(h=>h.foot);hal=hal.map(h=>Object.assign({},h,{model:rcSejajar(tpl.profil,h.model)}));
   const gb=[];for(const l of (tpl.lapis||[]))if(l.img)gb.push(await rcSiapkanGambar(l));
   gb.forEach((x,i)=>{x.ix=i});
   const rid=(rel,x)=>{let r=rel.find(y=>y.ix===x.ix);if(!r){r={ix:x.ix,id:'rIdG'+(rel.length+1)};rel.push(r)}return r.id};
@@ -16898,8 +16909,8 @@ async function rcDocx(tpl,hal,nama,kertas,jenis){
   const nBaris=v=>String(v||'').split('\n').filter(Boolean).length;
   const tTeks=((nBaris(t.judul)||1)*(+t.uk_judul||17)*1.15+(t.slogan?(+t.uk_slogan||9.5)*1.4+1.4:0)+(al?nBaris(al)*(+t.uk_alamat||9.5)*1.4+2.8:0))*0.3528+3+kopT.reduce((a,x)=>a+Math.min(CW,(+x.l.w||14)/100*CW)*ar(x)+1.5,0);
   const kopMm=Math.max(+t.kop_tinggi||26,tTeks);
-  const logoKop=()=>kopL.map(x=>{const l=x.l,w=Math.max(2,(+l.w||14)/100*CW),h=w*ar(x),px=mg.k+(+l.x)/100*CW-w/2,py=mg.t+0.35+(+l.y)/100*kopMm-h/2;
-    return rcAnchor(rid(relDoc,x),Math.round(w*RC_EMU),Math.round(h*RC_EMU),++did,'page','page',px*RC_EMU,py*RC_EMU,l.z==='belakang')}).join('');
+  const logoKop=(rel)=>kopL.map(x=>{const l=x.l,w=Math.max(2,(+l.w||14)/100*CW),h=w*ar(x),px=mg.k+(+l.x)/100*CW-w/2,py=mg.t+0.35+(+l.y)/100*kopMm-h/2;
+    return rcAnchor(rid(rel||relDoc,x),Math.round(w*RC_EMU),Math.round(h*RC_EMU),++did,'page','page',px*RC_EMU,py*RC_EMU,l.z==='belakang')}).join('');
   const kopBawah=t.garis===false?'':t.garis_gaya==='satu'?`<w:bottom w:val="single" w:sz="8" w:space="0" w:color="${warna}"/>`:`<w:bottom w:val="double" w:sz="6" w:space="0" w:color="${warna}"/>`,kopTinggi=(+t.kop_tinggi||26)*RC_TW;
   const kopXml=tanpaGaris=>{const bw=tanpaGaris?'':kopBawah,mb=tanpaGaris?40:170;
     return rcTbl(CWt,[CWt],[rcTr([rcTc(CWt,sb.join(''),{va:'center'})],kopTinggi)],{bawah:bw,ml:0,mt:0,mb:mb})};
@@ -16934,33 +16945,38 @@ async function rcDocx(tpl,hal,nama,kertas,jenis){
         rcTr(kol.map((c,j)=>rcTc(gr[j],par(c.jabatan,false,true),{va:'center'}))),
         rcTr(kol.map((c,j)=>rcTc(gr[j],j===tk.cap?rcPar(ttdRuns,{al:aj,sz:sz,sa:0,kn:true}):par('',false,true))),RC_TTD_H*RC_TW),
         rcTr(kol.map((c,j)=>rcTc(gr[j],par(c.nama,tb,true,c.u),{va:'center'}))),
-        rcTr(kol.map((c,j)=>rcTc(gr[j],par(c.niy,false,m.kn&&false),{va:'center'})))],m.left?{ml:40}:{})}
+        rcTr(kol.map((c,j)=>rcTc(gr[j],par(c.niy,false,m.kn&&false),{va:'center'})))],m.left?{ml:40}:m.tanpaGaris?{garis:false}:{})}
     return ''};
-  const tw=v=>Math.round(v*RC_TW),sectPr=i=>`<w:sectPr><w:headerReference w:type="default" r:id="rIdHdr"/><w:footerReference w:type="default" r:id="rIdFt${i+1}"/><w:pgSz w:w="${tw(PW)}" w:h="${tw(PH)}"/><w:pgMar w:top="${tw(mg.t)}" w:right="${tw(mg.r)}" w:bottom="${tw(mg.b)}" w:left="${tw(mg.k)}" w:header="0" w:footer="${tw(Math.min(7,Math.max(3,mg.b-6)))}" w:gutter="0"/><w:pgNumType w:start="1"/></w:sectPr>`;
+  const tw=v=>Math.round(v*RC_TW),sectPr=i=>`<w:sectPr><w:headerReference w:type="default" r:id="${diHeader?'rIdHs'+(i+1):'rIdHdr'}"/><w:footerReference w:type="default" r:id="rIdFt${i+1}"/><w:pgSz w:w="${tw(PW)}" w:h="${tw(PH)}"/><w:pgMar w:top="${tw(mg.t)}" w:right="${tw(mg.r)}" w:bottom="${tw(mg.b)}" w:left="${tw(mg.k)}" w:header="${diHeader?tw(mg.t):0}" w:footer="${tw(Math.min(7,Math.max(3,mg.b-6)))}" w:gutter="0"/><w:pgNumType w:start="1"/></w:sectPr>`;
   const body=[];
   hal.forEach((h,i)=>{
-    body.push(rcPar(logoKop(),{pb:!sek&&i>0,sz:1,line:20}));   // logo kop mengambang di paragraf ini (awal halaman)
+    if(!diHeader)body.push(rcPar(logoKop(),{pb:!sek&&i>0,sz:1,line:20}));   // logo kop mengambang di paragraf ini (awal halaman)
     const ident=h.model.length&&h.model[0].k==='ident';
-    body.push(kopXml(sek&&ident));
+    if(!diHeader)body.push(kopXml(sek&&ident));
     body.push(rcPar('',{sz:1,line:sek&&ident?60:340}));   // jarak di bawah kop (kop Surat: 6 mm; rapor sekolah: data siswa langsung di bawah kop)
-    h.model.forEach(m=>body.push(blok(m)));
+    h.model.forEach(m=>{if(!(diHeader&&m.k==='ident'))body.push(blok(m))});
     if(sek&&i<hal.length-1)body.push(`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>${sectPr(i)}</w:pPr></w:p>`)});
   body.push(rcPar('',{sz:1,line:20}));
   const sect=sek?sectPr(hal.length-1):`<w:sectPr>${hd.length?'<w:headerReference w:type="default" r:id="rIdHdr"/>':''}<w:pgSz w:w="${tw(PW)}" w:h="${tw(PH)}"/><w:pgMar w:top="${tw(mg.t)}" w:right="${tw(mg.r)}" w:bottom="${tw(mg.b)}" w:left="${tw(mg.k)}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>`;
   const docXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${RC_NS}><w:body>${body.join('')}${sect}</w:body></w:document>`;
   /* sek: header watermark wajib ada (bagian dirujuk setiap bagian); bila tidak ada gambar halaman, header kosong dibuat */
-  const hdrAda=hd.length>0||sek,headerOut=hd.length?headerXml:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${RC_NS}><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p></w:hdr>`;
+  const hdrAda=hd.length>0||sek,headerDasar=hd.length?headerXml:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${RC_NS}><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p></w:hdr>`;
+  const headerOut=diHeader?headerDasar.replace('</w:hdr>',()=>rcPar(logoKop(relHdr),{sz:1,line:20})+kopXml(true)+rcPar('',{sz:1,line:60})+'</w:hdr>'):headerDasar;
   /* footer per siswa: "VIII | NAMA | NIS" kiri, "Halaman : n" kanan, garis di atasnya */
   const ft=txt=>{const rp=`<w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/><w:b/><w:i/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr>`;
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${RC_NS}><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="6" w:space="2" w:color="000000"/></w:pBdr><w:tabs><w:tab w:val="right" w:pos="${Math.round(CWt)}"/></w:tabs><w:spacing w:before="0" w:after="0"/></w:pPr><w:r>${rp}<w:t xml:space="preserve">${rcX(txt)}</w:t></w:r><w:r>${rp}<w:tab/><w:t xml:space="preserve">Halaman  : </w:t></w:r><w:r>${rp}<w:fldChar w:fldCharType="begin"/></w:r><w:r>${rp}<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r>${rp}<w:fldChar w:fldCharType="separate"/></w:r><w:r>${rp}<w:t>1</w:t></w:r><w:r>${rp}<w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`};
   const enc=new TextEncoder(),F=[],T=s=>enc.encode(s);
   const relXml=(rel,extra)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${extra||''}${rel.map(r=>{const x=gb[r.ix];return `<Relationship Id="${r.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/g${r.ix+1}.${x.ext}"/>`}).join('')}</Relationships>`;
+  const hs=diHeader?hal.map((h,i)=>headerOut.replace('</w:hdr>',()=>(h.model[0]&&h.model[0].k==='ident'?blok(h.model[0]):'')+'</w:hdr>')):[];
+  const hsOv=hs.map((x,i)=>`<Override PartName="/word/headerS${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>`).join('');
+  hs.forEach((x,i)=>{F.push({n:'word/headerS'+(i+1)+'.xml',d:T(x)});F.push({n:'word/_rels/headerS'+(i+1)+'.xml.rels',d:T(relXml(relHdr))})});
+  const hsRel=hs.map((x,i)=>`<Relationship Id="rIdHs${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="headerS${i+1}.xml"/>`).join('');
   const ftOv=sek?hal.map((h,i)=>`<Override PartName="/word/footer${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>`).join(''):'';
-  F.push({n:'[Content_Types].xml',d:T(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>${hdrAda?'<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>':''}${ftOv}</Types>`)});
+  F.push({n:'[Content_Types].xml',d:T(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>${hdrAda?'<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>':''}${ftOv}${hsOv}</Types>`)});
   F.push({n:'_rels/.rels',d:T('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')});
   F.push({n:'word/document.xml',d:T(docXml)});
   const ftRel=sek?hal.map((h,i)=>`<Relationship Id="rIdFt${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer${i+1}.xml"/>`).join(''):'';
-  F.push({n:'word/_rels/document.xml.rels',d:T(relXml(relDoc,'<Relationship Id="rIdSty" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+(hdrAda?'<Relationship Id="rIdHdr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>':'')+ftRel))});
+  F.push({n:'word/_rels/document.xml.rels',d:T(relXml(relDoc,'<Relationship Id="rIdSty" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+(hdrAda?'<Relationship Id="rIdHdr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>':'')+hsRel+ftRel))});
   F.push({n:'word/styles.xml',d:T(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${RC_FONT_DOCX}" w:hAnsi="${RC_FONT_DOCX}" w:cs="${RC_FONT_DOCX}"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="id-ID"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>`)});
   if(hdrAda){F.push({n:'word/header1.xml',d:T(headerOut)});F.push({n:'word/_rels/header1.xml.rels',d:T(relXml(relHdr))})}
   if(sek)hal.forEach((h,i)=>F.push({n:'word/footer'+(i+1)+'.xml',d:T(ft(h.foot))}));
