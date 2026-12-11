@@ -383,6 +383,33 @@ function ask(msg,o){o=o||{};return new Promise(res=>{
   document.addEventListener('keydown',key,true);m.classList.add('on');
   setTimeout(()=>(inp?v:(o.bad?nob:okb)).focus(),30)})}
 function toast(m,err){const t=$('#toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)}
+/* ---------- Layar tunggu otomatis untuk SEMUA proses impor, periksa, dan simpan ----------
+   Dipasang di api(): aksi yang mengimpor, memeriksa (cek), menyimpan, menghapus, mengirim, mengekspor, dan sejenisnya menampilkan layar tunggu satu halaman,
+   mengunci seluruh halaman (inert, termasuk papan tombol), dan permintaan identik yang masih berjalan TIDAK dikirim dua kali (tekan berkali-kali = satu permintaan).
+   Dikecualikan: ujian siswa (um.*, ujian.*, sb.*), data publik, penyegaran latar belakang (sinkron, pantau, badge), dan aksi baca (get, list, data, ...).
+   Layar tunggu khusus halaman (#nwb, mis. impor wali kelas dengan progres per lembar) dihormati: layar bawaan ini tidak ditumpuk di atasnya. */
+const BUSY_KECUALI=/^(um|ujian|sb|public)\.|sinkron|pantau|badge|\.(get|list|data|detail|opsi|ringkasan|cari)$/i;
+const BUSY_KUAT=/impor|import|cek|periksa|simpan|save|hapus|delete|kirim|tarik|salin|tempel|tambah|ubah|update|pindah|reset|unggah|upload|ekspor|expor|excel|pdf|cetak|publikasi|migrasi|restore|tandai|kumpul|ajukan|pulihkan|cabut|putus|ganti|tautkan|terapkan|jalankan|bersih|massal|koreksi|keNilai|buat|create|schedule|seed|keluarSemua|analisis|hitung|petaSheet|nilaiUraian|semUmum|semKompetensi|semSiswa|ekskulNilai|ekskulIsi|erNilaiIsi|midCatatan/i;
+const BUSY_PERSIS=/^(book|cancel|set|run|status|bagi|terima|arsip|atur|urut|geser|isi|nilai|favorit|kunci)$/i;
+function busyProses(a){a=String(a||'');return !BUSY_KECUALI.test(a)&&(BUSY_KUAT.test(a)||BUSY_PERSIS.test(a.split('.').pop()))}
+function busyJudul(a){const l=String(a||'').toLowerCase();
+  if(/impor|import/.test(l))return 'Mengimpor data...';if(/cek|periksa/.test(l))return 'Memeriksa data...';if(/hapus|delete|bersih|cabut/.test(l))return 'Menghapus...';
+  if(/kirim|tarik|terima/.test(l))return 'Memproses pengiriman...';if(/expor|ekspor|export|excel|pdf|cetak/.test(l))return 'Menyiapkan berkas...';
+  if(/salin|tempel|pindah|terapkan|jalankan|migrasi|restore|massal|hitung|analisis|buat/.test(l))return 'Memproses...';return 'Menyimpan...'}
+const BUSY={n:0,inert:[],fokus:null,h:0,jalan:{}};
+(function(){if(document.getElementById('lmsbusy-css'))return;const st=document.createElement('style');st.id='lmsbusy-css';
+st.textContent='#lmsbusy{position:fixed;inset:0;z-index:99999;background:rgba(10,40,44,.55);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}#lmsbusy>div{background:#fff;color:#1f2933;border-radius:16px;padding:26px 30px;max-width:420px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3)}#lmsbusy .lb-r{width:46px;height:46px;border-radius:50%;border:5px solid #d6e6e8;border-top-color:var(--teal,#0b7c84);margin:0 auto 14px;animation:lbp .8s linear infinite}#lmsbusy b{display:block;font-size:16px;margin-bottom:4px}#lmsbusy small{display:block;color:#5b7478;line-height:1.4}@keyframes lbp{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#lmsbusy .lb-r{animation-duration:2.4s}}';
+document.head.appendChild(st)})();
+function busyMulai(judul){BUSY.n++;if(BUSY.n>1){const j=document.getElementById('lmsbusyj');if(j&&judul)j.textContent=judul;return}
+  if(document.getElementById('nwb')||document.getElementById('lmsbusy'))return;
+  BUSY.fokus=document.activeElement;
+  const e=document.createElement('div');e.id='lmsbusy';e.setAttribute('role','alertdialog');e.setAttribute('aria-live','polite');e.setAttribute('aria-busy','true');
+  e.innerHTML='<div><div class="lb-r"></div><b id="lmsbusyj"></b><small>Mohon tunggu dan jangan menutup atau menekan tombol lain.</small></div>';
+  e.querySelector('#lmsbusyj').textContent=judul;document.body.appendChild(e);
+  try{document.activeElement&&document.activeElement.blur()}catch(x){}
+  BUSY.inert=[];[...document.body.children].forEach(c=>{if(c===e||/^(SCRIPT|STYLE|LINK)$/.test(c.tagName)||c.inert)return;c.inert=true;BUSY.inert.push(c)})}
+function busySelesai(){if(BUSY.n>0)BUSY.n--;if(BUSY.n>0)return;const e=document.getElementById('lmsbusy');if(e)e.remove();
+  BUSY.inert.forEach(c=>{c.inert=false});BUSY.inert=[];try{BUSY.fokus&&document.contains(BUSY.fokus)&&BUSY.fokus.focus&&BUSY.fokus.focus()}catch(x){}BUSY.fokus=null}
 window.TIMING=window.TIMING||[];var API_P={};
 var API_BACA=/\.(get|list|data|cek|cari|all|ringkasan|badge)$/;
 async function apiKirim(a,p){const t0=performance.now();let r;try{const res=await fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:a,token:S.token,payload:p||{}})});r=await res.json()}catch(e){throw new Error('Gagal terhubung')}
@@ -15347,8 +15374,8 @@ function nwStatus(r,i){
     +((c.kunci||[]).length?`<div class="ux-awas">Terkunci: ${c.kunci.map(esc).join(', ')}. Kembalikan dulu lewat Terima Nilai.</div>`:'')
     +(c.tpGalat?`<div class="ux-awas">TP otomatis: ${esc(c.tpGalat)}</div>`:'')
     +(c.saran||[]).map((q,j)=>`<div class="ux-info">Mirip: "${esc(q.nama)}" dengan <b>${esc(q.Nama_Siswa)}</b> <button class="btn sm ghost" onclick="nwPakai(${i},${j})">Pakai</button></div>`).join('')
-    +daftar('TP baru yang dibuat saat impor',c.tpBaru)+daftar('TP terlalu panjang (lebih dari '+(c.tpMaks||100)+' karakter), tidak dibuat',c.tpPanjang)
-    +daftar('TP tidak ditemukan',c.tpTidak)+daftar('Nama tidak cocok (dilewati)',c.tidak)+daftar('Nama kembar',c.kembar)+daftar('Perlu dicek',c.galat)}
+    +daftar('TP baru yang akan dibuat saat impor (otomatis, masuk ke TP guru mapel)',c.tpBaru)+daftar('TP nonaktif yang akan diaktifkan kembali',c.tpAktifkan)+daftar('TP terlalu panjang (lebih dari '+(c.tpMaks||100)+' karakter), tidak dibuat',c.tpPanjang)
+    +daftar('TP tidak ditemukan dan tidak bisa dibuat (tanda T/R-nya tidak terpakai)',c.tpTidak)+daftar('Nama tidak cocok (dilewati)',c.tidak)+daftar('Nama kembar',c.kembar)+daftar('Perlu dicek',c.galat)}
 function nwPilih(i,v){const r=NWU.batch[i],lama=r.key;r.key=v;r.cek=null;r.hasil='';r.galat='';r.alias={};
   NWU.batch.forEach(x=>{if(x!==r&&x.key&&(x.key===v||x.key===lama)&&!x.hasil){x.cek=null;x.galat=''}});nwBatch()}
 /* ---------- gabung beberapa lembar ke SATU mapel (revisi 35) ----------
@@ -15402,21 +15429,42 @@ async function nwGridUntuk(i){const B=NWU.batch,k=nwKawan(i);
   if(k.length<2)return await NWU.wb.baca(B[i].sheet);
   const it=[];for(const j of k)it.push({sheet:B[j].sheet,grid:await NWU.wb.baca(B[j].sheet)});
   const m=nwGabung(it);B[i].gab=m;return m.grid}
+/* ---------- layar tunggu satu halaman (cegah tombol lain ditekan selama proses berjalan) ---------- */
+(function(){if(document.getElementById('nwb-css'))return;const st=document.createElement('style');st.id='nwb-css';
+st.textContent='#nwb{position:fixed;inset:0;z-index:99999;background:rgba(10,40,44,.55);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}#nwb>div{background:#fff;color:#1f2933;border-radius:16px;padding:26px 30px;max-width:420px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3)}#nwb .nwb-r{width:46px;height:46px;border-radius:50%;border:5px solid #d6e6e8;border-top-color:var(--teal,#0b7c84);margin:0 auto 14px;animation:nwbp .8s linear infinite}#nwb b{display:block;font-size:16px;margin-bottom:4px}#nwb small{display:block;color:#5b7478;line-height:1.4;overflow-wrap:anywhere}#nwb .nwb-b{height:8px;border-radius:99px;background:#e3eef0;overflow:hidden;margin:14px 0 4px}#nwb .nwb-b i{display:block;height:100%;width:0;background:var(--teal,#0b7c84);transition:width .25s}@keyframes nwbp{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#nwb .nwb-r{animation-duration:2.4s}}';
+document.head.appendChild(st)})();
+const NWB={n:0};
+function nwBusyMulai(judul,teks){NWB.n++;let e=document.getElementById('nwb');
+  if(!e){e=document.createElement('div');e.id='nwb';e.setAttribute('role','alertdialog');e.setAttribute('aria-live','polite');e.setAttribute('aria-busy','true');
+    e.innerHTML='<div><div class="nwb-r"></div><b id="nwbj"></b><small id="nwbt"></small><div class="nwb-b"><i id="nwbp"></i></div><small>Mohon tunggu dan jangan menutup atau menekan tombol lain.</small></div>';
+    document.body.appendChild(e);try{document.activeElement&&document.activeElement.blur()}catch(x){}
+    ['rlbox','rlbar'].forEach(id=>{const q=document.getElementById(id);if(q)q.inert=true})}
+  nwBusyUbah(judul,teks,0)}
+function nwBusyUbah(judul,teks,persen){const j=document.getElementById('nwbj'),t=document.getElementById('nwbt'),p=document.getElementById('nwbp');
+  if(j&&judul!=null)j.textContent=judul;if(t&&teks!=null)t.textContent=teks;if(p&&persen!=null)p.style.width=Math.max(0,Math.min(100,persen))+'%'}
+function nwBusySelesai(){if(NWB.n>0)NWB.n--;if(NWB.n>0)return;const e=document.getElementById('nwb');if(e)e.remove();
+  ['rlbox','rlbar'].forEach(id=>{const q=document.getElementById(id);if(q)q.inert=false})}
 async function nwPeriksa(i){const r=NWU.batch[i];if(!r.key||nwKawan(i)[0]!==i)return;r.galat='';r.cek=null;
   try{r.cek=await api('nw.cek',Object.assign(nwP(r),{grid:await nwGridUntuk(i),Sheet:r.sheet,alias:r.alias}));if(r.cek.sheets)r.cek=null}
   catch(e){r.galat=String(e&&e.message||e)}}
-async function nwPeriksaSemua(b){b.disabled=true;const B=NWU.batch;
-  for(let i=0;i<B.length;i++){const r=B[i];if(!r.key||r.hasil)continue;
-    if(nwKawan(i)[0]!==i){r.cek=null;r.galat=''}else await nwPeriksa(i)
-    nwBatch()}
+async function nwPeriksaSemua(b){b.disabled=true;const B=NWU.batch,daftar=B.map((r,i)=>i).filter(i=>B[i].key&&!B[i].hasil&&nwKawan(i)[0]===i);let k=0;
+  nwBusyMulai('Memeriksa semua lembar...','Menyiapkan');
+  try{for(let i=0;i<B.length;i++){const r=B[i];if(!r.key||r.hasil)continue;
+      if(nwKawan(i)[0]!==i){r.cek=null;r.galat=''}
+      else{nwBusyUbah('Memeriksa lembar '+(++k)+' dari '+daftar.length,r.sheet,(k-1)/Math.max(1,daftar.length)*100);await nwPeriksa(i)}}
+    nwBusyUbah('Selesai',daftar.length+' lembar diperiksa',100)}
+  finally{nwBusySelesai()}
   b.disabled=false;nwBatch()}
-async function nwPakai(i,j){const r=NWU.batch[i],q=(r.cek.saran||[])[j];if(!q)return;r.alias[q.nama]=q.Siswa_ID;await nwPeriksa(i);nwBatch()}
+async function nwPakai(i,j){const r=NWU.batch[i],q=(r.cek.saran||[])[j];if(!q)return;r.alias[q.nama]=q.Siswa_ID;nwBusyMulai('Memeriksa ulang lembar...',r.sheet);try{await nwPeriksa(i)}finally{nwBusySelesai()}nwBatch()}
 async function nwImporSemua(b){b.disabled=true;const B=NWU.batch,tr=!!($('#nwtr')&&$('#nwtr').checked),kom=!!($('#nwkom')&&$('#nwkom').checked);let ok=0,gagal=0;
-  for(let i=0;i<B.length;i++){const r=B[i];if(!r.key||!r.cek||!r.cek.cocok||r.hasil||(r.cek.kunci||[]).length)continue;
+  const layak=B.filter(r=>r.key&&r.cek&&r.cek.cocok&&!r.hasil&&!(r.cek.kunci||[]).length).length;let k=0;
+  nwBusyMulai('Mengimpor nilai...','Menyiapkan');
+  try{for(let i=0;i<B.length;i++){const r=B[i];if(!r.key||!r.cek||!r.cek.cocok||r.hasil||(r.cek.kunci||[]).length)continue;
+    nwBusyUbah('Mengimpor lembar '+(++k)+' dari '+layak,r.sheet,(k-1)/Math.max(1,layak)*100);
     try{const h=await api('nw.impor',Object.assign(nwP(r),{grid:await nwGridUntuk(i),Sheet:r.sheet,alias:r.alias,tandaTR:tr,komentar:kom}));
-      r.hasil='Terimpor: '+h.nilaiDiubah+' nilai, '+h.tanda+' siswa bertanda'+(h.komentar?', '+h.komentar+' komentar':'')+(h.tpDibuat?', '+h.tpDibuat+' TP baru':'')+(h.komentarDilewati?', '+h.komentarDilewati+' komentar dilewati (mapel bukan ICP)':'')+(h.tpPanjang&&h.tpPanjang.length?', '+h.tpPanjang.length+' TP terlalu panjang dilewati':'')+(h.tpGalat?' (TP: '+h.tpGalat+')':'');r.galat=''; ok++;nwKawan(i).slice(1).forEach(j=>{B[j].hasil='Digabung ke lembar "'+r.sheet+'" dan ikut terimpor';B[j].galat=''})}
-    catch(e){r.galat=String(e&&e.message||e);gagal++}
-    nwBatch()}
+      r.hasil='Terimpor: '+h.nilaiDiubah+' nilai, '+h.tanda+' siswa bertanda'+(h.komentar?', '+h.komentar+' komentar':'')+(h.tpDibuat?', '+h.tpDibuat+' TP baru':'')+(h.tpDiaktifkan?', '+h.tpDiaktifkan+' TP diaktifkan kembali':'')+(h.komentarDilewati?', '+h.komentarDilewati+' komentar dilewati (mapel bukan ICP)':'')+(h.tpPanjang&&h.tpPanjang.length?', '+h.tpPanjang.length+' TP terlalu panjang dilewati':'')+(h.tpGalat?' (TP: '+h.tpGalat+')':'');r.galat=''; ok++;nwKawan(i).slice(1).forEach(j=>{B[j].hasil='Digabung ke lembar "'+r.sheet+'" dan ikut terimpor';B[j].galat=''})}
+    catch(e){r.galat=String(e&&e.message||e);gagal++}}}
+  finally{nwBusySelesai()}
   toast(ok+' lembar terimpor'+(gagal?', '+gagal+' gagal':''),gagal?1:0);nwBatch()}
 
 /* ---------- bersihkan nilai (revisi 28) ---------- */
