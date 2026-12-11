@@ -3913,30 +3913,44 @@ async function ckRapor(jenis){const k=WR.k,sem=WR.sem,el=$(jenis==='mid'?'#rm-ck
 Object.assign(VIEWS,{'w-ringkasan':vWRingkasan,'w-rapor':vWRapor});
 </script>
 <style>
-/* Layar Catatan Wali Kelas (tab "Catatan Wali Kelas" di Rapor Kelas Binaan). Memakai .dcard dari TemaDashboard. */
-.cw-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
-.cw-bar input[type=search]{flex:1 1 220px;max-width:340px}
-.cw-chip{border:1px solid var(--line);background:transparent;color:inherit;border-radius:99px;padding:4px 12px;cursor:pointer;font:inherit;font-size:.9em}
-.cw-chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
-.cw-sum{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0}
-.cw-sum .wr-bar{flex:1 1 200px;max-width:360px}
-.cw-c{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
-.cw-c.kotor{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset}
-.cw-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;margin:0 0 8px}
-.cw-h b{overflow-wrap:anywhere}
-.cw-st{font-size:.82em;border-radius:99px;padding:1px 10px;background:rgba(224,168,46,.18)}
-.cw-st.ok{background:rgba(15,118,110,.16)}
-.cw-seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
-.cw-seg button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit}
-.cw-seg button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
-.cw-g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
-.cw-g label{display:block;font-weight:600;margin:0 0 2px}
-.cw-g textarea{width:100%;min-height:84px;box-sizing:border-box}
-.cw-pv{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:rgba(127,127,127,.1);font-size:.93em;line-height:1.55;white-space:pre-wrap}
-.cw-pv.kosong{opacity:.65;font-style:italic}
-.cw-n{font-size:.8em;opacity:.75;text-align:right}.cw-n.lebih{color:var(--bad);opacity:1;font-weight:700}
-.cw-simpan{position:sticky;bottom:0;margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:Canvas;color:CanvasText;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 -2px 10px rgba(0,0,0,.12)}
-.cw-simpan .grow{flex:1 1 200px}.cw-kotor{color:var(--bad);font-weight:600}
+/* Layar Catatan Wali Kelas (tab "Catatan Wali Kelas" di Rapor Kelas Binaan). Memakai .dcard dari TemaDashboard. Rapat: isian di kiri, pratinjau di kanan (layar lebar). */
+#dmain .cw-xl{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:14px;padding:8px 16px;white-space:nowrap}
+#dmain .cw-xl-unduh{background:#fff;color:#0b7a75;border:2px solid #0b7a75}
+#dmain .cw-xl-unduh:hover{background:#e6f5f3}
+#dmain .cw-xl-impor{background:#0b7a75;color:#fff;border:2px solid #0b7a75;box-shadow:0 2px 6px rgba(11,122,117,.35)}
+#dmain .cw-xl-impor:hover{background:#096560}
+#dmain .cw-xl:disabled{opacity:.6;cursor:wait}
+#dmain .cw-tool{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center;padding:10px 12px}
+#dmain .cw-tool .cw-sum{flex:1 1 230px;min-width:0;margin:0}
+#dmain .cw-tool input[type=search]{flex:0 1 220px;min-width:140px;padding:6px 10px}
+#dmain .cw-tool .btn{padding:6px 12px;font-size:13px}
+#dmain .cw-chip{border:1px solid var(--line);background:#fff;color:inherit;border-radius:99px;padding:3px 11px;cursor:pointer;font:inherit;font-size:13px}
+#dmain .cw-chip[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+#dmain .cw-sum{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+#dmain .cw-sum .cw-pb{flex:0 1 130px;min-width:70px;height:7px;border-radius:9px;background:var(--line);overflow:hidden}.cw-sum .cw-pb i{display:block;height:100%;background:var(--g);border-radius:9px}
+#dmain .cw-help{margin:6px 2px 8px;font-size:13px;color:#4c6670}
+#dmain .cw-help summary{cursor:pointer;color:var(--teal);font-weight:600}
+#dmain #cw-list{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+#dmain .cw-c{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:8px 14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1180px){#dmain .cw-c{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.cw-c .cw-h{grid-column:1/-1}}
+#dmain .cw-c.kotor{border-color:var(--g);box-shadow:0 0 0 1px var(--g) inset}
+#dmain .cw-h{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+#dmain .cw-h .nm{font-size:14.5px;line-height:1.25;min-width:0;overflow-wrap:anywhere}.cw-h .nm small{color:#5b7083;margin-left:4px}
+#dmain .cw-hr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#dmain .cw-st{font-size:12px;border-radius:99px;padding:1px 9px;background:rgba(224,168,46,.2);white-space:nowrap}
+#dmain .cw-st.ok{background:rgba(15,118,110,.16)}
+#dmain .cw-seg{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+#dmain .cw-seg button{border:0;border-right:1px solid var(--line);background:#fff;color:inherit;padding:4px 11px;cursor:pointer;font:inherit;font-size:13px}
+#dmain .cw-seg button:last-child{border-right:0}.cw-seg button:hover{background:var(--mist)}
+#dmain .cw-seg button[aria-pressed=true]{background:var(--g);color:#fff;font-weight:700}
+#dmain .cw-in{display:grid;gap:6px;grid-template-columns:minmax(0,1fr);align-content:start}
+#dmain .cw-in label{margin:0 0 2px;font-size:12.5px;font-weight:600;color:#35516a}
+#dmain .cw-in textarea{min-height:46px;padding:6px 9px;font-size:14px;line-height:1.4;resize:vertical;overflow:hidden}
+#dmain .cw-n{grid-column:1/-1;font-size:12px;color:#5b7083;text-align:right;margin-top:-2px}.cw-n.lebih{color:var(--bad);font-weight:700}.cw-n.aman{display:none}
+#dmain .cw-pv{margin:0;padding:8px 10px;border-radius:10px;background:var(--mist);font-size:13px;line-height:1.5;white-space:pre-wrap;align-self:stretch}
+#dmain .cw-pv.kosong{opacity:.65;font-style:italic;display:flex;align-items:center}
+#dmain .cw-simpan{position:sticky;bottom:8px;margin-top:10px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 22px -12px rgba(6,66,72,.5);z-index:4}
+#dmain .cw-simpan .grow{flex:1 1 180px;font-size:14px}.cw-kotor{color:var(--bad);font-weight:600}
 </style>
 <script>
 /* ===== Catatan Wali Kelas (CatatanWaliUI.html). Tab "Catatan Wali Kelas" di Rapor Kelas Binaan (WaliUI). Include SETELAH WaliUI. =====
@@ -3960,7 +3974,7 @@ function cwSusun(nama,p,w2,w3){
   if(CW_PRED.indexOf(p)>=0)o.push('Alhamdulillah, '+cwJudul(nama)+' menunjukkan prestasi belajar yang '+p+'.');
   if(w2)o.push('Karakteristik yang kuat dari Ananda adalah '+cwTitik(w2));
   if(w3)o.push(pn+' masih perlu '+cwTitik(w3));
-  o.push("Semoga Allah Subhanahu wa Ta'ala senantiasa membersamai "+pn+' menjadi anak yang saleh, semangat menuntut ilmu, serta kebanggaan ayah, bunda, dan bangsa. Aamiin.');
+  o.push("Semoga Allah SWT senantiasa membersamai "+pn+' menjadi anak yang saleh, semangat menuntut ilmu, serta kebanggaan ayah, bunda, dan bangsa. Amin.');
   return o.join(' ')}
 const cwLen=w=>((w.w2?('WC2: '+w.w2).length:0)+(w.w3?('WC3: '+w.w3).length+1:0));
 const cwLengkap=w=>!!(w.p&&String(w.w2||'').trim()&&String(w.w3||'').trim());
@@ -3972,42 +3986,46 @@ function cwInit(r){CW.d=r;CW.k=WR.k;CW.sem=WR.sem;CW.sw={};CW.dirty={};CW.q='';C
 function cwDraw(){const el=$('#wr-body');if(!el||!CW.d)return;
   const n=CW.d.siswa.length;
   if(!n){el.innerHTML='<div class="empty">Belum ada siswa di kelas ini.</div>';return}
-  el.innerHTML=`<div class="dcard" style="padding:12px 14px"><div class="cw-sum" id="cw-sum"></div>
-   <p style="margin:6px 0"><small>Pilih <b>WC1</b> (predikat), lalu isi <b>WC2</b> (karakteristik yang kuat dari ananda) dan <b>WC3</b> (yang masih perlu ditingkatkan). Tulis lanjutan kalimatnya saja: kalimat pembuka dan doa penutup disusun otomatis di rapor. Pratinjau di bawah tiap murid sama dengan hasil cetak.</small></p>
-   <div class="cw-bar"><input type="search" id="cw-q" placeholder="Cari nama atau NISN..." value="${esc(CW.q)}" oninput="CW.q=this.value;cwList()" aria-label="Cari murid">
-    <button type="button" class="cw-chip" id="cw-f1" aria-pressed="${CW.f==='semua'}" onclick="cwFilter('semua')">Semua</button>
-    <button type="button" class="cw-chip" id="cw-f2" aria-pressed="${CW.f==='belum'}" onclick="cwFilter('belum')">Belum lengkap</button></div>
-   <p class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0"><button class="ghost" id="sm-wt" onclick="smWcTemplate()">Unduh template (Excel)</button> <button class="ghost" id="sm-wi" onclick="$('#sm-wf').click()">Impor dari Excel</button><input type="file" id="sm-wf" accept=".xlsx,.csv" style="display:none" onchange="smWcImpor(this)"></p><div id="sm-wr"></div></div>
-   <div id="cw-list" style="margin-top:12px"></div><div class="cw-simpan" id="cw-simpan"></div>`;
+  el.innerHTML=`<div class="dcard cw-tool"><div class="cw-sum" id="cw-sum"></div>
+   <input type="search" id="cw-q" placeholder="Cari nama atau NISN..." value="${esc(CW.q)}" oninput="CW.q=this.value;cwList()" aria-label="Cari murid">
+   <button type="button" class="cw-chip" id="cw-f1" aria-pressed="${CW.f==='semua'}" onclick="cwFilter('semua')">Semua</button>
+   <button type="button" class="cw-chip" id="cw-f2" aria-pressed="${CW.f==='belum'}" onclick="cwFilter('belum')">Belum lengkap</button>
+   <span class="row" style="gap:6px"><button class="btn cw-xl cw-xl-unduh" id="sm-wt" onclick="smWcTemplate()" title="Unduh template Excel berisi murid kelas ini"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg>Unduh template Excel</button><button class="btn cw-xl cw-xl-impor" id="sm-wi" onclick="$('#sm-wf').click()" title="Impor catatan dari file Excel atau CSV yang sudah diisi"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4l4 4M4 20h16"/></svg>Impor dari Excel</button></span><input type="file" id="sm-wf" accept=".xlsx,.csv" style="display:none" onchange="smWcImpor(this)"></div>
+   <div id="sm-wr"></div>
+   <details class="cw-help"><summary>Cara mengisi</summary>Pilih <b>WC1</b> (predikat), lalu isi <b>WC2</b> (karakteristik yang kuat dari ananda) dan <b>WC3</b> (yang masih perlu ditingkatkan). Tulis lanjutan kalimatnya saja: kalimat pembuka dan doa penutup disusun otomatis. Pratinjau di sebelah isian sama dengan hasil cetak.</details>
+   <div id="cw-list"></div><div class="cw-simpan" id="cw-simpan"></div>`;
   cwRingkas();cwList();cwBar()}
 
 function cwRingkas(){const e=$('#cw-sum');if(!e||!CW.d)return;
   const n=CW.d.siswa.length,l=CW.d.siswa.filter(x=>cwLengkap(CW.sw[x.Siswa_ID])).length,pct=Math.round(l*100/n);
-  e.innerHTML=`<b>${l} dari ${n} murid lengkap</b><div class="wr-bar${pct<50?' low':''}" role="img" aria-label="${pct} persen lengkap"><i style="width:${pct}%"></i></div><small>${pct}%</small>`}
+  e.innerHTML=`<b>${l} dari ${n} lengkap</b><span class="cw-pb" role="img" aria-label="${pct} persen lengkap"><i style="width:${pct}%"></i></span><small>${pct}%</small>`}
 
 function cwFilter(f){CW.f=f;[['cw-f1','semua'],['cw-f2','belum']].forEach(([i,v])=>{const b=$('#'+i);if(b)b.setAttribute('aria-pressed',String(CW.f===v))});cwList()}
 
+const cwKurang=w=>[!w.p?'WC1':'',!String(w.w2||'').trim()?'WC2':'',!String(w.w3||'').trim()?'WC3':''].filter(z=>z);
+const cwSisaKelas=s=>'cw-n'+(s<0?' lebih':s<200?'':' aman'),cwSisaTeks=s=>s<0?'Terlalu panjang, kurangi '+(-s)+' karakter':'Sisa '+s+' karakter';
 function cwKartu(x){const w=CW.sw[x.Siswa_ID],id=esc(x.Siswa_ID),lk=cwLengkap(w),sisa=1200-cwLen(w),pv=cwSusun(x.Nama_Siswa,w.p,w.w2,w.w3);
-  const kurang=[!w.p?'WC1':'',!String(w.w2||'').trim()?'WC2':'',!String(w.w3||'').trim()?'WC3':''].filter(z=>z);
   return `<div class="cw-c${CW.dirty[x.Siswa_ID]?' kotor':''}" id="cw-c-${id}">
-   <div class="cw-h"><span><b>${esc(x.Nama_Siswa)}</b> <small>NISN ${esc(x.NIS||'-')}</small></span><span class="cw-st${lk?' ok':''}" id="cw-st-${id}">${lk?'Lengkap':'Belum: '+kurang.join(', ')}</span></div>
-   <label>WC1 Predikat prestasi belajar</label>
-   <div class="cw-seg" role="group" aria-label="Predikat ${esc(x.Nama_Siswa)}">${CW_PRED.map(o=>`<button type="button" data-s="${id}" data-v="${o}" aria-pressed="${w.p===o}" onclick="cwP(this.dataset.s,this.dataset.v)">${cwUp(o)}</button>`).join('')}</div>
-   <div class="cw-g"><div><label for="cw-2-${id}">WC2 Karakteristik yang kuat dari Ananda adalah...</label><textarea id="cw-2-${id}" maxlength="900" data-s="${id}" oninput="cwT(this.dataset.s,'w2',this.value)">${esc(w.w2)}</textarea></div>
-    <div><label for="cw-3-${id}">WC3 ${esc(cwPanggil(x.Nama_Siswa))} masih perlu...</label><textarea id="cw-3-${id}" maxlength="900" data-s="${id}" oninput="cwT(this.dataset.s,'w3',this.value)">${esc(w.w3)}</textarea></div></div>
-   <div class="cw-n${sisa<0?' lebih':''}" id="cw-n-${id}">${sisa<0?'Terlalu panjang, kurangi '+(-sisa)+' karakter':'Sisa '+sisa+' karakter'}</div>
+   <div class="cw-h"><span class="nm"><b>${esc(x.Nama_Siswa)}</b><small>NISN ${esc(x.NIS||'-')}</small></span>
+    <span class="cw-hr"><span class="cw-seg" role="group" aria-label="WC1 predikat ${esc(x.Nama_Siswa)}">${CW_PRED.map(o=>`<button type="button" data-s="${id}" data-v="${o}" aria-pressed="${w.p===o}" onclick="cwP(this.dataset.s,this.dataset.v)">${cwUp(o)}</button>`).join('')}</span><span class="cw-st${lk?' ok':''}" id="cw-st-${id}">${lk?'Lengkap':'Belum: '+cwKurang(w).join(', ')}</span></span></div>
+   <div class="cw-in"><div><label for="cw-2-${id}">WC2 Karakteristik yang kuat dari Ananda</label><textarea id="cw-2-${id}" rows="2" maxlength="900" placeholder="contoh: mudah memahami materi dan disiplin" data-s="${id}" oninput="cwT(this.dataset.s,'w2',this.value);cwFit(this)">${esc(w.w2)}</textarea></div>
+    <div><label for="cw-3-${id}">WC3 Yang masih perlu ditingkatkan</label><textarea id="cw-3-${id}" rows="2" maxlength="900" placeholder="contoh: membiasakan salat di masjid" data-s="${id}" oninput="cwT(this.dataset.s,'w3',this.value);cwFit(this)">${esc(w.w3)}</textarea></div>
+    <div class="${cwSisaKelas(sisa)}" id="cw-n-${id}">${cwSisaTeks(sisa)}</div></div>
    <div class="cw-pv${pv?'':' kosong'}" id="cw-pv-${id}">${pv?esc(pv):'Pratinjau muncul setelah WC2 atau WC3 diisi.'}</div></div>`}
+// kotak teks tumbuh sesuai isi (tanpa bilah gulir, tanpa ruang kosong)
+function cwFit(e){if(!e||!e.style)return;e.style.height='auto';e.style.height=Math.max(46,e.scrollHeight+2)+'px'}
 
 function cwList(){const e=$('#cw-list');if(!e||!CW.d)return;
   const q=CW.q.trim().toLowerCase();
   const l=CW.d.siswa.filter(x=>(!q||String(x.Nama_Siswa).toLowerCase().indexOf(q)>=0||String(x.NIS).toLowerCase().indexOf(q)>=0)&&(CW.f==='semua'||!cwLengkap(CW.sw[x.Siswa_ID])));
-  e.innerHTML=l.length?l.map(cwKartu).join(''):`<div class="empty">${CW.f==='belum'&&!q?'Semua murid sudah lengkap.':'Tidak ada murid yang cocok.'}</div>`}
+  e.innerHTML=l.length?l.map(cwKartu).join(''):`<div class="empty">${CW.f==='belum'&&!q?'Semua murid sudah lengkap.':'Tidak ada murid yang cocok.'}</div>`;
+  document.querySelectorAll('#cw-list textarea').forEach(cwFit)}
 
 // memperbarui satu kartu tanpa menggambar ulang kotak teks (agar kursor tidak pindah)
 function cwSegar(id){const x=CW.d.siswa.find(s=>s.Siswa_ID===id),w=CW.sw[id];if(!x)return;
   const c=document.getElementById('cw-c-'+id);if(c)c.classList.toggle('kotor',!!CW.dirty[id]);
-  const st=document.getElementById('cw-st-'+id);if(st){const lk=cwLengkap(w),kr=[!w.p?'WC1':'',!String(w.w2||'').trim()?'WC2':'',!String(w.w3||'').trim()?'WC3':''].filter(z=>z);st.className='cw-st'+(lk?' ok':'');st.textContent=lk?'Lengkap':'Belum: '+kr.join(', ')}
-  const sisa=1200-cwLen(w),n=document.getElementById('cw-n-'+id);if(n){n.className='cw-n'+(sisa<0?' lebih':'');n.textContent=sisa<0?'Terlalu panjang, kurangi '+(-sisa)+' karakter':'Sisa '+sisa+' karakter'}
+  const st=document.getElementById('cw-st-'+id);if(st){const lk=cwLengkap(w);st.className='cw-st'+(lk?' ok':'');st.textContent=lk?'Lengkap':'Belum: '+cwKurang(w).join(', ')}
+  const sisa=1200-cwLen(w),n=document.getElementById('cw-n-'+id);if(n){n.className=cwSisaKelas(sisa);n.textContent=cwSisaTeks(sisa)}
   const pv=cwSusun(x.Nama_Siswa,w.p,w.w2,w.w3),p=document.getElementById('cw-pv-'+id);if(p){p.className='cw-pv'+(pv?'':' kosong');p.textContent=pv||'Pratinjau muncul setelah WC2 atau WC3 diisi.'}
   document.querySelectorAll('#cw-c-'+CSS.escape(id)+' .cw-seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===w.p)));
   cwRingkas();cwBar()}
