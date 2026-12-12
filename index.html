@@ -15109,6 +15109,246 @@ rlMenu('Wali Kelas','w-capaian','Capaian Otomatis','w-binaan');rlMenu('Wali Kela
 Object.assign(VIEWS,{'w-capaian':vWCapaian,'w-cetak':vWCetak,'w-icp':vWICP,'g-icp':vGIcp,'a-rl':vARl,'a-nilai':vANilai});
 </script>
 <script>
+/* ===== ADMIN dan WALI KELAS: Data Rapor Murid (RaporDataUI.html). Include SETELAH RaporLanjutUI (memakai rlMenu, rx-* gaya, animasi rxAnim/rxIsi/rxBusy*). =====
+   Satu layar yang menampung SEMUA isian rapor semester satu kelas, baik hasil impor maupun isian tangan:
+     Ringkasan (nilai mapel, absensi, ekskul, kokurikuler, catatan wali kelas; kelengkapan tiap murid), lalu tab input manual:
+     Absensi (Sakit, Izin, Tanpa keterangan), Ekskul (sampai 5 per murid), Kokurikuler (teks pribadi murid).
+   Server: RaporData.gs (dr.kelas, dr.data, dr.simpan). Hasil Impor Ekskul, Impor Kokurikuler, Impor Presensi, dan Catatan Wali Kelas tersimpan di tempat yang sama, jadi langsung tampil di sini.
+   Catatan wali kelas hanya ditampilkan (diisi lewat menu Catatan Wali Kelas) dan selalu dibawa apa adanya saat menyimpan.
+   Memakai: MT, $, esc, api, toast, fail, ask, rlMenu, VIEWS, LOGOUT_HOOKS, SEMS (bila ada). Nama baru berawalan dr / DRU / DR_. */
+const DRU={admin:false,kelas:[],th:'',kid:'',sem:(new Date().getMonth()>=6?'Ganjil':'Genap'),d:null,edit:{},asli:{},tab:'ringkas',q:'',f:'semua',sibuk:false,req:0};
+const DR_IKON='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-5px;margin-right:8px"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>';
+const DR_TAB=[['ringkas','Ringkasan'],['abs','Absensi'],['ek','Ekskul'],['kok','Kokurikuler']];
+const drSems=()=>typeof SEMS!=='undefined'?SEMS:['Ganjil','Genap'];
+
+function drCss(){if($('#drcss'))return;const s=document.createElement('style');s.id='drcss';
+  s.textContent=`.dr-bar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin:8px 0}
+.dr-bar>div{min-width:0}.dr-bar select{max-width:100%}
+.dr-tool{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:10px 0}
+.dr-tool input[type=search]{flex:1 1 200px;min-width:140px;max-width:320px}
+.dr-t{width:100%;border-collapse:collapse}
+.dr-t th,.dr-t td{padding:7px 10px;border-bottom:1px solid var(--line,#d9e2e4);text-align:left;vertical-align:middle}
+.dr-t th{font-size:13px;white-space:nowrap}
+.dr-t td.dr-c,.dr-t th.dr-c{text-align:center}
+.dr-t input[type=number]{width:84px;text-align:center;padding:6px 8px}
+.dr-t input.dr-bad,.dr-m input.dr-bad,.dr-m textarea.dr-bad{border-color:#c0392b;background:#fdecea}
+.dr-t tr.dr-kotor td{background:rgba(224,168,46,.12)}
+.dr-t tr.dr-nyala td,.dr-m.dr-nyala{animation:drNyala 1.6s ease-out}
+@keyframes drNyala{0%{background:rgba(11,124,132,.28)}100%{background:transparent}}
+.dr-m{border:1px solid var(--line,#d9e2e4);border-radius:12px;padding:10px 14px;margin:10px 0;background:#fff}
+.dr-m.dr-kotor{border-color:#e0a82e;box-shadow:0 0 0 1px #e0a82e inset}
+.dr-h{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dr-h .dr-nm{min-width:0;overflow-wrap:anywhere}.dr-h small{color:#5b7478;margin-left:6px}
+.dr-ek{display:grid;grid-template-columns:minmax(120px,1fr) minmax(180px,2fr) auto;gap:8px;align-items:start;margin:6px 0}
+.dr-ek input,.dr-ek textarea{min-width:0;width:100%}
+.dr-ek textarea{min-height:42px;resize:vertical}
+@media(max-width:620px){.dr-ek{grid-template-columns:1fr}}
+.dr-kok textarea{width:100%;min-height:92px;resize:vertical}
+.dr-n{font-size:12px;color:#5b7478;text-align:right}.dr-n.lebih{color:#c0392b;font-weight:700}
+.dr-umum{white-space:pre-wrap;font-size:13.5px;line-height:1.5;max-height:12em;overflow:auto;margin-top:6px}
+.dr-ln{border:0;background:none;padding:0;font:inherit;cursor:pointer;text-align:left;color:inherit}
+.dr-ln:hover .rx-chip,.dr-ln:focus-visible .rx-chip{outline:2px solid var(--teal,#0b7c84);outline-offset:1px}
+.dr-simpan{position:sticky;bottom:8px;margin-top:12px;padding:8px 12px;border:1px solid var(--line,#d9e2e4);border-radius:14px;background:#fff;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 22px -12px rgba(6,66,72,.5);z-index:4}
+.dr-simpan .grow{flex:1 1 200px;font-size:14px}.dr-simpan .grow.kotor{color:#8a6100;font-weight:600}
+.dr-stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.dr-stat>div{background:#fff;border:1px solid var(--line,#d9e2e4);border-radius:12px;padding:10px 12px}
+.dr-stat b{display:block;font-size:20px;line-height:1.2}.dr-stat span{font-size:12.5px;color:#5b7478}`;
+  document.head.appendChild(s)}
+
+/* ---------- kerangka dan pemilihan kelas ---------- */
+function vADataRapor(){DRU.admin=true;drRangka('Data Rapor Murid (Admin)','Semua isian rapor semester satu kelas dalam satu layar, termasuk hasil impor.')}
+function vWDataRapor(){DRU.admin=false;drRangka('Data Rapor Murid','Semua isian rapor semester kelas binaan Anda dalam satu layar, termasuk hasil impor.')}
+async function drRangka(judul,ket){drCss();
+  MT(`<h2>${DR_IKON}${judul}</h2><p><small>${ket} Tab <b>Ringkasan</b> memperlihatkan kelengkapan tiap murid; tab <b>Absensi</b>, <b>Ekskul</b>, dan <b>Kokurikuler</b> dipakai untuk mengisi atau mengubah secara manual. Hasil <b>Impor Presensi</b>, <b>Impor Ekskul</b>, <b>Impor Kokurikuler</b>, dan <b>Catatan Wali Kelas</b> otomatis tampil di sini. Tidak ada yang tersimpan sebelum Anda menekan Simpan.</small></p><div id="drbar" class="dr-bar"></div><div id="drbox"></div>`);
+  rxIsi('#drbox','muat','Memuat daftar kelas');
+  try{DRU.kelas=await api(DRU.admin?'dr.kelas':'w.kelas',{})||[]}catch(e){if($('#drbox'))$('#drbox').innerHTML='';fail(e);return}
+  if(!$('#drbox'))return;
+  if(!DRU.kelas.length){$('#drbox').innerHTML='<div class="empty">'+(DRU.admin?'Belum ada kelas.':'Anda belum menjadi wali kelas.')+'</div>';return}
+  const S=drSems(),th=drTahun();
+  if(S.indexOf(DRU.sem)<0)DRU.sem=S[0];
+  if(DRU.admin&&th.indexOf(DRU.th)<0)DRU.th=th[0]||'';
+  if(!drKelasList().some(k=>k.Kelas_ID===DRU.kid))DRU.kid=(drKelasList()[0]||{}).Kelas_ID||'';
+  DRU.d=null;drBar();drMuat()}
+const drTahun=()=>Array.from(new Set(DRU.kelas.map(k=>k.Tahun_Ajaran).filter(Boolean))).sort().reverse();
+const drKelasList=()=>DRU.admin&&DRU.th?DRU.kelas.filter(k=>k.Tahun_Ajaran===DRU.th):DRU.kelas;
+function drBar(){const el=$('#drbar');if(!el)return;
+  el.innerHTML=(DRU.admin?`<div><label for="drth">Tahun ajaran</label><select id="drth" onchange="drGanti('th',this.value)">${drTahun().map(t=>`<option ${t===DRU.th?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`:'')
+   +`<div style="flex:1 1 220px"><label for="drk">Kelas</label><select id="drk" onchange="drGanti('kid',this.value)">${drKelasList().map(k=>`<option value="${esc(k.Kelas_ID)}" ${k.Kelas_ID===DRU.kid?'selected':''}>${esc(k.Kelas)}</option>`).join('')}</select></div>
+   <div><label for="drs">Semester</label><select id="drs" style="max-width:130px" onchange="drGanti('sem',this.value)">${drSems().map(x=>`<option ${x===DRU.sem?'selected':''}>${x}</option>`).join('')}</select></div>
+   <div><button class="btn sm ghost" onclick="drGanti('muat')">Muat ulang</button></div>`}
+// pindah tahun/kelas/semester: perubahan yang belum tersimpan ditanyakan dulu
+async function drGanti(k,v){
+  const n=drJumlahKotor();
+  if(n&&!await ask(n+' murid punya perubahan yang belum tersimpan. Buang perubahan dan lanjut?',{title:'Perubahan belum tersimpan',ok:'Buang dan lanjut',bad:true})){drBar();return}
+  if(k==='th'){DRU.th=v;const l=drKelasList();DRU.kid=l.some(x=>x.Kelas_ID===DRU.kid)?DRU.kid:(l[0]||{}).Kelas_ID||'';drBar()}
+  else if(k==='kid')DRU.kid=v;else if(k==='sem')DRU.sem=v;
+  DRU.q='';DRU.f='semua';await drMuat()}
+
+async function drMuat(){const my=++DRU.req;DRU.d=null;DRU.edit={};DRU.asli={};
+  if(!$('#drbox'))return;
+  if(!DRU.kid){$('#drbox').innerHTML='<div class="empty">Pilih kelas.</div>';return}
+  const kl=DRU.kelas.find(k=>k.Kelas_ID===DRU.kid);
+  rxIsi('#drbox','muat','Memuat data rapor murid',(kl?kl.Kelas+' · ':'')+'semester '+DRU.sem);
+  try{const d=await api('dr.data',{Kelas_ID:DRU.kid,Semester:DRU.sem});if(my!==DRU.req||!$('#drbox'))return;drInit(d);drGambar()}
+  catch(e){if(my===DRU.req&&$('#drbox'))$('#drbox').innerHTML='';fail(e)}}
+
+/* ---------- keadaan isian (salinan yang diedit dan salinan asli untuk mendeteksi perubahan) ---------- */
+const drSalin=x=>({kokur:String(x.kokur||''),ekskul:(x.ekskul||[]).map(e=>({n:String(e.n||''),k:String(e.k||'')})),s:x.s===undefined||x.s===null?'':x.s,i:x.i===undefined||x.i===null?'':x.i,a:x.a===undefined||x.a===null?'':x.a});
+function drInit(d){DRU.d=d;DRU.edit={};DRU.asli={};d.siswa.forEach(x=>{DRU.edit[x.Siswa_ID]=drSalin(x);DRU.asli[x.Siswa_ID]=JSON.stringify(DRU.edit[x.Siswa_ID])})}
+const drKotor=id=>!!DRU.edit[id]&&JSON.stringify(DRU.edit[id])!==DRU.asli[id];
+const drJumlahKotor=()=>DRU.d?DRU.d.siswa.filter(x=>drKotor(x.Siswa_ID)).length:0;
+const drHariOk=v=>v===''||(typeof v==='number'&&Number.isInteger(v)&&v>=0&&v<=366);
+const drAbsLengkap=e=>e.s!==''&&e.i!==''&&e.a!=='';
+const drEkJml=e=>e.ekskul.filter(z=>z.n.trim()).length;
+const drKokAda=e=>!!(e.kokur.trim()||(DRU.d&&DRU.d.kokurUmum));
+const drLengkap=x=>{const e=DRU.edit[x.Siswa_ID];return drAbsLengkap(e)&&drKokAda(e)&&!!x.c};
+// murid yang masih perlu perhatian pada tab itu
+function drPerlu(tab,x){const e=DRU.edit[x.Siswa_ID];
+  if(tab==='abs')return !drAbsLengkap(e);
+  if(tab==='ek')return drEkJml(e)===0;
+  if(tab==='kok')return !e.kokur.trim();
+  return !drLengkap(x)}
+
+/* ---------- gambar kerangka layar ---------- */
+function drGambar(){const el=$('#drbox'),d=DRU.d;if(!el||!d)return;
+  if(!d.siswa.length){el.innerHTML='<div class="empty">Belum ada murid di kelas ini.</div>';return}
+  const nm={ringkas:'belum lengkap',abs:'absensi belum lengkap',ek:'belum punya ekskul',kok:'belum punya teks pribadi'}[DRU.tab];
+  el.innerHTML=`<div id="drstat"></div>
+  <div class="rx-tab" role="tablist">${DR_TAB.map(([k,n])=>`<button type="button" role="tab" aria-selected="${DRU.tab===k}" class="${DRU.tab===k?'on':''}" onclick="drTab('${k}')">${n}</button>`).join('')}</div>
+  <div class="dr-tool"><input type="search" id="drq" placeholder="Cari nama atau NISN..." value="${esc(DRU.q)}" oninput="DRU.q=this.value;drList()" aria-label="Cari murid">
+   <select id="drf" onchange="DRU.f=this.value;drList()" aria-label="Saring murid"><option value="semua" ${DRU.f==='semua'?'selected':''}>Semua murid</option><option value="perlu" ${DRU.f==='perlu'?'selected':''}>Hanya yang ${nm}</option></select>
+   <span id="drtool"></span></div>
+  <div id="drlist"></div><div class="dr-simpan" id="drsimpan"></div>`;
+  drRingkas();drAlat();drList();drBarSimpan()}
+function drTab(t){DRU.tab=t;DRU.f='semua';drGambar()}
+
+function drRingkas(){const e=$('#drstat'),d=DRU.d;if(!e||!d)return;const n=d.siswa.length;
+  const hit=f=>d.siswa.filter(f).length,pct=v=>Math.round(100*v/n);
+  const k=[['Lengkap',hit(drLengkap),'absensi, kokurikuler, dan catatan wali kelas terisi'],['Absensi',hit(x=>drAbsLengkap(DRU.edit[x.Siswa_ID])),'sakit, izin, tanpa keterangan terisi'],
+    ['Ekskul',hit(x=>drEkJml(DRU.edit[x.Siswa_ID])>0),'punya sedikitnya satu ekskul'],['Kokurikuler',hit(x=>drKokAda(DRU.edit[x.Siswa_ID])),d.kokurUmum?'pribadi atau teks umum kelas':'punya teks pribadi'],
+    ['Catatan wali',hit(x=>!!x.c),'catatan wali kelas terisi']];
+  e.innerHTML=`<div class="dr-stat">${k.map(([a,v,t])=>`<div title="${esc(t)}"><b>${v}<small style="font-size:13px;font-weight:400;color:#5b7478"> / ${n}</small></b><span>${a}</span><div class="rx-bar"><i style="width:${pct(v)}%"></i></div></div>`).join('')}</div>`}
+
+// alat kecil di sebelah penyaring, tergantung tab
+function drAlat(){const e=$('#drtool');if(!e)return;
+  e.innerHTML=DRU.tab==='abs'?`<button class="btn sm ghost" onclick="drNolkan()" title="Murid yang tampil dan masih kosong diisi 0">Isi 0 yang kosong</button>`:'';}
+
+/* ---------- daftar murid sesuai tab, pencarian, dan penyaring ---------- */
+function drTampil(){const q=DRU.q.trim().toLowerCase();
+  return DRU.d.siswa.filter(x=>(!q||x.Nama_Siswa.toLowerCase().indexOf(q)>=0||String(x.NIS).toLowerCase().indexOf(q)>=0)&&(DRU.f==='semua'||drPerlu(DRU.tab,x)))}
+function drList(){const el=$('#drlist');if(!el||!DRU.d)return;const L=drTampil();
+  if(!L.length){el.innerHTML=`<div class="empty">${DRU.f==='perlu'&&!DRU.q.trim()?'Semua murid sudah lengkap untuk tab ini.':'Tidak ada murid yang cocok.'}</div>`;return}
+  el.innerHTML=DRU.tab==='abs'?drAbsTabel(L):DRU.tab==='ek'?drEkDaftar(L):DRU.tab==='kok'?drKokDaftar(L):drRingkasTabel(L);
+  if(DRU.tab==='kok')document.querySelectorAll('#drlist textarea').forEach(drFit)}
+
+/* ---------- tab Ringkasan ---------- */
+function drRingkasTabel(L){const d=DRU.d,ln=(tab,id,html)=>`<button type="button" class="dr-ln" onclick="drKe('${tab}','${esc(id)}')" title="Buka tab untuk mengisi">${html}</button>`;
+  return `<div class="tw"><table class="dr-t"><thead><tr><th>Murid</th><th>Nilai mapel</th><th>Absensi</th><th>Ekskul</th><th>Kokurikuler</th><th>Catatan wali</th></tr></thead><tbody>${L.map(x=>{
+    const e=DRU.edit[x.Siswa_ID],id=x.Siswa_ID,nl=d.mapelJumlah?(x.nilaiTerisi>=d.mapelJumlah?['rx-ok',x.nilaiTerisi+'/'+d.mapelJumlah]:x.nilaiTerisi?['rx-warn',x.nilaiTerisi+'/'+d.mapelJumlah]:['rx-bad','kosong']):['rx-abu','-'];
+    const ab=drAbsLengkap(e)?`<span class="rx-chip rx-ok">S ${e.s} · I ${e.i} · A ${e.a}</span>`:(e.s!==''||e.i!==''||e.a!=='')?'<span class="rx-chip rx-warn">Sebagian</span>':'<span class="rx-chip rx-warn">Belum</span>';
+    const ej=drEkJml(e),ek=ej?`<span class="rx-chip rx-ok" title="${esc(e.ekskul.map(z=>z.n).filter(Boolean).join(', '))}">${ej} ekskul</span>`:'<span class="rx-chip rx-abu">Tidak ada</span>';
+    const kk=e.kokur.trim()?'<span class="rx-chip rx-ok">Pribadi</span>':d.kokurUmum?'<span class="rx-chip rx-abu">Teks umum</span>':'<span class="rx-chip rx-warn">Belum</span>';
+    const cw=x.c?(x.p?'<span class="rx-chip rx-ok">Terisi</span>':'<span class="rx-chip rx-warn" title="Predikat prestasi (WC1) belum dipilih">Tanpa predikat</span>'):'<span class="rx-chip rx-warn">Belum</span>';
+    return `<tr class="${drKotor(id)?'dr-kotor':''}" id="dr-r-${esc(id)}"><td><b>${esc(x.Nama_Siswa)}</b><br><small style="color:#5b7478">${esc(x.NIS||'-')}</small></td><td><span class="rx-chip ${nl[0]}">${nl[1]}</span></td><td>${ln('abs',id,ab)}</td><td>${ln('ek',id,ek)}</td><td>${ln('kok',id,kk)}</td><td>${cw}</td></tr>`}).join('')}</tbody></table></div>
+  <p class="rx-ket" style="margin-top:8px">Klik chip Absensi, Ekskul, atau Kokurikuler untuk langsung mengisi murid itu. Nilai mapel diimpor lewat menu Impor Nilai; catatan wali kelas diisi lewat menu Catatan Wali Kelas.</p>`}
+// lompat ke tab input untuk satu murid
+function drKe(tab,id){DRU.tab=tab;DRU.q='';DRU.f='semua';drGambar();
+  const r=document.getElementById('dr-r-'+id);if(r){try{r.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){r.scrollIntoView()}r.classList.add('dr-nyala');const i=r.querySelector('input,textarea');if(i)setTimeout(()=>{try{i.focus({preventScroll:true})}catch(e){}},250)}}
+
+/* ---------- tab Absensi ---------- */
+function drAbsTabel(L){return `<div class="tw"><table class="dr-t"><thead><tr><th>No</th><th>Murid</th><th class="dr-c">Sakit</th><th class="dr-c">Izin</th><th class="dr-c">Tanpa ket.</th><th class="dr-c">Total</th></tr></thead><tbody>${L.map((x,n)=>{const e=DRU.edit[x.Siswa_ID],id=esc(x.Siswa_ID);
+    const inp=f=>`<td class="dr-c"><input type="number" inputmode="numeric" min="0" max="366" step="1" value="${esc(e[f])}" data-s="${id}" data-f="${f}" class="${drHariOk(e[f])?'':'dr-bad'}" oninput="drHari(this)" onkeydown="drEnter(event,this)" aria-label="${{s:'Sakit',i:'Izin',a:'Tanpa keterangan'}[f]} ${esc(x.Nama_Siswa)}"></td>`;
+    return `<tr id="dr-r-${id}" class="${drKotor(x.Siswa_ID)?'dr-kotor':''}"><td>${n+1}</td><td><b>${esc(x.Nama_Siswa)}</b><br><small style="color:#5b7478">${esc(x.NIS||'-')}</small></td>${inp('s')}${inp('i')}${inp('a')}<td class="dr-c" id="dr-tot-${id}">${drTotal(e)}</td></tr>`}).join('')}</tbody></table></div>
+  <p class="rx-ket" style="margin-top:8px">Isi jumlah hari. Kolom yang dikosongkan dicetak "... hari" di rapor; isi 0 bila murid tidak pernah absen. Tekan Enter untuk pindah ke murid berikutnya.${DRU.admin?'':' Untuk mengisi dari Excel rekap kehadiran, pakai menu Impor Presensi.'}</p>`}
+const drTotal=e=>['s','i','a'].every(f=>drHariOk(e[f]))&&['s','i','a'].some(f=>e[f]!=='')?['s','i','a'].reduce((t,f)=>t+(e[f]===''?0:e[f]),0):'-';
+function drHari(inp){const id=inp.dataset.s,f=inp.dataset.f,e=DRU.edit[id];if(!e)return;const t=inp.value.trim(),n=Number(t);
+  e[f]=t===''?'':(isFinite(n)?n:t);inp.classList.toggle('dr-bad',!drHariOk(e[f]));
+  const c=document.getElementById('dr-tot-'+id);if(c)c.textContent=drTotal(e);drSegar(id)}
+function drEnter(ev,inp){if(ev.key!=='Enter')return;ev.preventDefault();
+  const tr=inp.closest('tr'),nx=tr&&tr.nextElementSibling,t=nx&&nx.querySelector('input[data-f="'+inp.dataset.f+'"]');if(t){t.focus();t.select()}}
+function drNolkan(){let n=0;drTampil().forEach(x=>{const e=DRU.edit[x.Siswa_ID];['s','i','a'].forEach(f=>{if(e[f]===''){e[f]=0;n++}})});
+  if(!n){toast('Tidak ada kolom kosong');return}drList();drRingkas();drBarSimpan();toast(n+' kolom diisi 0. Periksa lalu tekan Simpan.')}
+
+/* ---------- tab Ekskul ---------- */
+function drEkDaftar(L){const nama=Array.from(new Set(DRU.d.siswa.reduce((a,x)=>a.concat(DRU.edit[x.Siswa_ID].ekskul.map(z=>z.n.trim()).filter(Boolean)),[]))).sort((a,b)=>a.localeCompare(b));
+  return `<datalist id="drekdl">${nama.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`+L.map(drEkKartu).join('')+`<p class="rx-ket">Keterangan ekskul tercetak di rapor semester. Maksimal ${DRU.d.maksEkskul} ekskul per murid; nama maksimal 60 karakter, keterangan 400 karakter. Untuk mengisi banyak murid sekaligus dari Excel, pakai menu Impor Ekskul.</p>`}
+function drEkKartu(x){const e=DRU.edit[x.Siswa_ID],id=esc(x.Siswa_ID),mk=DRU.d.maksEkskul;
+  return `<div class="dr-m ${drKotor(x.Siswa_ID)?'dr-kotor':''}" id="dr-r-${id}"><div class="dr-h"><span class="dr-nm"><b>${esc(x.Nama_Siswa)}</b><small>${esc(x.NIS||'-')}</small></span><span class="rx-chip ${e.ekskul.length?'rx-ok':'rx-abu'}" id="dr-ekn-${id}">${e.ekskul.length} dari ${mk} ekskul</span></div>
+   ${e.ekskul.map((z,i)=>`<div class="dr-ek"><input type="text" list="drekdl" maxlength="60" placeholder="Nama ekskul" value="${esc(z.n)}" data-s="${id}" data-i="${i}" oninput="drEk(this,'n')" aria-label="Nama ekskul ${i+1} ${esc(x.Nama_Siswa)}">
+     <textarea rows="2" maxlength="400" placeholder="Keterangan di rapor" data-s="${id}" data-i="${i}" oninput="drEk(this,'k')" aria-label="Keterangan ekskul ${i+1} ${esc(x.Nama_Siswa)}">${esc(z.k)}</textarea>
+     <button type="button" class="btn sm ghost" data-s="${id}" data-i="${i}" onclick="drEkHapus(this.dataset.s,+this.dataset.i)">Hapus</button></div>`).join('')}
+   <button type="button" class="btn sm ghost" data-s="${id}" onclick="drEkTambah(this.dataset.s)" ${e.ekskul.length>=mk?'disabled':''}>+ Tambah ekskul</button></div>`}
+function drEk(inp,f){const e=DRU.edit[inp.dataset.s];if(!e||!e.ekskul[+inp.dataset.i])return;e.ekskul[+inp.dataset.i][f]=inp.value;drSegar(inp.dataset.s)}
+function drEkTambah(id){const e=DRU.edit[id];if(!e||e.ekskul.length>=DRU.d.maksEkskul)return;e.ekskul.push({n:'',k:''});drEkUlang(id,true)}
+function drEkHapus(id,i){const e=DRU.edit[id];if(!e)return;e.ekskul.splice(i,1);drEkUlang(id,false)}
+function drEkUlang(id,fokus){const x=DRU.d.siswa.find(s=>s.Siswa_ID===id),el=document.getElementById('dr-r-'+id);if(!x||!el)return;
+  const t=document.createElement('template');t.innerHTML=drEkKartu(x).trim();el.replaceWith(t.content.firstChild);
+  if(fokus){const ins=document.querySelectorAll('#dr-r-'+CSS.escape(id)+' .dr-ek input');if(ins.length)ins[ins.length-1].focus()}
+  drSegar(id)}
+
+/* ---------- tab Kokurikuler ---------- */
+function drKokDaftar(L){const d=DRU.d,mk=d.maksKokur;
+  const info=d.kokurUmum?`<details class="rx-info"><summary><b>Teks kokurikuler umum kelas</b> (dipakai murid yang tidak punya teks pribadi)</summary><div class="dr-umum">${esc(d.kokurUmum)}</div></details>`:`<div class="rx-info">Belum ada teks kokurikuler umum untuk kelas ini, jadi murid tanpa teks pribadi tercatat belum diisi. Teks pribadi bisa diisi di bawah atau diimpor lewat menu Impor Kokurikuler.</div>`;
+  return info+L.map(x=>{const e=DRU.edit[x.Siswa_ID],id=esc(x.Siswa_ID),sisa=mk-e.kokur.length;
+    return `<div class="dr-m dr-kok ${drKotor(x.Siswa_ID)?'dr-kotor':''}" id="dr-r-${id}"><div class="dr-h"><span class="dr-nm"><b>${esc(x.Nama_Siswa)}</b><small>${esc(x.NIS||'-')}</small></span>
+      <span><span id="dr-kst-${id}">${drKokChip(e)}</span> <button type="button" class="btn sm ghost" data-s="${id}" onclick="drKokKosong(this.dataset.s)" ${e.kokur?'':'disabled'} id="dr-kb-${id}">Kosongkan</button></span></div>
+      <textarea rows="4" maxlength="${mk}" data-s="${id}" placeholder="${d.kokurUmum?'Kosong = memakai teks umum kelas':'Teks kokurikuler murid ini'}" oninput="drKok(this)" aria-label="Kokurikuler ${esc(x.Nama_Siswa)}">${esc(e.kokur)}</textarea>
+      <div class="dr-n ${sisa<0?'lebih':''}" id="dr-kn-${id}">${e.kokur.length} / ${mk} karakter</div></div>`}).join('')+`<p class="rx-ket">Baris baru dipertahankan di rapor. Menyimpan teks pribadi menggantikan teks umum kelas untuk murid itu.</p>`}
+const drKokChip=e=>e.kokur.trim()?'<span class="rx-chip rx-ok">Pribadi</span>':DRU.d.kokurUmum?'<span class="rx-chip rx-abu">Memakai teks umum</span>':'<span class="rx-chip rx-warn">Belum diisi</span>';
+function drFit(t){if(!t||!t.style)return;t.style.height='auto';t.style.height=Math.max(92,t.scrollHeight+2)+'px'}
+function drKok(t){const id=t.dataset.s,e=DRU.edit[id];if(!e)return;e.kokur=t.value;drFit(t);drKokSegar(id);drSegar(id)}
+function drKokKosong(id){const e=DRU.edit[id];if(!e)return;e.kokur='';const t=document.querySelector('#dr-r-'+CSS.escape(id)+' textarea');if(t){t.value='';drFit(t)}drKokSegar(id);drSegar(id)}
+function drKokSegar(id){const e=DRU.edit[id],st=document.getElementById('dr-kst-'+id),n=document.getElementById('dr-kn-'+id),b=document.getElementById('dr-kb-'+id);if(!e)return;
+  if(st)st.innerHTML=drKokChip(e);if(b)b.disabled=!e.kokur;
+  if(n){const sisa=DRU.d.maksKokur-e.kokur.length;n.textContent=e.kokur.length+' / '+DRU.d.maksKokur+' karakter';n.classList.toggle('lebih',sisa<0)}}
+
+/* ---------- penanda perubahan, ringkasan, dan batang simpan ---------- */
+function drSegar(id){const k=drKotor(id),r=document.getElementById('dr-r-'+id);if(r)r.classList.toggle('dr-kotor',k);
+  const c=document.getElementById('dr-ekn-'+id),e=DRU.edit[id];if(c&&e){c.textContent=e.ekskul.length+' dari '+DRU.d.maksEkskul+' ekskul';c.className='rx-chip '+(e.ekskul.length?'rx-ok':'rx-abu')}
+  drRingkas();drBarSimpan()}
+function drBarSimpan(){const e=$('#drsimpan');if(!e||!DRU.d)return;const n=drJumlahKotor();
+  e.innerHTML=`<span class="grow${n?' kotor':''}">${n?n+' murid berubah dan belum disimpan':'Semua perubahan sudah tersimpan.'}</span><button class="btn sm ghost" onclick="drBatal()" ${n?'':'disabled'}>Batalkan perubahan</button><button class="btn" id="drsv" onclick="drSimpan()" ${n?'':'disabled'}>Simpan ${n?n+' murid':'perubahan'}</button>`}
+async function drBatal(){const n=drJumlahKotor();if(!n)return;
+  if(!await ask('Buang perubahan di '+n+' murid dan kembalikan ke data tersimpan?',{title:'Batalkan perubahan',ok:'Buang',bad:true}))return;
+  DRU.d.siswa.forEach(x=>{DRU.edit[x.Siswa_ID]=drSalin(x)});drGambar()}
+
+/* ---------- memeriksa dan menyimpan ---------- */
+function drCek(x){const e=DRU.edit[x.Siswa_ID],m=[],mk=DRU.d.maksEkskul,nama=[];
+  [['s','Sakit'],['i','Izin'],['a','Tanpa keterangan']].forEach(([f,l])=>{if(!drHariOk(e[f]))m.push(l+' harus bilangan bulat 0 sampai 366')});
+  e.ekskul.forEach((z,i)=>{const n=z.n.trim(),k=z.k.trim();
+    if(!n&&!k)return;
+    if(!n)m.push('ekskul ke-'+(i+1)+' berisi keterangan tetapi namanya kosong');
+    if(n.length>60)m.push('nama ekskul "'+n.slice(0,20)+'..." lebih dari 60 karakter');
+    if(k.length>400)m.push('keterangan ekskul "'+n.slice(0,20)+'" lebih dari 400 karakter');
+    if(n){const kk=n.toLowerCase();if(nama.indexOf(kk)>=0)m.push('ekskul "'+n+'" tertulis dua kali');nama.push(kk)}});
+  if(e.ekskul.filter(z=>z.n.trim()||z.k.trim()).length>mk)m.push('ekskul lebih dari '+mk);
+  if(e.kokur.length>DRU.d.maksKokur)m.push('kokurikuler lebih dari '+DRU.d.maksKokur+' karakter');
+  return m}
+async function drSimpan(){if(DRU.sibuk||!DRU.d)return;
+  const kotor=DRU.d.siswa.filter(x=>drKotor(x.Siswa_ID));if(!kotor.length)return;
+  const salah=[];kotor.forEach(x=>{const m=drCek(x);if(m.length)salah.push(x.Nama_Siswa+': '+m.join('; '))});
+  if(salah.length){toast('Belum bisa disimpan. '+salah.slice(0,3).join(' | ')+(salah.length>3?' | dan '+(salah.length-3)+' murid lain':''),1);return}
+  const kirim={};kotor.forEach(x=>{const e=DRU.edit[x.Siswa_ID];
+    kirim[x.Siswa_ID]={kokur:e.kokur,ekskul:e.ekskul.map(z=>({n:z.n.trim(),k:z.k.trim()})).filter(z=>z.n||z.k),s:e.s,i:e.i,a:e.a}});
+  DRU.sibuk=true;let ok=false;
+  rxBusyMulai('simpan','Menyimpan data rapor',kotor.length+' murid');
+  try{await api('dr.simpan',{Kelas_ID:DRU.kid,Semester:DRU.sem,siswa:kirim});ok=true}
+  catch(e){fail(e)}
+  finally{rxBusySelesai();DRU.sibuk=false}
+  if(ok){toast(kotor.length+' murid tersimpan');await drMuat()}}
+
+window.addEventListener('beforeunload',e=>{if(drJumlahKotor()){e.preventDefault();e.returnValue=''}});
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{DRU.kelas=[];DRU.d=null;DRU.edit={};DRU.asli={};DRU.kid='';DRU.th='';DRU.q='';DRU.f='semua';DRU.tab='ringkas'});
+
+// menu: Admin di kelompok "Rapor" (setelah Status Nilai), Wali Kelas di bawah Kelas Binaan
+rlMenu('Admin','a-data','Data Rapor Murid','a-status');
+rlMenu('Wali Kelas','w-data','Data Rapor Murid','w-binaan');
+if(typeof DS_GROUPS!=='undefined'){const g=DS_GROUPS.find(x=>x.id==='rapor');if(g&&g.k.indexOf('a-data')<0)g.k.push('a-data')}
+if(typeof DS_P==='object'&&typeof DS_K==='object'){DS_P.r_data='<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>';DS_K['a-data']='r_data'}
+Object.assign(VIEWS,{'a-data':vADataRapor,'w-data':vWDataRapor});
+</script>
+
+<script>
 /* ===== STATUS NILAI (T4): guru kirim, wali kelas terima/kembalikan, admin memantau =====
    Include SETELAH RaporLanjutUI (memakai RL, rlBar, rlMenu, rlSem) dan api, M, MT, esc, $, toast, fail, ask dari Index.
    Tampilan: 'g-status' (Guru, Wali Kelas), 'w-status' (Wali Kelas), 'a-status' (Admin). Menu disisipkan otomatis. */
