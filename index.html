@@ -6790,7 +6790,7 @@ const SV_CSS=`.sv-paper{position:relative;z-index:0;background:#fff;color:#000;f
 .sv-kop{position:relative;z-index:0;display:flex;align-items:center;justify-content:center;min-height:var(--kh,26mm);padding-bottom:3mm;margin-bottom:6mm;font-family:Arial,Helvetica,sans-serif}
 .sv-kop.g{border-bottom:3px double var(--w,#0b3a5b)}
 .sv-kop .t{text-align:center;width:100%}
-.sv-kop .n{font-weight:bold;font-size:17pt;letter-spacing:.4px;text-transform:uppercase;color:var(--w,#0b3a5b);line-height:1.15}
+.sv-kop .n{white-space:pre-line;font-weight:bold;font-size:17pt;letter-spacing:.4px;text-transform:uppercase;color:var(--w,#0b3a5b);line-height:1.15}
 .sv-kop .s{font-size:9.5pt;font-style:italic;margin-top:.5mm}
 .sv-kop .a{font-size:9.5pt;white-space:pre-line;margin-top:1mm}
 .sv-kop.atas{display:block;min-height:0}.sv-kop.atas .lg{position:relative;height:var(--lh,24mm);margin-bottom:1mm}.sv-kop.atas .lg{display:flex;justify-content:center;gap:4mm}.sv-kop.atas .lg .sv-l{position:static;transform:none;width:auto!important;height:100%}.sv-kop.atas .t{padding-top:0}
@@ -16188,7 +16188,7 @@ function erHasil(c){
     const L=k.murid.filter(x=>ERU.tampil==='semua'||erPerlu(x));
     if(!L.length)return;
     h+=`<div class="rx-kartu"><div class="ek-h"><h3 style="margin:0">Kelas ${esc(k.Kelas)} <small>(${k.murid.length} murid)</small></h3>
-      <div class="ek-ak"><button class="btn sm ghost" onclick="erSemua('${esc(k.Kelas_ID)}','impor')">Pilih semua yang baru</button><button class="btn sm ghost" onclick="erSemua('${esc(k.Kelas_ID)}','lama')">Kosongkan pilihan</button></div></div>
+      <div class="ek-ak"><button class="btn sm ghost" onclick="erSemua('${esc(k.Kelas_ID)}','impor')">Pilih semua yang baru</button><button class="btn sm ghost" onclick="erSemua('${esc(k.Kelas_ID)}','ganti')" title="Pilih semua entri yang sudah ada tetapi nilainya berbeda dari berkas">Ganti semua yang berbeda</button><button class="btn sm ghost" onclick="erSemua('${esc(k.Kelas_ID)}','lama')">Kosongkan pilihan</button></div></div>
       ${L.map(x=>erMurid(x,c)).join('')}</div>`});
   const n=erJumlahPilih();
   h+=`<div class="rx-aksi"><button class="btn" id="eksv" onclick="erSimpan(this)" ${n?'':'disabled'}>Simpan ${n} entri ekskul</button><small>Hanya entri yang dipilih "ya" yang diubah. Kokurikuler, ketidakhadiran, catatan wali kelas, dan ekskul lain milik murid tidak tersentuh.</small></div>`;
@@ -16213,7 +16213,7 @@ function erAwal(){ERU.pilih={};if(!ERU.cek)return;ERU.cek.kelas.forEach(k=>k.mur
 function erPilih(sid,key,v){ERU.pilih[sid+'|'+key]=v;const b=$('#eksv');if(b){const n=erJumlahPilih();b.disabled=!n;b.textContent='Simpan '+n+' entri ekskul'}}
 function erSemua(kid,v){const k=ERU.cek.kelas.find(x=>x.Kelas_ID===kid);if(!k)return;
   k.murid.forEach(x=>x.ekskul.forEach(e=>{const key=x.Siswa_ID+'|'+e.key;if(e.status==='sama')return;
-    if(v==='impor'){if(e.status==='baru'&&x.via!=='mirip'&&!erPenuh(x))ERU.pilih[key]='impor'}else ERU.pilih[key]='lama'}));erGambar()}
+    if(v==='impor'){if(e.status==='baru'&&x.via!=='mirip'&&!erPenuh(x))ERU.pilih[key]='impor'}else if(v==='ganti'){if(e.status==='beda'&&x.via!=='mirip'&&!erPenuh(x))ERU.pilih[key]='impor'}else ERU.pilih[key]='lama'}));erGambar();const b=$('#eksv');if(b){const n=erJumlahPilih();b.disabled=!n;b.textContent='Simpan '+n+' entri ekskul'}}
 function erNama(inp){const sh=inp.getAttribute('data-sh');ERU.nama[sh]=inp.value.trim().slice(0,60);erPeriksa(true)}
 
 async function erPilihFile(inp){const f=inp.files[0];if(!f)return;ERU.cek=null;ERU.wb=null;ERU.lembar=null;ERU.nama={};ERU.namaBerkas=f.name;
@@ -16250,7 +16250,6 @@ if(typeof DS_P==='object'&&typeof DS_K==='object'){DS_P.r_ekskul='<circle cx="12
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{ERU.cek=null;ERU.wb=null;ERU.lembar=null;ERU.pilih={};ERU.nama={};ERU.tahunList=null});
 Object.assign(VIEWS,{'a-rekskul':vARekskul});
 </script>
-
 <script>
 /* ===== KESIAPAN RAPOR (Wali Kelas). Include SETELAH RaporLanjutUI (memakai RL, rlBar, rlMenu). ===== */
 const KPU={d:null};
