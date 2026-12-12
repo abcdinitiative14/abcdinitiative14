@@ -1901,14 +1901,19 @@ async function tfSetMuat(){const U=TFZ_UI;try{U.set=await api('tfz.setelan.get',
 function tfSetDraw(){const U=TFZ_UI,d=U.set,el=$('#tfbody');if(!d||!el)return;const sm=d.sem[U.sem]||{};
   el.innerHTML=`<p><small>Dipakai di kop dan blok tanda tangan rapor tahfidz. Guru kelompok diambil otomatis dari penempatan. Simpan dulu sebelum mengganti tahun ajaran atau semester.</small></p>
   <div style="max-width:560px"><label>Tahun ajaran</label><select style="max-width:160px" onchange="TFZ_UI.th=this.value;tfSetMuat()">${d.tahun.map(t=>`<option ${t===U.th?'selected':''}>${esc(t)}</option>`).join('')}</select>
-   <h3 style="margin:16px 0 4px">Kop surat</h3>
-   <small>Diambil dari menu Surat, tab <b>Kop Rapor Tahfidz</b> (logo, judul, alamat, garis, bingkai). Atur tampilan kop di sana, lalu pilih templatenya di sini.</small>
+   <h3 style="margin:16px 0 4px">Kop bawaan</h3>
+   <small>Diambil dari menu Surat, tab <b>Kop Rapor Tahfidz</b> (logo, judul, alamat, garis, bingkai). Dipakai bila kelas murid bukan VII-XII, atau bila kop SMP / SMA di bawah belum ditemukan. Rapor kelas VII-IX otomatis memakai kop SMP dan kelas X-XII kop SMA.</small>
    <label for="tfks">Sekolah</label><select id="tfks" onchange="tfSetSek(this.value)">${tfOpt((d.kop&&d.kop.sekolah||[]).map(x=>[x.id,x.nama]),d.sekolah_id,'- pilih sekolah -')}</select>
    <label for="tfkt">Template kop</label><select id="tfkt">${tfOpt(tfKopTpl(d.sekolah_id),d.kop_tpl_id,'- pilih template kop -')}</select>
    ${d.kop&&d.kop.sekolah.length?'':'<small>Belum ada sekolah atau template kop. Buat dulu di menu Surat.</small>'}
+   ${['smp','sma'].map(j=>{const x=(d.per&&d.per[j])||{sekolah_id:'',kop_tpl_id:'',kepsek:{nama:'',niy:''}},U2=j.toUpperCase();return `<h3 style="margin:16px 0 4px">Kop dan kepala sekolah ${U2} (kelas ${j==='smp'?'VII-IX':'X-XII'})</h3>
+   <small>Kosongkan semua isian bila ingin dicari otomatis: sekolah di menu Surat yang namanya memuat "${U2}", dengan nama dan NIY kepala sekolah dari template kopnya.</small>
+   <label for="tfks_${j}">Sekolah ${U2}</label><select id="tfks_${j}" onchange="tfSetSek(this.value,'_${j}')">${tfOpt((d.kop&&d.kop.sekolah||[]).map(y=>[y.id,y.nama]),x.sekolah_id,'- otomatis -')}</select>
+   <label for="tfkt_${j}">Template kop ${U2}</label><select id="tfkt_${j}">${tfOpt(tfKopTpl(x.sekolah_id),x.kop_tpl_id,'- otomatis -')}</select>
+   <label for="tfpn_${j}">Kepala sekolah ${U2}: nama</label><input id="tfpn_${j}" value="${esc(x.kepsek.nama)}" autocomplete="off" placeholder="kosong = dari template kop"><label for="tfpw_${j}">Kepala sekolah ${U2}: NIY</label><input id="tfpw_${j}" value="${esc(x.kepsek.niy)}" autocomplete="off">`}).join('')}
    <h3 style="margin:16px 0 4px">Tanda tangan</h3>
    <label for="tfkn">Koordinator Al-Qur'an: nama</label><input id="tfkn" value="${esc(d.koordinator.nama)}" autocomplete="off"><label for="tfkw">Koordinator: NIY</label><input id="tfkw" value="${esc(d.koordinator.niy)}" autocomplete="off">
-   <label for="tfpn">Kepala sekolah: nama</label><input id="tfpn" value="${esc(d.kepsek.nama)}" autocomplete="off"><label for="tfpw">Kepala sekolah: NIY</label><input id="tfpw" value="${esc(d.kepsek.niy)}" autocomplete="off">
+   <label for="tfpn">Kepala sekolah bawaan: nama</label><input id="tfpn" value="${esc(d.kepsek.nama)}" autocomplete="off"><label for="tfpw">Kepala sekolah: NIY</label><input id="tfpw" value="${esc(d.kepsek.niy)}" autocomplete="off">
    <h3 style="margin:16px 0 4px">Tanggal evaluasi</h3>
    <label>Semester</label><select style="max-width:140px" onchange="TFZ_UI.sem=this.value;tfSetDraw()">${['Ganjil','Genap'].map(t=>`<option ${t===U.sem?'selected':''}>${t}</option>`).join('')}</select>
    <label for="tfsj">Judul evaluasi (kalimat: "telah mengikuti evaluasi belajar ...")</label><input id="tfsj" value="${esc(sm.judulEval||'')}" maxlength="80" autocomplete="off">
@@ -1918,9 +1923,10 @@ function tfSetDraw(){const U=TFZ_UI,d=U.set,el=$('#tfbody');if(!d||!el)return;co
 const tfOpt=(l,pil,kosong)=>`<option value="">${kosong}</option>`+l.map(x=>`<option value="${esc(x[0])}" ${x[0]===pil?'selected':''}>${esc(x[1])}</option>`).join('');
 const TF_JN={surat:'kop surat',rapor:'kop rapor',tahfidz:'kop tahfidz',ujian:'kop ujian'};
 const tfKopTpl=sid=>((TFZ_UI.set&&TFZ_UI.set.kop&&TFZ_UI.set.kop.tpl)||[]).filter(t=>(!sid||!t.sekolah||t.sekolah===sid)&&t.jenis!=='ujian').sort((a,b)=>(b.jenis==='tahfidz')-(a.jenis==='tahfidz')).map(t=>[t.id,t.nama+' ('+(TF_JN[t.jenis]||'kop')+')']);
-function tfSetSek(sid){const el=$('#tfkt');if(!el)return;const cur=el.value,l=tfKopTpl(sid);el.innerHTML=tfOpt(l,l.some(x=>x[0]===cur)?cur:'','- pilih template kop -')}
+function tfSetSek(sid,sf){const el=$('#tfkt'+(sf||''));if(!el)return;const cur=el.value,l=tfKopTpl(sid);el.innerHTML=tfOpt(l,l.some(x=>x[0]===cur)?cur:'',sf?'- otomatis -':'- pilih template kop -')}
+const tfPerBaca=j=>({sekolah_id:$('#tfks_'+j).value,kop_tpl_id:$('#tfkt_'+j).value,kepsek:{nama:$('#tfpn_'+j).value,niy:$('#tfpw_'+j).value}});
 async function tfSetSimpan(){const U=TFZ_UI,b=$('#tfsv2');b.disabled=true;b.textContent='Menyimpan...';
-  try{U.set=Object.assign({tahun:U.set.tahun,kop:U.set.kop},await api('tfz.setelan.save',{Tahun_Ajaran:U.th,sekolah_id:$('#tfks').value,kop_tpl_id:$('#tfkt').value,koordinator:{nama:$('#tfkn').value,niy:$('#tfkw').value},kepsek:{nama:$('#tfpn').value,niy:$('#tfpw').value},Semester:U.sem,sem:{judulEval:$('#tfsj').value,mulai:$('#tfsm').value,selesai:$('#tfss').value,tglRapor:$('#tfsr').value,kota:$('#tfsk').value}}));
+  try{U.set=Object.assign({tahun:U.set.tahun,kop:U.set.kop},await api('tfz.setelan.save',{Tahun_Ajaran:U.th,sekolah_id:$('#tfks').value,kop_tpl_id:$('#tfkt').value,koordinator:{nama:$('#tfkn').value,niy:$('#tfkw').value},kepsek:{nama:$('#tfpn').value,niy:$('#tfpw').value},per:{smp:tfPerBaca('smp'),sma:tfPerBaca('sma')},Semester:U.sem,sem:{judulEval:$('#tfsj').value,mulai:$('#tfsm').value,selesai:$('#tfss').value,tglRapor:$('#tfsr').value,kota:$('#tfsk').value}}));
     toast('Pengaturan tersimpan');tfSetDraw()}
   catch(e){fail(e);b.disabled=false;b.textContent='Simpan'}}
 
@@ -2145,6 +2151,11 @@ function tfGbrInfo(url){const m=/^data:image\/(png|jpeg|jpg);base64,(.+)$/i.exec
   if(png){w=((u[16]<<24)|(u[17]<<16)|(u[18]<<8)|u[19])>>>0;h=((u[20]<<24)|(u[21]<<16)|(u[22]<<8)|u[23])>>>0}
   else{let i=2;while(i<n-9){if(u[i]!==0xFF){i++;continue}const k=u[i+1];if(k>=0xC0&&k<=0xCF&&k!==0xC4&&k!==0xC8&&k!==0xCC){h=(u[i+5]<<8)|u[i+6];w=(u[i+7]<<8)|u[i+8];break}i+=2+((u[i+2]<<8)|u[i+3])}}
   return w&&h?{ext:png?'png':'jpeg',bytes:u,w:w,h:h}:null}
+// kop, sekolah, dan kepala sekolah menurut jenjang murid (SMP untuk kelas VII-IX, SMA untuk kelas X-XII). c.kops dikirim server per jenjang.
+function tfKtx(c,m){const k=c&&c.kops&&c.kops[(m&&m.jj)||''];return k?Object.assign({},c,{kop:k.kop,sekolah:k.sekolah,kepsek:k.kepsek,kertas:k.kertas}):c}
+const TF_JJ_NAMA={smp:'SMP',sma:'SMA','':''};
+// daftar murid dipecah per jenjang (urutan tetap), dipakai unduh Word agar tiap jenjang memakai kop sendiri
+function tfJenjangGrup(l){const g=[];l.forEach(m=>{const j=m.jj||'';let x=g.find(y=>y.j===j);if(!x){x={j:j,nama:TF_JJ_NAMA[j]||'',l:[]};g.push(x)}x.l.push(m)});return g}
 async function tfDocxBuat(c,list){
   if(!window.JSZip)await svPdfMuat(TF_JSZIP_JS,()=>window.JSZip);
   const Z=new window.JSZip(),P=c.kop.profil||{},lapis=c.kop.lapis||[],ss=c.sem||{};
@@ -2252,6 +2263,7 @@ const tfTglRentang=(a,b)=>{const x=String(a||'').split('-'),y=String(b||'').spli
   return (+x[2])+' '+bl(x)+(x[0]===y[0]?'':' '+x[0])+' s.d '+(+y[2])+' '+bl(y)+' '+y[0]};
 // edit=true: dipakai pratinjau di pengaturan kop (SuratUI svTahfidzPrev) agar gambar bisa dipilih dan digeser; tampilannya selalu sama dengan rapor guru
 function tfRaporHtml(c,m,edit){
+  c=tfKtx(c,m);
   const FN="'Arial Narrow','Liberation Sans Narrow','Roboto Condensed',Arial,sans-serif";   // huruf template Word rapor tahfidz; bila tidak terpasang dipakai font sejenis lalu Arial
   const t=Object.assign({kop_jarak:3},c.kop.profil,{jenis:'tahfidz'}),lapis=c.kop.lapis,I=m.isi,tiga=I.mode==='tiga',B=I.baris||[],ss=c.sem||{};
   const td='border:1px solid #000;padding:1.3mm 1.6mm;vertical-align:middle;',ctr=td+'text-align:center;',TH='border:1px solid #000;padding:1.3mm 1.6mm;background:none;text-align:center;vertical-align:middle;font-weight:bold;color:#000;font-size:inherit;font-family:inherit;letter-spacing:0;text-transform:none;';   // header tabel: tanpa warna, rata tengah (horizontal dan vertikal)
@@ -2299,10 +2311,12 @@ function tfPrev(id){const c=TFC.c,m=c&&c.murid.find(x=>x.Siswa_ID===id),w=$('#tf
 async function tfCetakAksi(mode,ids,btn){const c=TFC.c;if(!c||TFC.sibuk)return;const l=c.murid.filter(m=>ids.indexOf(m.Siswa_ID)>=0);if(!l.length){toast('Pilih minimal satu murid',1);return}
   if(mode==='pdf'&&l.length>TF_PDF_MAKS){toast('PDF maksimal '+TF_PDF_MAKS+' murid sekali unduh. Pilih lebih sedikit atau pakai Cetak lalu "Simpan sebagai PDF".',1);return}
   TFC.sibuk=true;const teks=btn.textContent;
-  try{svCssPasang();const units=l.map(m=>tfRaporHtml(c,m)),nama='Rapor Tahfidz '+(l.length===1?l[0].nama:c.guru.nama+' '+c.Semester+' '+String(c.Tahun_Ajaran).replace('/','-'));
-    if(mode==='docx'){btn.disabled=true;btn.textContent='Membuat Word...';const b=await tfDocxBuat(c,l);pgUnduh(nama+'.docx',b,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');toast('File Word diunduh')}
-    else if(mode==='pdf'){btn.disabled=true;await svPdf(units,nama,c.kertas,(i,n)=>{btn.textContent='Membuat PDF '+i+'/'+n+'...'})}
-    else svCetak(units.map(u=>'<div class="sv-pb">'+u+'</div>').join(''),nama,c.kertas,{massal:true})}
+  try{svCssPasang();const nama='Rapor Tahfidz '+(l.length===1?l[0].nama:c.guru.nama+' '+c.Semester+' '+String(c.Tahun_Ajaran).replace('/','-'));
+    if(mode==='docx'){btn.disabled=true;btn.textContent='Membuat Word...';const gr=tfJenjangGrup(l);for(const g of gr){const b=await tfDocxBuat(tfKtx(c,g.l[0]),g.l);pgUnduh(nama+(gr.length>1&&g.nama?' '+g.nama:'')+'.docx',b,'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}toast(gr.length>1?gr.length+' file Word diunduh (satu per jenjang)':'File Word diunduh')}
+    else if(mode==='pdf'){btn.disabled=true;const gr=tfJenjangGrup(l);   // satu file per jenjang: margin, bingkai, dan ukuran kertas mengikuti kop jenjang itu
+      for(const g of gr)await svPdf(g.l.map(m=>tfRaporHtml(c,m)),nama+(gr.length>1&&g.nama?' '+g.nama:''),tfKtx(c,g.l[0]).kertas,(i,n)=>{btn.textContent='Membuat PDF '+(g.nama?g.nama+' ':'')+i+'/'+n+'...'})}
+    else{const gr=tfJenjangGrup(l);   // cetak per jenjang (satu dialog cetak tiap jenjang) agar margin dan bingkai tiap kop tidak terpakai oleh jenjang lain
+      gr.forEach(g=>svCetak(g.l.map(m=>'<div class="sv-pb">'+tfRaporHtml(c,m)+'</div>').join(''),nama+(gr.length>1&&g.nama?' '+g.nama:''),tfKtx(c,g.l[0]).kertas,{massal:true}))}}
   catch(e){toast('Gagal: '+((e&&e.message)||e)+(mode==='pdf'?'. Coba Cetak lalu pilih "Simpan sebagai PDF".':''),1)}
   finally{TFC.sibuk=false;btn.disabled=false;btn.textContent=teks}}
 
