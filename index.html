@@ -2308,6 +2308,26 @@ function tfPrev(id){const c=TFC.c,m=c&&c.murid.find(x=>x.Siswa_ID===id),w=$('#tf
   w.innerHTML=`<h3 style="margin:0 0 6px">Pratinjau: ${esc(m.nama)}</h3><div id="tfpvw" style="overflow:hidden">${tfRaporHtml(c,m)}</div>`;
   const ww=$('#tfpvw'),k0=ww.firstElementChild,k=Math.min(1,ww.clientWidth/k0.offsetWidth);k0.style.transformOrigin='top left';k0.style.transform='scale('+k+')';ww.style.height=Math.ceil(k0.offsetHeight*k)+'px';
   try{w.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
+// Cetak rapor tahfidz: SATU halaman per murid, persis tampilan pratinjau (ukuran kertas template, margin, bingkai).
+// Bila isi lebih panjang dari satu halaman, seluruh halaman diperkecil sedikit supaya tetap muat satu lembar (tidak pernah dua lembar).
+function tfCetakSatu(units,judul,kertas){
+  const dim=kertas==='F4'?[215,330]:[210,297],W=dim[0],H=dim[1],px=96/25.4;
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  f.srcdoc='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(judul||'Rapor Tahfidz')+'</title><link rel="stylesheet" href="'+SV_FONT_URL+'"><style>'+SV_CSS+
+   '@page{size:'+(SV_KERTAS[kertas]||SV_KERTAS.A4)+';margin:0}html,body{margin:0;padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+   '.tfp{position:relative;width:'+W+'mm;height:'+(H-0.6)+'mm;overflow:hidden;break-after:page;page-break-after:always;break-inside:avoid}.tfp:last-child{break-after:auto;page-break-after:auto}'+
+   '.tfp .sv-paper{position:relative;width:'+W+'mm;min-height:'+H+'mm;transform-origin:top left}</style></head><body>'+
+   units.map(u=>'<div class="tfp">'+u+'</div>').join('')+'</body></html>';
+  f.onload=async()=>{
+    try{const d=f.contentDocument;if(d.fonts&&d.fonts.ready)await d.fonts.ready;
+      d.querySelectorAll('.tfp').forEach(w=>{const p=w.querySelector('.sv-paper');if(!p)return;
+        p.style.minHeight='0';p.style.width=W+'mm';p.style.transform='';
+        if(p.scrollHeight<=H*px-2){p.style.minHeight=H+'mm';return}   // sudah muat satu halaman: tidak diubah
+        let k=0.98;for(;k>0.55;k-=0.02){p.style.width=(W/k)+'mm';p.style.transform='scale('+k+')';if(p.scrollHeight*k<=H*px-2)break}
+        p.style.minHeight=(H/k)+'mm'});
+      setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Cetak gagal: '+e.message,1)}setTimeout(()=>f.remove(),60000)},300)}
+    catch(e){toast('Cetak gagal: '+e.message,1)}};
+  document.body.appendChild(f)}
 async function tfCetakAksi(mode,ids,btn){const c=TFC.c;if(!c||TFC.sibuk)return;const l=c.murid.filter(m=>ids.indexOf(m.Siswa_ID)>=0);if(!l.length){toast('Pilih minimal satu murid',1);return}
   if(mode==='pdf'&&l.length>TF_PDF_MAKS){toast('PDF maksimal '+TF_PDF_MAKS+' murid sekali unduh. Pilih lebih sedikit atau pakai Cetak lalu "Simpan sebagai PDF".',1);return}
   TFC.sibuk=true;const teks=btn.textContent;
@@ -2316,7 +2336,7 @@ async function tfCetakAksi(mode,ids,btn){const c=TFC.c;if(!c||TFC.sibuk)return;c
     else if(mode==='pdf'){btn.disabled=true;const gr=tfJenjangGrup(l);   // satu file per jenjang: margin, bingkai, dan ukuran kertas mengikuti kop jenjang itu
       for(const g of gr)await svPdf(g.l.map(m=>tfRaporHtml(c,m)),nama+(gr.length>1&&g.nama?' '+g.nama:''),tfKtx(c,g.l[0]).kertas,(i,n)=>{btn.textContent='Membuat PDF '+(g.nama?g.nama+' ':'')+i+'/'+n+'...'})}
     else{const gr=tfJenjangGrup(l);   // cetak per jenjang (satu dialog cetak tiap jenjang) agar margin dan bingkai tiap kop tidak terpakai oleh jenjang lain
-      gr.forEach(g=>svCetak(g.l.map(m=>'<div class="sv-pb">'+tfRaporHtml(c,m)+'</div>').join(''),nama+(gr.length>1&&g.nama?' '+g.nama:''),tfKtx(c,g.l[0]).kertas,{massal:true}))}}
+      gr.forEach(g=>tfCetakSatu(g.l.map(m=>tfRaporHtml(c,m)),nama+(gr.length>1&&g.nama?' '+g.nama:''),tfKtx(c,g.l[0]).kertas))}}
   catch(e){toast('Gagal: '+((e&&e.message)||e)+(mode==='pdf'?'. Coba Cetak lalu pilih "Simpan sebagai PDF".':''),1)}
   finally{TFC.sibuk=false;btn.disabled=false;btn.textContent=teks}}
 
