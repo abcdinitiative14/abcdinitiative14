@@ -15195,7 +15195,7 @@ function nfGambar(){const x=nfSel();if(!$('#nfb'))return;
   else if(c){
     const l=(t,a)=>a&&a.length?`<div><small>${t}: ${a.map(nfBdi).join('; ')}</small></div>`:'';
     h+=`<div style="margin-top:10px"><p><b>Lembar ${esc(c.Sheet)}</b>: ${c.cocok} siswa cocok, ${c.baru} nilai baru, ${c.ubah} diubah, ${c.sama} sama. Kolom formatif terbaca: ${c.kolomFormatif}. Tanda T/R untuk ${c.siswaTanda} siswa${c.tpAda?'':' (belum ada TP aktif untuk mapel ini, tanda tidak bisa diimpor)'}.</p>
-    ${l('Nama tidak cocok (dilewati)',c.tidak)}${(c.saran||[]).map((q,j)=>`<div><small>Mirip: "${esc(q.nama)}" dengan <b>${esc(q.Nama_Siswa)}</b> <button class="btn sm ghost" onclick="nfPakai(${j})">Pakai</button></small></div>`).join('')}${l('Nama kembar (dilewati)',c.kembar)}${l('TP di sheet tidak ditemukan di LMS',c.tpTidak)}${l('Perlu dicek',c.galat)}
+    ${l('Nama tidak cocok (dilewati)',c.tidak)}${(c.saran||[]).map((q,j)=>`<div><small>Mirip: "${esc(q.nama)}" dengan <b>${esc(q.Nama_Siswa)}</b> <button class="btn sm ghost" onclick="nfPakai(${j})">Pakai</button></small></div>`).join('')}${l('Nama kembar (dilewati)',c.kembar)}${l('Siswa tanpa tanda TP optimal / perlu ditingkatkan (capaian TP-nya tidak bisa dibuat; lengkapi centang di file)',c.tanpaTanda)}${l('Siswa dengan sebagian TP belum bertanda',c.tandaSebagian)}${l('TP di sheet tidak ditemukan di LMS',c.tpTidak)}${l('Perlu dicek',c.galat)}
     <p style="margin-top:8px"><label><input type="checkbox" id="nftr" checked> Impor tanda TP optimal / perlu ditingkatkan</label>${c.adaKomentar?`<br><label><input type="checkbox" id="nfkom" checked> Impor Teacher's Comment (${c.komentar}), khusus mapel ICP, langsung masuk Rapor ICP</label>`:''}</p>
     <p><button class="btn" onclick="nfImpor(this)" ${c.cocok?'':'disabled'}>Impor</button></p></div>`}
   h+='<div id="nfd" style="margin-top:20px"></div>';
@@ -15410,7 +15410,7 @@ function nwStatus(r,i){
     +(c.tpGalat?`<div class="ux-awas">TP otomatis: ${esc(c.tpGalat)}</div>`:'')
     +(c.saran||[]).map((q,j)=>`<div class="ux-info">Mirip: "${esc(q.nama)}" dengan <b>${esc(q.Nama_Siswa)}</b> <button class="btn sm ghost" onclick="nwPakai(${i},${j})">Pakai</button></div>`).join('')
     +daftar('TP baru yang akan dibuat saat impor (otomatis, masuk ke TP guru mapel)',c.tpBaru)+daftar('TP nonaktif yang akan diaktifkan kembali',c.tpAktifkan)+daftar('TP terlalu panjang (lebih dari '+(c.tpMaks||100)+' karakter), tidak dibuat',c.tpPanjang)
-    +daftar('TP tidak ditemukan dan tidak bisa dibuat (tanda T/R-nya tidak terpakai)',c.tpTidak)+daftar('Nama tidak cocok (dilewati)',c.tidak)+daftar('Nama kembar',c.kembar)+daftar('Perlu dicek',c.galat)}
+    +daftar('Siswa tanpa tanda TP optimal / perlu ditingkatkan (capaian TP-nya tidak bisa dibuat; lengkapi centang di file)',c.tanpaTanda)+daftar('Siswa dengan sebagian TP belum bertanda',c.tandaSebagian)+daftar('TP tidak ditemukan dan tidak bisa dibuat (tanda T/R-nya tidak terpakai)',c.tpTidak)+daftar('Nama tidak cocok (dilewati)',c.tidak)+daftar('Nama kembar',c.kembar)+daftar('Perlu dicek',c.galat)}
 function nwPilih(i,v){const r=NWU.batch[i],lama=r.key;r.key=v;r.cek=null;r.hasil='';r.galat='';r.alias={};
   NWU.batch.forEach(x=>{if(x!==r&&x.key&&(x.key===v||x.key===lama)&&!x.hasil){x.cek=null;x.galat=''}});nwBatch()}
 /* ---------- gabung beberapa lembar ke SATU mapel (revisi 35) ----------
