@@ -17810,7 +17810,7 @@ table.jd-mx{table-layout:fixed}.jd-mx th{white-space:nowrap}.jd-mx td.jd-c{min-w
 .jd-grid td.h-off{opacity:.45}.jd-grid td.h-off .jd-card{filter:grayscale(.4)}
 .jd-card.lintas{border:2px dashed #e0a100;background-image:linear-gradient(#fffbea,#fffbea)}
 .jd-bd.lt{background:#e0a100}.jd-card.lintas,.jd-card.konf{padding-right:48px}
-.jd-khs{background:#eaf3ff;border:1px solid #bcd6f5;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:13px}.jd-lain{margin-top:18px}.jd-lain-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.jd-lain-h h4{margin:0}.jd-lain-h .jd-p{margin:0;flex:1 1 220px}
+.jd-gl{display:block;font-size:11.5px;margin-top:3px;cursor:pointer;color:#1d6f6a;text-decoration:underline dotted}.jd-gl.bad{color:#b3261e}.jd-gl.warn{color:#8a6100}.jd-c select{width:100%;min-width:120px}.jd-khs{background:#eaf3ff;border:1px solid #bcd6f5;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:13px}.jd-lain{margin-top:18px}.jd-lain-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.jd-lain-h h4{margin:0}.jd-lain-h .jd-p{margin:0;flex:1 1 220px}
 .jd-jb{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;vertical-align:1px}.jd-jb.SMP{background:#dff3ff;color:#0b5a8a}.jd-jb.SMA{background:#efe6ff;color:#5a3a99}
 .jd-jh{display:flex;align-items:center;gap:8px;margin:16px 0 0}
 .jd-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
@@ -18207,7 +18207,7 @@ function jdSetHari(h) { JD.hari = h; JD.pick = null; JD.heat = {}; jdIsiChip(); 
 function jdView(v) { if (JD.view === v) return; JD.view = v; JD.sel = ''; JD.pick = null; JD.heat = {}; jdPastikanSel(); jdPapan(); }
 function jdSetSel(v) { JD.sel = v; JD.pick = null; JD.heat = {}; jdRedraw(); }
 function jdRedraw() {
-  if (!$('#jdGrid')) return;
+  if (!$('#jdGrid')) { if (JD.tab === 'jam') jdIsiGridDraw(); return; }
   JD.konf = {}; JD.lintas = {};
   const lihat = jdLihat();
   lihat.forEach(o => {
@@ -18574,7 +18574,51 @@ function jdJamTab() {
   ${J.length ? '' : `<div class="empty">Susunan jam ${esc(nama)} belum diisi. Klik <b>Isi contoh</b> atau <b>Tambah jam</b>.</div>`}
   <div class="jd-bar" style="margin-top:6px"><button class="btn ghost sm" onclick="jdJamTambah()">+ Tambah jam</button><button class="btn ghost sm" onclick="jdJamKurang()">− Hapus jam terakhir</button><button class="btn ghost sm" onclick="jdJamContoh()">Isi contoh (format kurikulum)</button></div>
   ${kid ? '' : `<h4 style="margin:12px 0 4px">Seragam per hari <small style="font-weight:400">(sama untuk semua kelas)</small></h4><div class="jd-bar">${[1, 2, 3, 4, 5, 6].map(h => `<label>${JD_H[h]}<input maxlength="40" value="${esc(JD.serEd[h] || '')}" oninput="JD.serEd[${h}]=this.value" style="width:110px"></label>`).join('')}</div>`}
-  <div class="jd-act" style="justify-content:flex-start"><button class="btn sm" onclick="jdJamSimpan()">${kid ? 'Simpan jam khusus ' + esc(nama) : 'Simpan jam ' + jen + ' dan seragam'}</button>${punya ? `<button class="btn ghost sm" onclick="jdJamHapusKhusus()">Kembali memakai jam bawaan ${jen}</button>` : ''}</div>`;
+  <div class="jd-act" style="justify-content:flex-start"><button class="btn sm" onclick="jdJamSimpan()">${kid ? 'Simpan jam khusus ' + esc(nama) : 'Simpan jam ' + jen + ' dan seragam'}</button>${punya ? `<button class="btn ghost sm" onclick="jdJamHapusKhusus()">Kembali memakai jam bawaan ${jen}</button>` : ''}</div>
+  <div id="jdIsiGrid"></div>`;
+  jdIsiGridDraw();
+}
+/* Isi jadwal satu kelas langsung dari tabel jam: tiap sel jam pelajaran = dropdown mapel (guru terisi otomatis dari pengampu) atau isi manual */
+function jdGuruOto(o) {
+  const pk = JD.d.pengampu.filter(x => x.k === o.k && x.m === o.m).map(x => x.g); if (!pk.length) return o.g || '';
+  if (pk.indexOf(o.g) >= 0) return o.g;
+  return pk.find(g => !jdCek(JD.ctx, JD.w, Object.assign({}, o, { g: g }), { h: o.h, j: o.j }, {}).bad.length) || pk[0];
+}
+function jdIsiGridDraw() {
+  const box = $('#jdIsiGrid'); if (!box) return;
+  const k = JD.jamKelas; if (!k) { box.innerHTML = '<h4 style="margin:16px 0 4px">Isi jadwal per jam</h4><p class="jd-p">Pilih kelas di baris atas (mis. XI IPS) untuk mengisi mapel tiap jam lewat dropdown, dengan guru terisi otomatis dari Pengampu Mapel.</p>'; return; }
+  const ctx = JD.ctx, jam = jdJamOf(ctx, k), H = jdHariMaks(), n0 = jdOps().length;
+  if (!jam.length) { box.innerHTML = ''; return; }
+  const mk = new Set(JD.d.pengampu.filter(x => x.k === k).map(x => x.m)), m1 = JD.d.mapel.filter(m => mk.has(m.id)), m2 = JD.d.mapel.filter(m => !mk.has(m.id));
+  const opt = (m, sel) => `<option value="${esc(m.id)}" ${m.id === sel ? 'selected' : ''}>${esc(m.nama)}</option>`;
+  let h = `<h4 style="margin:16px 0 4px">Isi jadwal ${esc(jdKelas(k))}</h4><p class="jd-p">Pilih mapel pada tiap jam pelajaran: guru terisi otomatis dari Pengampu Mapel. Pilih <b>✎ Isi manual</b> untuk kegiatan yang bukan mata pelajaran. Klik nama guru untuk mengubah guru, ruang, atau lama jam.${JD.jamKotor ? ' <b style="color:#b3261e">Jam di atas belum disimpan; tabel ini memakai jam yang sudah tersimpan.</b>' : ''}</p>
+   <div class="jd-gw"><table class="jd-grid"><thead><tr><th class="jd-t">Jam</th>${[1, 2, 3, 4, 5, 6].filter(d => d <= H).map(d => `<th>${JD_H[d]}${JD.d.seragam[d] ? '<small>' + esc(JD.d.seragam[d]) + '</small>' : ''}</th>`).join('')}</tr></thead><tbody>`;
+  jam.forEach(r => {
+    h += `<tr><td class="jd-t"><b>${r.n}</b><small>${esc(r.mulai)}</small></td>`;
+    for (let d = 1; d <= H; d++) {
+      const tt = jdTetapTeks(jam, d, r.n); if (tt) { h += `<td class="jd-fx">${esc(tt)}</td>`; continue; }
+      const s = JD.w.find(x => x.k === k && x.h === d && x.j <= r.n && r.n < x.j + x.p);
+      if (s && s.j !== r.n) { h += '<td class="jd-c" style="color:#6b8083;font-size:12px">↳ lanjutan</td>'; continue; }
+      let sub = '';
+      if (s) { const R = jdCek(ctx, JD.w, s, { h: s.h, j: s.j }, {}), lv = jdLevel(R), tip = R.bad.concat(R.warn).join('; ');
+        sub = `<a class="jd-gl ${lv}" title="${esc(tip)}" onclick="jdEdit('${esc(s.id)}')">${lv === 'bad' ? '⛔ ' : lv === 'warn' ? '⚠ ' : ''}${esc(s.g ? jdGuru(s.g) : '(belum ada guru)')}${s.p > 1 ? ' · ' + s.p + ' jam' : ''}</a>`; }
+      h += `<td class="jd-c ${s ? 'has' : ''}"><select aria-label="${esc(JD_H[d] + ' jam ' + r.n)}" onchange="jdIsiPilih(${d},${r.n},this.value)"><option value="">${s ? '— kosongkan —' : '— kosong —'}</option>${s && !s.m ? `<option value="__cur" selected>✎ ${esc(s.jd || s.jn)}</option>` : ''}${m1.length ? '<optgroup label="Mapel kelas ini">' + m1.map(m => opt(m, s && s.m)).join('') + '</optgroup>' : ''}${m2.length ? '<optgroup label="' + (m1.length ? 'Mapel lain' : 'Semua mapel') + '">' + m2.map(m => opt(m, s && s.m)).join('') + '</optgroup>' : ''}<option value="__manual">✎ Isi manual…</option></select>${sub}</td>`;
+    }
+    h += '</tr>';
+  });
+  h += `</tbody></table></div><div class="jd-act" style="justify-content:flex-start;margin-top:8px"><button class="btn sm" ${n0 ? '' : 'disabled'} onclick="jdTinjau()">${n0 ? 'Tinjau dan simpan jadwal (' + n0 + ' perubahan)' : 'Belum ada perubahan jadwal'}</button><button class="btn ghost sm" ${JD.undo.length ? '' : 'disabled'} onclick="jdUndoLokal();jdIsiGridDraw()">Urungkan</button></div>`;
+  box.innerHTML = h;
+}
+function jdIsiPilih(d, n, v) {
+  const k = JD.jamKelas; if (!k || v === '__cur') return;
+  const s = JD.w.find(x => x.k === k && x.h === d && x.j <= n && n < x.j + x.p);
+  if (v === '__manual') { jdIsiGridDraw(); if (s) { jdEdit(s.id); jdEdIsi('__manual'); } else { jdTambah(d, n, k); jdEdIsi('__manual'); } return; }
+  jdPush();
+  if (!v) { if (s) JD.w = JD.w.filter(x => x.id !== s.id); }
+  else if (s) { s.m = v; if (s.jn === 'Ekskul' || s.jn === 'Kegiatan') s.jn = 'Pelajaran'; if (s.jn === 'Pelajaran') s.jd = ''; const pk = JD.d.pengampu.filter(x => x.k === k && x.m === v).map(x => x.g); if (pk.length && pk.indexOf(s.g) < 0) s.g = jdGuruOto(s); }
+  else { const o = { id: 'n' + (++JD.nid), k: k, h: d, j: n, p: 1, jn: 'Pelajaran', jd: '', m: v, g: '', r: '', c: '' }; o.g = jdGuruOto(o); JD.w.push(o); }
+  jdIsiGridDraw();
+  const t = $('#jdTabs a'); if (t) t.innerHTML = jdSvg('kalender') + 'Papan Jadwal' + (jdOps().length ? ' <b class="jd-dot"></b>' : '');
 }
 async function jdJamPindah(jen, kid) {
   if (jen === JD.jenJam && (kid || '') === (JD.jamKelas || '')) return;
