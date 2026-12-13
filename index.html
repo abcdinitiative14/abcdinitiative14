@@ -15066,7 +15066,10 @@ async function rlASimpan(b){const d=RL.adm,pita=d.pita.map((r,i)=>r.map((v,j)=>$
 const KK={d:null,n:null};
 function vANilai(){
   M(`<h2>KKTP dan Rumus Nilai</h2><div id="knb">${rxAnim('muat','Memuat data')}</div>`);
-  Promise.all([api('kktp.list'),api('nl.setelanGet')]).then(([d,n])=>{KK.d=d;KK.n=n;kkGambar()}).catch(e=>{if($('#knb'))$('#knb').innerHTML='';fail(e)})}
+  if(KK.d&&KK.n)kkGambar();   // tampilkan data kunjungan sebelumnya dulu (instan), lalu segarkan di belakang layar
+  const lambat=setTimeout(()=>{const e=$('#knb');if(e&&!(KK.d&&KK.n))e.innerHTML='<div class="empty">Server lambat merespons. <button class="btn sm" onclick="vANilai()">Coba lagi</button></div>'},20000);
+  Promise.all([api('kktp.list'),api('nl.setelanGet')]).then(([d,n])=>{clearTimeout(lambat);KK.d=d;KK.n=n;if($('#knb')&&!$('#kkn')||!(document.activeElement&&/^kk/.test(document.activeElement.id||'')))kkGambar()})
+    .catch(e=>{clearTimeout(lambat);if($('#knb')&&!(KK.d&&KK.n))$('#knb').innerHTML='<div class="empty">Gagal memuat. <button class="btn sm" onclick="vANilai()">Coba lagi</button></div>';fail(e)})}
 function kkGambar(){const d=KK.d,n=KK.n;if(!$('#knb'))return;
   const rows=d.rows.map(r=>`<tr><td>${esc(r.Mapel)}</td><td>${esc(r.Tingkat)}</td><td>${esc(r.Tahun_Ajaran||'semua')}</td><td>${esc(r.Semester||'semua')}</td><td><b>${esc(r.Nilai)}</b></td><td><button class="btn bad sm" data-id="${esc(r.KKTP_ID)}" onclick="kkHapus(this.dataset.id)">Hapus</button></td></tr>`).join('');
   $('#knb').innerHTML=`<h3>KKTP per mata pelajaran dan tingkat</h3><p><small>Tahun ajaran atau semester "semua" berlaku sampai ada isian yang lebih khusus. Capaian otomatis tidak berjalan untuk mapel yang KKTP-nya belum diisi.</small></p>
@@ -15753,9 +15756,16 @@ const erTabs=[['nilai','Nilai Rapor'],['hadir','Kehadiran'],['catatan','Catatan 
 function vWErapor(){
   MT(`<h2>Bantuan Input e-Rapor</h2><p><small>Dua cara: (1) <b>Isi template Excel</b>: nilai rapor (dengan tanda T/R per TP) dan nilai ekskul diisikan otomatis ke template impor asli dari e-Rapor, lalu diunduh dan diimpor; buka tab <b>Isi Template Excel</b>. (2) <b>Salin per sel</b>: untuk bagian yang tidak punya template impor di e-Rapor (deskripsi capaian, kehadiran, catatan wali kelas, kokurikuler), data disusun seperti layar e-Rapor: klik sebuah sel untuk menyalinnya, lalu tempel di e-Rapor.</small></p><div id="rlbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="rlbox" style="margin-top:12px"></div>`);
   rlBar('erMuat').then(ok=>{if(ok)erMuat()})}
-async function erMuat(){const k=RL.wk,s=RL.sem;$('#rlbox').innerHTML=rxAnim('muat','Memuat data');
-  try{const d=await api('w.erData',{Kelas_ID:k,Semester:s});if(RL.wk!==k||RL.sem!==s||!$('#rlbox'))return;ER.d=d;if(ER.fkey!==k+'|'+s){ER.files=[];ER.fkey=k+'|'+s}if(!d.mapel.some(m=>m.Mapel_ID===ER.mapel))ER.mapel=d.mapel[0]?d.mapel[0].Mapel_ID:'';erGambar()}
-  catch(e){if($('#rlbox'))$('#rlbox').innerHTML='';fail(e)}}
+const erTerap=(d,k,s)=>{ER.d=d;if(ER.fkey!==k+'|'+s){ER.files=[];ER.fkey=k+'|'+s}if(!d.mapel.some(m=>m.Mapel_ID===ER.mapel))ER.mapel=d.mapel[0]?d.mapel[0].Mapel_ID:'';erGambar()};
+// tanpaCache=true: lewati data simpanan (dipakai setelah menyimpan dan tombol Coba lagi). Tanpa itu, data kunjungan sebelumnya tampil dulu lalu disegarkan di belakang layar.
+async function erMuat(tanpaCache){const k=RL.wk,s=RL.sem,kc=k+'|'+s;ER.cache=ER.cache||{};
+  const ada=tanpaCache!==true&&!!ER.cache[kc];
+  if(ada)erTerap(ER.cache[kc],k,s);else $('#rlbox').innerHTML=rxAnim('muat','Memuat data');
+  const lambat=setTimeout(()=>{if(!ada&&RL.wk===k&&RL.sem===s&&$('#rlbox')&&!ER.cache[kc])$('#rlbox').innerHTML='<div class="empty">Server lambat merespons. <button class="btn sm" onclick="erMuat(true)">Coba lagi</button></div>'},25000);
+  try{const d=await api('w.erData',{Kelas_ID:k,Semester:s});clearTimeout(lambat);ER.cache[kc]=d;if(RL.wk!==k||RL.sem!==s||!$('#rlbox'))return;
+    const a=document.activeElement;if(ada&&a&&a.closest&&a.closest('#rlbox')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;   // jangan menimpa isian yang sedang diketik
+    erTerap(d,k,s)}
+  catch(e){clearTimeout(lambat);if($('#rlbox')&&!ada)$('#rlbox').innerHTML='<div class="empty">Gagal memuat. <button class="btn sm" onclick="erMuat(true)">Coba lagi</button></div>';fail(e)}}
 function erS(t){ER.salin.push(String(t==null?'':t));return ER.salin.length-1}
 function erC(t,cls){const x=String(t==null?'':t);return `<td class="erc ${cls||''}" title="Klik untuk menyalin" onclick="erSalin(${erS(x)},this)" style="cursor:pointer">${esc(x)||'<small>-</small>'}</td>`}
 async function erSalin(i,td){const t=ER.salin[i];
@@ -15838,7 +15848,7 @@ async function erEkskulSimpan(b){const nilai={};
   rxBusyMulai('simpan','Menyimpan nilai ekskul');
   try{await api('w.ekskulNilai',{Kelas_ID:RL.wk,Semester:RL.sem,nilai:nilai});ok=true}catch(e){fail(e);b.disabled=false}
   finally{rxBusySelesai()}
-  if(ok){toast('Nilai ekskul tersimpan');erMuat()}}
+  if(ok){toast('Nilai ekskul tersimpan');erMuat(true)}}
 function erBaca(f){return new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>ng(new Error('File tidak bisa dibaca'));r.readAsDataURL(f)})}
 async function erIsiTemplate(b){const f=$('#erf').files[0];if(!f){toast('Pilih template ekskul dulu',1);return}b.disabled=true;
   rxBusyMulai('periksa','Memeriksa dan mengisi template ekskul',f.name);
@@ -15847,10 +15857,9 @@ async function erIsiTemplate(b){const f=$('#erf').files[0];if(!f){toast('Pilih t
     $('#erlap').innerHTML=`<p><b>${r.terisi} dari ${r.baris} baris terisi.</b> File sudah diunduh.</p>${l('Siswa tidak cocok',r.tanpaSiswa)}${l('Ekskul tidak ada di LMS',r.tanpaEkskul)}${l('Nilai ekskul belum diisi',r.tanpaNilai)}${l('Nilai tidak dikenal (harus 1-4)',r.nilaiTakDikenal||[])}`}
   catch(e){rxBusySelesai();fail(e)}b.disabled=false}
 rlMenu('Wali Kelas','w-erapor','Bantuan e-Rapor','w-cetak');
-(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{ER.d=null;ER.salin=[];ER.files=[];ER.fkey=''});
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{ER.d=null;ER.cache={};ER.salin=[];ER.files=[];ER.fkey=''});
 Object.assign(VIEWS,{'w-erapor':vWErapor});
 </script>
-
 <script>
 /* ===== PILIHAN MAPEL (Wali Kelas) dan AKUN E-RAPOR (Admin). Include SETELAH RaporLanjutUI dan RaporEraporUI. ===== */
 const PL={d:null};
@@ -17334,8 +17343,10 @@ function erJumlahPilih(){return Object.keys(ERU.pilih).filter(i=>ERU.pilih[i]===
 function erAwal(){ERU.pilih={};if(!ERU.cek)return;ERU.cek.kelas.forEach(k=>k.murid.forEach(x=>x.ekskul.forEach(e=>{if(e.status==='baru'&&x.via!=='mirip'&&!erPenuh(x))ERU.pilih[x.Siswa_ID+'|'+e.key]='impor'})))}
 function erPilih(sid,key,v){ERU.pilih[sid+'|'+key]=v;const b=$('#eksv');if(b){const n=erJumlahPilih();b.disabled=!n;b.textContent='Simpan '+n+' entri ekskul'}}
 function erSemua(kid,v){const k=ERU.cek.kelas.find(x=>x.Kelas_ID===kid);if(!k)return;
+  let ok=0,lewat=0,beda=0;
   k.murid.forEach(x=>x.ekskul.forEach(e=>{const key=x.Siswa_ID+'|'+e.key;if(e.status==='sama')return;
-    if(v==='impor'){if(e.status==='baru'&&x.via!=='mirip'&&!erPenuh(x))ERU.pilih[key]='impor'}else ERU.pilih[key]='lama'}));erGambar()}
+    if(v==='impor'){if(e.status==='baru'&&x.via!=='mirip'&&!erPenuh(x)){ERU.pilih[key]='impor';ok++}else if(e.status==='beda')beda++;else lewat++}else{ERU.pilih[key]='lama';ok++}}));erGambar();
+  toast(v==='impor'?`Kelas ${k.Kelas}: ${ok} entri baru dipilih`+(lewat?`, ${lewat} dilewati (nama mirip atau ekskul penuh, pilih manual)`:'')+(beda?`, ${beda} yang berbeda tetap perlu dipilih manual`:''):`Kelas ${k.Kelas}: ${ok} pilihan dikosongkan`,(lewat||beda)?1:0)}
 function erNama(inp){const sh=inp.getAttribute('data-sh');ERU.nama[sh]=inp.value.trim().slice(0,60);erPeriksa(true)}
 
 // animasi proses di bawah pilihan berkas ('muat' = membaca berkas, 'periksa' = memeriksa dan mencocokkan murid)
@@ -17377,7 +17388,6 @@ if(typeof DS_P==='object'&&typeof DS_K==='object'){DS_P.r_ekskul='<circle cx="12
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{ERU.cek=null;ERU.wb=null;ERU.lembar=null;ERU.pilih={};ERU.nama={};ERU.tahunList=null});
 Object.assign(VIEWS,{'a-rekskul':vARekskul});
 </script>
-
 <script>
 /* ===== ADMIN: Impor Kokurikuler (RaporKokurikulerUI.html). Include SETELAH RaporFormatifUI dan RaporKelompokUI. =====
    Server: RaporKokurikuler.gs (kk.opsi, kk.cek, kk.simpan). Memakai: MT, $, esc, api, toast, fail, ask, rlMenu, VIEWS, LOGOUT_HOOKS,
