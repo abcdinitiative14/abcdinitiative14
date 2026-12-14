@@ -493,7 +493,7 @@ const k=a+'|'+S.token+'|'+JSON.stringify(p||{});
 if(!API_P[k]){const q=apiKirim(a,p);API_P[k]=q;const b=()=>{if(API_P[k]===q)delete API_P[k]};q.then(b,b)}
 return API_P[k].then(apiSalin)}
 function fail(e){if(e.message==='SESI_HABIS'){clearSess();toast('Sesi berakhir, silakan masuk lagi',1);go('#/login')}else toast(e.message,1)}
-function clearSess(){S={token:'',user:null};localStorage.removeItem('tk');localStorage.removeItem('us');for(const k in MEM)delete MEM[k];(window.LOGOUT_HOOKS||[]).forEach(f=>{try{f()}catch(e){}});if(typeof mrReset==='function')mrReset();navAuth()}
+function clearSess(){S={token:'',user:null};localStorage.removeItem('tk');localStorage.removeItem('us');try{localStorage.removeItem('lr')}catch(e){}for(const k in MEM)delete MEM[k];(window.LOGOUT_HOOKS||[]).forEach(f=>{try{f()}catch(e){}});if(typeof mrReset==='function')mrReset();navAuth()}
 // tampilkan cache dulu (instan), lalu segarkan di belakang layar
 async function swr(key,a,p,render){const R=d=>{try{render(d)}catch(x){console.warn(x)}};if(MEM[key])R(MEM[key]);try{const d=await api(a,p);MEM[key]=d;R(d)}catch(e){fail(e)}}
 // seperti swr, tetapi data di MEM yang lebih muda dari ms (milidetik) hanya digambar dari simpanan, tanpa panggilan ke server
@@ -564,6 +564,7 @@ function navOn(){const h=decodeURIComponent(CUR.replace(/^#?\/?/,'')).split('/')
   document.querySelectorAll('#nav a[href^="#/"]:not(.cta)').forEach(a=>a.classList.toggle('on',decodeURIComponent(a.getAttribute('href').replace(/^#?\/?/,''))===k));
   document.querySelectorAll('#nav .nd-m').forEach(m=>{const p=m.parentNode&&m.parentNode.firstElementChild;if(p&&p!==m&&!m.contains(p))p.classList.toggle('on',!!m.querySelector('a.on'))})}
 function route(){
+  try{if(S.user&&/^#?\/?dashboard/.test(CUR))localStorage.setItem('lr',CUR)}catch(e){}   // ingat halaman dashboard terakhir, dipulihkan saat refresh
   navOn();const h=decodeURIComponent(CUR.replace(/^#?\/?/,'')),[a,b,sub]=h.split('/');SUBR=sub||'';
   if(a==='login'||a==='daftar'){if(S.user){go('#/dashboard');return}show('v-home');swAuth(a==='daftar'?'r':'l');$('#mAuth').classList.add('on');return}
   $('#mAuth').classList.remove('on');document.querySelectorAll('.pwbox input').forEach(i=>i.type='password');document.querySelectorAll('.eye').forEach(b=>{b.innerHTML=EYE;b.setAttribute('aria-label','Tampilkan password')});
@@ -791,7 +792,13 @@ renderProfil();
 $('#yr').textContent=new Date().getFullYear();document.title=BOOT.school;
 $('#burger').onclick=()=>$('#nav').classList.toggle('open');
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#/"]');if(a){e.preventDefault();go(a.getAttribute('href'))}});
-navAuth();route();kampusLoad();
+navAuth();kampusLoad();
+/* Refresh: buka lagi halaman dashboard terakhir. Ditunda sampai semua UI selesai dimuat (menu dan tampilan didaftarkan oleh berkas UI lain). */
+(function(){let lr='';try{lr=localStorage.getItem('lr')||''}catch(e){}
+  if(!(S.user&&lr&&!CUR)){route();return}
+  addEventListener('load',()=>{
+    const m=decodeURIComponent(lr.replace(/^#?\/?/,'')).split('/')[1]||'',ok=!m||((MENU[S.user.role]||[]).some(x=>x[0]===m)&&typeof VIEWS[m]==='function');
+    CUR=ok?lr:'#/dashboard';try{history.replaceState(CUR,'',CUR)}catch(e){}route()})})();
 addEventListener('load',()=>{const nv=$('#nav');if(!nv)return;nv.querySelectorAll('a[href="#/kampus"]').forEach(a=>a.style.display='');
   if(!nv.querySelector('a[href="#/kampus"]')){const a=document.createElement('a');a.href='#/kampus';a.textContent='Kampus Tujuan';const m=nv.querySelector('.nd-m');
     if(m)m.insertBefore(a,m.firstChild);else{const b=nv.querySelector('a[href="#/profil"]');b&&b.parentNode?b.parentNode.insertBefore(a,b.nextSibling):nv.insertBefore(a,nv.firstChild)}navOn()}});
@@ -4976,7 +4983,7 @@ async function exStart(id,b){sebPasang();const u=exFind(id);
   if(u&&u.State==='Siap'&&!await ask('Mulai ujian "'+u.Judul+'"? Waktu '+u.Durasi+' menit langsung berjalan dan tidak bisa dihentikan.',{title:'Mulai ujian',ok:'Mulai ujian',no:'Nanti dulu'}))return;
   const t=b?b.textContent:'';if(b){b.disabled=true;b.textContent='Memuat...'}
   try{const d=await api('um.mulai',{id}),t0=performance.now();if(typeof mxWait==='function'&&/\$/.test(JSON.stringify(d.soal)))await mxWait(2500);exStop(false);   // hanya soal berisi rumus yang menunggu KaTeX (maks. 2,5 detik); soal biasa langsung tampil
-    Object.assign(EX,{u:d,jw:d.jawaban||{},i:0,dirty:0,busy:0,fin:0,done:0,hold:0,aud:{},audKey:'',res:null,img:{},imgBusy:{},end:t0+d.sisa*1000,tk:exTok()});
+    Object.assign(EX,{u:d,jw:d.jawaban||{},i:exPosBaca(d),dirty:0,busy:0,fin:0,done:0,hold:0,aud:{},audKey:'',res:null,img:{},imgBusy:{},end:t0+d.sisa*1000,tk:exTok()});
     exRun();exDraw()}
   catch(e){fail(e);if(e.message==='SESI_HABIS')return;if(b){b.disabled=false;b.textContent=t}exBack()}}
 /* ---- Wajib Safe Exam Browser: bukti dari API SEB dikirim bersama um.mulai dan um.sesi ---- */
@@ -5026,7 +5033,12 @@ function exDraw(){const u=EX.u;
   <p id="ex-kmin" style="display:none"><small></small></p>
   <p><small>Jawaban tersimpan otomatis. Waktu dihitung oleh server; saat habis, jawaban dikumpulkan sendiri.</small></p></div>`);
   exTick();exQ()}
-function exGo(i){const n=EX.u.soal.length;if(i<0||i>=n)return;EX.i=i;exQ();window.scrollTo(0,0)}
+/* ingat soal terakhir yang dibuka (di perangkat murid, per ujian dan per akun), supaya setelah jaringan putus atau halaman dimuat ulang, "Lanjutkan" kembali ke soal itu */
+function exPosKey(id){let u='';try{u=(S&&S.user&&(S.user.username||S.user.id||S.user.nama))||''}catch(e){}return 'exi|'+u+'|'+id}
+function exPosSimpan(){try{if(EX.u&&EX.u.soal[EX.i])localStorage.setItem(exPosKey(EX.u.Ujian_ID),JSON.stringify({q:EX.u.soal[EX.i].Soal_ID,i:EX.i,t:Date.now()}))}catch(e){}}
+function exPosBaca(d){try{const v=JSON.parse(localStorage.getItem(exPosKey(d.Ujian_ID)));if(!v||Date.now()-v.t>12*3600*1000)return 0;
+  let k=d.soal.findIndex(q=>q.Soal_ID===v.q);if(k<0)k=v.i;return k>=0&&k<d.soal.length?k:0}catch(e){return 0}}
+function exGo(i){const n=EX.u.soal.length;if(i<0||i>=n)return;EX.i=i;exPosSimpan();exQ();window.scrollTo(0,0)}
 // satu soal dianggap terjawab: PG/PGK ada pilihan; BS semua pernyataan sudah dinilai
 const exAns=q=>{const a=EX.jw[q.Soal_ID];if(!a)return false;return q.Jenis==='BS'?a.length===q.Opsi.length&&a.indexOf('-')<0:true};
 function exQ(){const u=EX.u,q=u.soal[EX.i];if(!q||!$('#ex-q'))return;
