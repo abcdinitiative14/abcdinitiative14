@@ -17841,6 +17841,11 @@ table.jd-mx{table-layout:fixed}.jd-mx th{white-space:nowrap}.jd-mx td.jd-c{min-w
 .jd-lk td.n,.jd-lk th.n{text-align:center;width:90px}.jd-lk input[type=number]{width:64px;text-align:center}.jd-lk .kos{color:var(--bad);font-style:italic}
 .jd-chips a small.pr{padding:0 7px;border-radius:99px;background:#eceff0;color:#56666a;opacity:1}.jd-chips a small.pr.ok{background:#dff5e8;color:#176b3f}.jd-chips a small.pr.warn{background:#fff0c9;color:#7a5a00}.jd-chips a small.pr.bad{background:#fbe3e1;color:#9c1c14}
 .jd-chips a.on small.pr{background:rgba(255,255,255,.9)}
+/* ===== Tukar jadwal antar-guru ===== */
+.jd-tk{margin:10px 0}.jd-tk-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.jd-tk-h .jd-st{margin-left:auto}
+.jd-st{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;background:#eef4f4;color:#51666a}.jd-st.ok{background:#e1f6e9;color:#176b3f}.jd-st.warn{background:#fff3cf;color:#7a5a00}.jd-st.bad{background:#fdeceb;color:var(--bad)}
+.jd-tk .jd-cb-s b{font-size:13px}.jd-tk-n{font-size:12.5px;color:#51666a;margin:6px 0}.jd-tk-n b{color:var(--ink)}
+.jd-tkm select,.jd-tkm input{width:100%}.jd-tkm .jd-f{grid-template-columns:104px 1fr}.jd-tkq{font-size:12.5px;color:#51666a;margin:6px 0}
 </style>
 <script>
 /* ===== MESIN ANALISIS JADWAL (murni, tanpa DOM; diuji terpisah) =====
@@ -18158,7 +18163,7 @@ const JD_PETA_IKON = [
   [/^papan jadwal/i, 'kalender'], [/^cek bentrok/i, 'awas'], [/^smp/i, 'buku'], [/^sma/i, 'topi'], [/^semua kelas/i, 'semua'], [/^atur (smp|sma)/i, 'pensil'], [/^salin susunan/i, 'salinan'], [/^guru berhalangan/i, 'guruX'], [/^beban guru/i, 'guru'], [/^libur/i, 'kalender'], [/^cetak/i, 'cetak'], [/^unduh/i, 'unduh'], [/^jam\s*(&|dan)/i, 'jam'], [/^pengingat wa/i, 'wa'], [/^riwayat/i, 'riwayat'],
   [/^per kelas|^kelas /i, 'kelas'], [/^per guru|^jadwal mengajar/i, 'guru'],
   [/^[↶\s]*urungkan/i, 'urung'], [/^salin dari/i, 'salinan'], [/^salin/i, 'salin'], [/^simpan/i, 'simpan'], [/^batal|^kembali|^tutup/i, 'balik'],
-  [/^hapus|^buang/i, 'hapus'], [/^isi contoh/i, 'contoh'], [/^tambah/i, 'plus'], [/^kirim wa|^kirim/i, 'kirim'], [/^siapkan/i, 'wa'], [/^tandai/i, 'cek'], [/^kunci|^buka kunci/i, 'gembok'], [/^lihat/i, 'lihat'], [/^ubah|^edit/i, 'pensil'], [/^pasang|^terapkan/i, 'cek']
+  [/^hapus|^buang/i, 'hapus'], [/^tukar|^ajukan/i, 'tukar'], [/^isi contoh/i, 'contoh'], [/^tambah/i, 'plus'], [/^kirim wa|^kirim/i, 'kirim'], [/^siapkan/i, 'wa'], [/^tandai/i, 'cek'], [/^kunci|^buka kunci/i, 'gembok'], [/^lihat/i, 'lihat'], [/^ubah|^edit/i, 'pensil'], [/^pasang|^terapkan/i, 'cek']
 ];
 function jdHiasi() {
   document.querySelectorAll('.jd .btn:not([data-ic]), .jd-md .btn:not([data-ic]), .jd-tabs a:not([data-ic]), .jd-seg button:not([data-ic])').forEach(b => {
@@ -18215,9 +18220,9 @@ function jdPastikanSel() {
 function jdTab(k) {
   JD.tab = k; JD.pick = null; JD.heat = {}; jdTutup();
   const lt = JD.ctx ? jdLintas(JD.ctx, JD.w).length : 0;
-  $('#jdTabs').innerHTML = [['papan', 'Papan Jadwal'], ['cek', 'Cek Bentrok'], ['beban', 'Beban Guru'], ['lengkap', 'Kelengkapan Mapel'], ['mendadak', 'Guru Berhalangan'], ['pindah', 'Pindah Jam'], ['libur', 'Libur & Kegiatan'], ['jam', 'Jam & Kegiatan Tetap'], ['versi', 'Versi & Semester'], ['wa', 'Pengingat WA'], ['riwayat', 'Riwayat']]
-    .map(([x, l]) => `<a class="${x === k ? 'on' : ''}" onclick="jdTab('${x}')">${l}${x === 'papan' && jdOps().length ? ' <b class="jd-dot"></b>' : ''}${x === 'cek' && lt ? ' <b class="jd-dot"></b>' : ''}</a>`).join('');
-  ({ papan: jdPapan, cek: jdCekTab, beban: jdBebanTab, lengkap: jdLengkap, mendadak: jdMendadak, pindah: jdPindahTab, libur: jdLiburTab, jam: jdJamTab, versi: jdVersiTab, wa: jdWaTab, riwayat: jdRiwayat })[k]();
+  $('#jdTabs').innerHTML = [['papan', 'Papan Jadwal'], ['cek', 'Cek Bentrok'], ['beban', 'Beban Guru'], ['lengkap', 'Kelengkapan Mapel'], ['mendadak', 'Guru Berhalangan'], ['pindah', 'Pindah Jam'], ['tukar', 'Tukar Guru'], ['libur', 'Libur & Kegiatan'], ['jam', 'Jam & Kegiatan Tetap'], ['versi', 'Versi & Semester'], ['wa', 'Pengingat WA'], ['riwayat', 'Riwayat']]
+    .map(([x, l]) => `<a class="${x === k ? 'on' : ''}" onclick="jdTab('${x}')">${x === 'tukar' && jdTukarMenunggu() ? l + ' (' + jdTukarMenunggu() + ')' : l}${x === 'papan' && jdOps().length ? ' <b class="jd-dot"></b>' : ''}${x === 'cek' && lt ? ' <b class="jd-dot"></b>' : ''}</a>`).join('');
+  ({ papan: jdPapan, cek: jdCekTab, beban: jdBebanTab, lengkap: jdLengkap, mendadak: jdMendadak, pindah: jdPindahTab, tukar: jdTukarTab, libur: jdLiburTab, jam: jdJamTab, versi: jdVersiTab, wa: jdWaTab, riwayat: jdRiwayat })[k]();
 }
 async function jdGanti() {
   const th = $('#jdTh').value, sem = $('#jdSem').value;
@@ -19267,7 +19272,8 @@ function jdSayaDraw() {
   const lbK = (tgl, k) => jdLiburKelas(d.libur, tgl, k, jenK[k]);
   const tabs = []; if (d.mode === 'guru') tabs.push(['saya', 'Jadwal mengajar saya']); if (d.mode === 'murid') tabs.push(['kelas', 'Kelas ' + (n.k[d.kelasSaya] || '')]);
   d.binaan.forEach(k => tabs.push([k, 'Kelas binaan ' + (n.k[k] || '')]));
-  const card = s => { const sub = JD.sayaTab === 'saya' ? (n.k[s.k] || '') : (n.g[s.g] || ''); return `<div class="jd-card jn-${s.jn}" style="cursor:default"><b>${esc(jdNama(judul(s), 22))}</b><small>${esc(jdNama(sub, 24))}</small>${s.r ? `<small class="rg">${esc(s.r)}</small>` : ''}${s.jn !== 'Pelajaran' ? `<i>${esc(s.jn)}</i>` : ''}</div>`; };
+  const bisaTukar = d.mode === 'guru' && JD.sayaTab === 'saya';
+  const card = s => { const sub = JD.sayaTab === 'saya' ? (n.k[s.k] || '') : (n.g[s.g] || ''); return `<div class="jd-card jn-${s.jn}" style="cursor:default"><b>${esc(jdNama(judul(s), 22))}</b><small>${esc(jdNama(sub, 24))}</small>${s.r ? `<small class="rg">${esc(s.r)}</small>` : ''}${s.jn !== 'Pelajaran' ? `<i>${esc(s.jn)}</i>` : ''}${bisaTukar && s.g === saya && !s.lk ? `<button class="jd-ed" type="button" aria-label="Ajukan tukar jadwal" title="Ajukan tukar jadwal" onclick="event.stopPropagation();jdTukarBuka('${esc(s.id)}')">${jdSvg('tukar')}</button>` : ''}</div>`; };
   const kh = Array.from(new Set(slots.filter(s => jdKhusus(cx, s.k)).map(s => s.k)));
   const jenS = JD_JEN.filter(j => slots.some(s => jenK[s.k] === j && !jdKhusus(cx, s.k)) && (d.jamJ[j] || []).length), hariMx = d.seragam[6] || slots.some(s => s.h === 6) ? 6 : 5;
   const grids = jenS.map(j => (jenS.length + kh.length > 1 ? `<h4 class="jd-jh"><span class="jd-jb ${j}">${j}</span> Jadwal ${j}</h4>` : '') + `<div class="jd-gw" style="margin-top:8px">${jdGridHtml({ jam: d.jamJ[j], slots: slots.filter(s => jenK[s.k] === j && !jdKhusus(cx, s.k)), hari: hariMx, seragam: d.seragam, card: card, hariIni: hIni })}</div>`).join('')
@@ -19291,9 +19297,166 @@ function jdSayaDraw() {
   const kelasSemua = JD.sayaTab === 'saya' ? slots.map(s => s.k) : [kelasTampil];
   const mendatang = (d.libur || []).filter(x => x.sampai > hari && (x.sasaran === 'ALL' || kelasSemua.some(k => jdLiburKelas([x], x.dari, k, jenK[k])))).slice(0, 6);
   const lbAkan = mendatang.length ? `<div class="jd-hari"><b>Libur, ujian, dan kegiatan mendatang</b>${mendatang.map(x => `<div class="jd-hr"><span>${esc(jdTglIndo(x.dari).replace(/ \d{4}$/, ''))}${x.sampai !== x.dari ? '<small>s.d. ' + esc(jdTglIndo(x.sampai).replace(/ \d{4}$/, '')) + '</small>' : ''}</span><span><b>${esc(x.nama)}</b> \u00b7 ${esc(x.jenis)}${x.sasaran === 'ALL' ? '' : '<br><small>' + esc(Array.from(new Set(kelasSemua.filter(k => jdLiburKelas([x], x.dari, k, jenK[k])))).map(k => n.k[k] || '').join(', ')) + '</small>'}</span></div>`).join('')}</div>` : '';
-  $('#jdBody').innerHTML = (tabs.length > 1 ? `<div class="jd-tabs">${tabs.map(([k, l]) => `<a class="${k === JD.sayaTab ? 'on' : ''}" onclick="jdSayaTab('${esc(k)}')">${esc(l)}</a>`).join('')}</div>` : '') + `<div class="jd-sy">${ini}${ak}${lbAkan}</div>${grids}<p class="jd-p">Semester ${esc(d.Semester)} \u00b7 Tahun ajaran ${esc(d.Tahun_Ajaran)}. Jadwal diatur oleh bagian kurikulum.</p>`;
+  $('#jdBody').innerHTML = (tabs.length > 1 ? `<div class="jd-tabs">${tabs.map(([k, l]) => `<a class="${k === JD.sayaTab ? 'on' : ''}" onclick="jdSayaTab('${esc(k)}')">${esc(l)}</a>`).join('')}</div>` : '') + `<div class="jd-sy">${bisaTukar ? jdTukarSayaHtml(d, n) : ''}${ini}${ak}${lbAkan}</div>${grids}<p class="jd-p">Semester ${esc(d.Semester)} \u00b7 Tahun ajaran ${esc(d.Tahun_Ajaran)}. Jadwal diatur oleh bagian kurikulum.</p>`;
 }
 
+
+/* ---------- TUKAR JADWAL ANTAR-GURU ----------
+   Admin: tab "Tukar Guru" (pengajuan yang sudah disetujui guru tujuan menunggu keputusan; analisis memakai jdEvalCell pada jadwal tersimpan).
+   Guru/Wali Kelas: halaman Jadwal Saya (tombol tukar di kotak, permintaan masuk, status pengajuan). Server memeriksa ulang semuanya. */
+const jdTukarMenunggu = () => ((JD.d && JD.d.tukar) || []).filter(x => x.aktif && x.stT === 'Setuju').length;
+function jdTukarStatus(x, nm) {   // -> { t, lv }; nm(id) = nama guru
+  if (x.stA === 'Disetujui') return { t: 'Disetujui kurikulum, jadwal sudah ' + (x.tgl ? 'dipindah pada tanggalnya' : 'berubah'), lv: 'ok' };
+  if (x.stA === 'Ditolak') return { t: 'Ditolak kurikulum' + (x.catA ? ': ' + x.catA : ''), lv: 'bad' };
+  if (x.stA === 'Dibatalkan') return { t: 'Dibatalkan pengaju', lv: '' };
+  if (x.stT === 'Tolak') return { t: 'Ditolak ' + (nm(x.target) || 'guru tujuan') + (x.catT ? ': ' + x.catT : ''), lv: 'bad' };
+  if (x.stT === 'Setuju') return { t: (nm(x.target) || 'Guru tujuan') + ' setuju, menunggu keputusan kurikulum', lv: 'warn' };
+  return { t: 'Menunggu jawaban ' + (nm(x.target) || 'guru tujuan'), lv: 'warn' };
+}
+const jdTukarJenis = x => x.tgl ? 'Hanya ' + jdTglIndo(x.tgl) : 'Permanen';
+function jdTukarAnalisa(x) {   // pemeriksaan untuk Admin, dari jadwal tersimpan: { A, B, lv, bad, warn, info }
+  const A = JD.d.slots.find(s => s.id === x.a), B = JD.d.slots.find(s => s.id === x.b), bad = [], warn = [], info = [];
+  if (!A || !B) return { A: A, B: B, lv: 'bad', bad: ['Salah satu kotak sudah tidak ada di jadwal (jadwal berubah). Tolak pengajuan ini.'], warn: warn, info: info };
+  if (A.g !== x.pengaju || B.g !== x.target) bad.push('Guru pada salah satu kotak sudah berubah sejak diajukan. Tolak pengajuan ini, lalu minta diajukan ulang.');
+  if (A.lk || B.lk) bad.push('Salah satu kotak dikunci oleh kurikulum.');
+  if (x.tgl) {
+    const hr = jdHariTgl(x.tgl); if (A.h !== hr || B.h !== hr) bad.push('Kedua kotak tidak lagi berada di hari ' + (JD_H[hr] || '') + '.');
+    if (x.tgl < jdFmt(new Date())) bad.push('Tanggal sudah lewat.');
+    const lb = jdLiburKelas(JD.d.libur, x.tgl, A.k, jdJenOf(JD.ctx, A.k)); if (lb) bad.push('Tidak ada KBM untuk kelas ini pada ' + jdTglIndo(x.tgl) + ' (' + (lb.nama || lb.jenis) + ').');
+    info.push('Tukar sementara: jadwal mingguan tidak berubah. Analisis di bawah memakai jadwal mingguan.');
+  }
+  const e = jdEvalCell(JD.ctx, JD.d.slots, A, B.h, B.j);
+  if (!e || !e.swap || e.swap.id !== B.id) bad.push('Posisi tujuan tidak lagi berupa tukar murni dengan kotak yang diminta.');
+  else { e.R.bad.forEach(t => bad.push(t)); e.R.warn.forEach(t => warn.push(t)); e.R.info.forEach(t => info.push(t)); }
+  return { A: A, B: B, lv: bad.length ? 'bad' : warn.length ? 'warn' : 'ok', bad: bad, warn: warn, info: info };
+}
+function jdTukarSisi(S, id, cadangan) {
+  if (!S) return `<div class="jd-cb-s"><b>${esc(cadangan || 'Kotak tidak ditemukan')}</b></div>`;
+  return `<div class="jd-cb-s"><b>${esc(jdJudul(S))}</b><span>${esc(jdGuru(S.g) || 'belum ada guru')}</span><small>${JD_H[S.h]} jam ${S.j}${S.p > 1 ? '-' + (S.j + S.p - 1) : ''} \u00b7 ${esc(jdWaktuJam(jdJamOf(JD.ctx, S.k), S.j, S.p))}</small></div>`;
+}
+function jdTukarKartuAdm(x) {
+  const st = jdTukarStatus(x, jdGuru), an = x.aktif ? jdTukarAnalisa(x) : null, A = an ? an.A : JD.d.slots.find(s => s.id === x.a), B = an ? an.B : JD.d.slots.find(s => s.id === x.b);
+  const sisi = (S, nm) => jdTukarSisi(S, '', nm), ring = x.ring.split(' \u21c4 ');
+  const aksi = x.aktif && x.stT === 'Setuju' ? `<div class="jd-act" style="justify-content:flex-start"><button class="btn sm" ${an.lv === 'bad' || jdOps().length ? 'disabled' : ''} onclick="jdTukarPutus('${esc(x.id)}','setujui')">Setujui &amp; terapkan</button><button class="btn ghost sm" onclick="jdTukarPutus('${esc(x.id)}','tolak')">Tolak</button></div>`
+    : x.aktif ? `<div class="jd-act" style="justify-content:flex-start"><button class="btn ghost sm" onclick="jdTukarPutus('${esc(x.id)}','tolak')">Tolak pengajuan</button></div>` : '';
+  const kelasNama = (A || B) ? jdKelas((A || B).k) : (x.ring.match(/^Kelas ([^:]+):/) || [, ''])[1];
+  return `<div class="jd-card2 jd-tk"><div class="jd-tk-h">${jdSvg('kelas')}<b>Kelas ${esc(kelasNama)}</b><span class="jd-jb ${x.tgl ? 'SMA' : 'SMP'}">${esc(jdTukarJenis(x))}</span><span class="jd-st ${st.lv}">${esc(st.t)}</span></div>
+    <div class="jd-cb-g">${sisi(A, ring[0])}<div class="jd-cb-x">${jdSvg('tukar')}</div>${sisi(B, ring[1])}</div>
+    <div class="jd-tk-n"><b>${esc(jdGuru(x.pengaju))}</b> mengajukan: ${esc(x.alasan)}${x.stT === 'Setuju' && x.catT ? `<br><b>${esc(jdGuru(x.target))}</b> menjawab: ${esc(x.catT)}` : ''}${x.stA !== 'Menunggu' && x.catA && x.stA !== 'Ditolak' ? `<br>Catatan kurikulum: ${esc(x.catA)}` : ''}</div>
+    ${an && x.stT === 'Setuju' ? an.bad.map(t => jdLi('bad', t)).join('') + an.warn.map(t => jdLi('warn', t)).join('') + an.info.map(t => jdLi('info', t)).join('') + (an.lv === 'ok' ? jdLi('ok', 'Tidak ada bentrok atau risiko yang terdeteksi') : '') : ''}${aksi}</div>`;
+}
+function jdTukarTab() {
+  const d = JD.d, semua = d.tukar || [], L = semua.filter(x => x.th === JD.th && x.sem === JD.sem), lain = semua.filter(x => x.aktif && !(x.th === JD.th && x.sem === JD.sem)).length, pend = jdOps().length;
+  const putus = L.filter(x => x.aktif && x.stT === 'Setuju'), tunggu = L.filter(x => x.aktif && x.stT === 'Menunggu'), selesai = L.filter(x => !x.aktif).slice(0, 15);
+  $('#jdBody').innerHTML = `<div class="jd-bar"><label>Tahun<select id="jdTh" onchange="jdGanti()">${d.tahunList.map(t => `<option ${t === JD.th ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <label>Semester<select id="jdSem" onchange="jdGanti()">${['Ganjil', 'Genap'].map(x => `<option ${x === JD.sem ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+    <span class="jd-p" style="margin:0">Guru mengajukan tukar dua kotak di kelas yang sama dari halaman Jadwal Saya. Setelah guru tujuan setuju, keputusan ada di sini.</span></div>
+   ${pend ? '<div class="jd-warn">Ada perubahan di Papan yang belum disimpan. Simpan atau buang dulu sebelum menyetujui tukar jadwal: tab ini memakai jadwal yang sudah tersimpan.</div>' : ''}
+   ${lain ? `<div class="jd-warn">Ada ${lain} pengajuan aktif di tahun ajaran atau semester lain. Ganti pilihan di atas untuk melihatnya.</div>` : ''}
+   <h4 style="margin:6px 0 4px">${jdSvg('cek')}Menunggu keputusan Anda (${putus.length})</h4>
+   ${putus.length ? putus.map(jdTukarKartuAdm).join('') : '<div class="empty">Tidak ada pengajuan yang menunggu keputusan. Pengajuan muncul di sini setelah guru tujuan menyetujui.</div>'}
+   <h4 style="margin:14px 0 4px">${jdSvg('jam')}Menunggu jawaban guru tujuan (${tunggu.length})</h4>
+   ${tunggu.length ? tunggu.map(jdTukarKartuAdm).join('') : '<p class="jd-p">Tidak ada.</p>'}
+   <h4 style="margin:14px 0 4px">${jdSvg('riwayat')}Selesai (${selesai.length ? 'terbaru' : 'belum ada'})</h4>
+   ${selesai.length ? selesai.map(jdTukarKartuAdm).join('') : '<p class="jd-p">Belum ada pengajuan yang selesai.</p>'}`;
+}
+async function jdTukarPutus(id, aksi) {
+  const x = (JD.d.tukar || []).find(y => y.id === id); if (!x) return;
+  if (jdOps().length) { toast('Simpan atau buang dulu perubahan di Papan', 1); return; }
+  let cat = '';
+  if (aksi === 'tolak') {
+    cat = await ask(x.ring + '\n\nPengajuan ditolak dan jadwal tidak berubah. Guru pengaju dan guru tujuan akan melihat alasannya.', { title: 'Tolak pengajuan tukar', ok: 'Tolak', bad: true, input: { label: 'Alasan penolakan (boleh dikosongkan)', placeholder: 'mis. bentrok dengan kegiatan sekolah' } });
+    if (cat === null) return;
+  } else if (!(await ask(x.ring + '\n\n' + (x.tgl ? 'Dua kotak dipindah hanya pada tanggal itu; jadwal mingguan tidak berubah.' : 'Kedua kotak langsung bertukar tempat di jadwal mingguan. Perubahan tercatat di Riwayat dan bisa diurungkan.'), { title: 'Setujui dan terapkan', ok: 'Terapkan' }))) return;
+  try {
+    const r = await rxApi('simpan', aksi === 'tolak' ? 'Menolak pengajuan' : 'Menerapkan tukar jadwal', aksi === 'tolak' ? 'Mencatat keputusan' : 'Memeriksa bentrok lalu menukar kotak', 'jd.tukar.putus', { Tukar_ID: id, Aksi: aksi, Catatan: cat });
+    JD.d.tukar = r.tukar; JD.d.ubah = r.ubah;
+    if (r.slots) { JD.d.slots = r.slots; JD.d.riwayat = r.riwayat; JD.w = r.slots.map(s => Object.assign({}, s)); JD.base = {}; r.slots.forEach(s => { JD.base[s.id] = Object.assign({}, s); }); JD.undo = []; JD.pick = null; JD.heat = {}; JD.last = null; }
+    jdTab('tukar'); toast(aksi === 'tolak' ? 'Pengajuan ditolak' : 'Tukar jadwal diterapkan');
+    if (aksi === 'setujui') {
+      const wa = r.permanen ? { jenis: 'riwayat', rid: r.Riwayat_ID, tgl: '' } : { jenis: 'ubah', rid: '', tgl: r.tgl };
+      if (await ask('Tersimpan:\n' + x.ring + '\n\nSiapkan pemberitahuan WhatsApp untuk guru yang terdampak?', { title: 'Tersimpan', ok: 'Siapkan WA', no: 'Nanti' })) { JD.wa.jenis = wa.jenis; if (wa.rid) JD.wa.rid = wa.rid; if (wa.tgl) JD.wa.tgl = wa.tgl; jdTab('wa'); jdWaSiap(); }
+    }
+  } catch (e) { fail(e); }
+}
+
+/* ---- halaman guru ---- */
+const jdSayaCx = d => { const jenK = {}; d.kelas.forEach(k => { jenK[k.id] = k.jenjang; }); return { jenK: jenK, jamJ: d.jamJ, jamK: d.jamK || {} }; };
+function jdTukarSayaHtml(d, n) {
+  const L = d.tukar || [], me = d.guruId, nm = id => n.g[id] || '', masuk = L.filter(x => x.aktif && x.target === me && x.stT === 'Menunggu');
+  const milik = L.filter(x => !(x.aktif && x.target === me && x.stT === 'Menunggu'));
+  const masukH = masuk.length ? `<div class="jd-hari"><b>Permintaan tukar jadwal untuk Anda (${masuk.length})</b>${masuk.map(x => `<div class="jd-tk"><div class="jd-tk-n"><b>${esc(nm(x.pengaju) || 'Seorang guru')}</b> ingin bertukar jadwal dengan Anda:</div><div class="jd-p" style="margin:0 0 4px">${esc(x.ring)}</div><div class="jd-tk-n">Alasan: ${esc(x.alasan)}</div>
+      <span class="jd-act" style="justify-content:flex-start"><button class="btn sm" onclick="jdTukarJawab('${esc(x.id)}','Setuju')">Setuju</button><button class="btn ghost sm" onclick="jdTukarJawab('${esc(x.id)}','Tolak')">Tolak</button></span></div>`).join('')}<p class="jd-p">Jadwal baru berubah setelah kurikulum menyetujui.</p></div>` : '';
+  const milikH = milik.length ? `<div class="jd-hari"><b>Pengajuan tukar jadwal</b>${milik.map(x => { const st = jdTukarStatus(x, nm), saya = x.pengaju === me;
+    return `<div class="jd-tk"><div class="jd-tk-h"><span class="jd-jb ${x.tgl ? 'SMA' : 'SMP'}">${esc(jdTukarJenis(x))}</span><span class="jd-st ${st.lv}">${esc(st.t)}</span></div><div class="jd-p" style="margin:0">${esc(x.ring)}</div>${saya ? '' : `<div class="jd-tk-n">Diajukan oleh ${esc(nm(x.pengaju))}</div>`}
+      ${saya && x.stA === 'Menunggu' && x.aktif ? `<span class="jd-act" style="justify-content:flex-start"><button class="btn ghost sm" onclick="jdTukarBatal('${esc(x.id)}')">Batalkan pengajuan</button></span>` : ''}</div>`; }).join('')}</div>` : '';
+  return `<div class="jd-act" style="justify-content:flex-start;margin:0 0 10px"><button class="btn sm" onclick="jdTukarBuka('')">Ajukan tukar jadwal</button><span class="jd-p" style="margin:0">Bertukar tempat dengan guru lain di kelas yang sama. Bisa juga dari ikon tukar di kotak jadwal Anda.</span></div>${masukH}${milikH}`;
+}
+JD.tk = { sid: '', mode: 'permanen', tgl: '', kand: null, pilih: '', alasan: '', req: 0, muat: false };
+const jdTukarTglCari = h => { const d = new Date(); for (let i = 1; i <= 14; i++) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i); if (x.getDay() === h) return jdFmt(x); } return ''; };
+function jdTukarBuka(sid) {
+  const d = JD.saya, me = d.guruId, mine = d.slots.filter(s => s.g === me && !s.lk);
+  if (!mine.length) { toast('Belum ada kotak jadwal Anda yang bisa ditukar', 1); return; }
+  const T = JD.tk; T.sid = sid && mine.some(s => s.id === sid) ? sid : ''; T.mode = 'permanen'; T.tgl = ''; T.kand = null; T.pilih = ''; T.alasan = ''; T.muat = false; T.req++;
+  jdTukarForm(); if (T.sid) jdTukarMuat();
+}
+function jdTukarSet(f, v) {
+  const T = JD.tk, d = JD.saya; T[f] = v;
+  if (f === 'sid' || f === 'mode') { const s = d.slots.find(x => x.id === T.sid); T.kand = null; T.pilih = ''; if (T.mode === 'sementara' && s && (!T.tgl || jdHariTgl(T.tgl) !== s.h)) T.tgl = jdTukarTglCari(s.h); if (T.mode === 'permanen') T.tgl = ''; }
+  if (f === 'tgl') { T.kand = null; T.pilih = ''; }
+  T.req++; jdTukarForm(); if (T.sid && (T.mode === 'permanen' || T.tgl)) jdTukarMuat();
+}
+async function jdTukarMuat() {
+  const T = JD.tk, tok = ++T.req, s = JD.saya.slots.find(x => x.id === T.sid); T.muat = true; T.kand = null; jdTukarIsi();
+  if (T.mode === 'sementara' && (!s || jdHariTgl(T.tgl) !== s.h)) { T.muat = false; jdTukarIsi(); return; }
+  try { const r = await api('jd.tukar.kandidat', { Slot_Asal: T.sid, Tanggal: T.mode === 'sementara' ? T.tgl : '' }); if (tok !== T.req) return; T.kand = r.kandidat; T.muat = false; jdTukarIsi(); }
+  catch (e) { if (tok !== T.req) return; T.muat = false; T.kand = []; jdTukarIsi(); fail(e); }
+}
+function jdTukarForm() {
+  const d = JD.saya, n = d.nm, T = JD.tk, cx = jdSayaCx(d), me = d.guruId, aktif = new Set(); (d.tukar || []).forEach(x => { if (x.aktif) { aktif.add(x.a); aktif.add(x.b); } });
+  const mine = d.slots.filter(s => s.g === me && !s.lk).sort((a, b) => a.h - b.h || a.j - b.j), s = mine.find(x => x.id === T.sid);
+  const jud = x => x.jn === 'Pelajaran' ? (n.m[x.m] || 'Pelajaran') : (x.jd || n.m[x.m] || x.jn);
+  jdModal(`<div class="jd-tkm"><h3>Ajukan tukar jadwal</h3><div class="jd-f">
+    <label>Kotak Anda</label><select onchange="jdTukarSet('sid',this.value)"><option value="">\u2014 pilih kotak \u2014</option>${mine.map(x => `<option value="${esc(x.id)}" ${x.id === T.sid ? 'selected' : ''} ${aktif.has(x.id) ? 'disabled' : ''}>${JD_H[x.h]} jam ${x.j}${x.p > 1 ? '-' + (x.j + x.p - 1) : ''} \u00b7 ${esc(jud(x))} \u00b7 ${esc(n.k[x.k] || '')}${aktif.has(x.id) ? ' (sedang diajukan)' : ''}</option>`).join('')}</select>
+    <label>Jenis</label><select onchange="jdTukarSet('mode',this.value)"><option value="permanen" ${T.mode === 'permanen' ? 'selected' : ''}>Permanen (jadwal mingguan)</option><option value="sementara" ${T.mode === 'sementara' ? 'selected' : ''}>Hanya satu tanggal</option></select>
+    ${T.mode === 'sementara' ? `<label>Tanggal</label><input type="date" value="${esc(T.tgl)}" min="${esc(jdFmt(new Date()))}" onchange="jdTukarSet('tgl',this.value)" ${s ? '' : 'disabled'}>` : ''}
+    <label>Tukar dengan</label><select id="jdTkB" onchange="JD.tk.pilih=this.value;jdTukarOk()" disabled><option value="">\u2014</option></select>
+    <label>Alasan</label><input maxlength="200" value="${esc(T.alasan)}" placeholder="mis. ada rapat pada jam itu" oninput="JD.tk.alasan=this.value;jdTukarOk()"></div>
+   <div class="jd-tkq" id="jdTkInfo"></div>
+   <div class="jd-act"><button class="btn ghost sm" onclick="jdTutup()">Batal</button><button class="btn sm" id="jdTkOk" disabled onclick="jdTukarKirim()">Kirim pengajuan</button></div></div>`);
+  jdTukarIsi();
+}
+function jdTukarIsi() {
+  const d = JD.saya, n = d.nm, T = JD.tk, sel = $('#jdTkB'), info = $('#jdTkInfo'); if (!sel || !info) return;
+  const s = d.slots.find(x => x.id === T.sid), cx = jdSayaCx(d);
+  if (!s) { sel.disabled = true; sel.innerHTML = '<option value="">\u2014</option>'; info.textContent = 'Pilih kotak yang ingin Anda tukar.'; jdTukarOk(); return; }
+  if (T.mode === 'sementara' && (!T.tgl || jdHariTgl(T.tgl) !== s.h)) { sel.disabled = true; sel.innerHTML = '<option value="">\u2014</option>'; info.textContent = 'Pilih tanggal yang jatuh pada hari ' + JD_H[s.h] + ', sama dengan hari kotak Anda.'; jdTukarOk(); return; }
+  if (T.muat || !T.kand) { sel.disabled = true; sel.innerHTML = '<option value="">Memeriksa bentrok\u2026</option>'; info.textContent = 'Memeriksa kotak mana yang aman ditukar\u2026'; jdTukarOk(); return; }
+  const ok = T.kand.filter(k => k.ok).length;
+  sel.disabled = !T.kand.length;
+  sel.innerHTML = '<option value="">\u2014 pilih kotak yang aman \u2014</option>' + T.kand.map(k => `<option value="${esc(k.id)}" ${k.ok ? '' : 'disabled'} ${k.id === T.pilih ? 'selected' : ''}>${JD_H[k.h]} jam ${k.j}${k.p > 1 ? '-' + (k.j + k.p - 1) : ''} (${esc(jdWaktuJam(jdJamOf(cx, s.k), k.j, k.p))}) \u00b7 ${esc(k.m)} \u00b7 ${esc(k.gn)}${k.ok ? '' : ' \u2014 ' + esc(k.alasan)}`).join('');
+  info.textContent = !T.kand.length ? 'Tidak ada kotak guru lain di kelas ini.' : ok ? ok + ' dari ' + T.kand.length + ' kotak di kelas ini aman ditukar. Yang tidak aktif ditampilkan beserta alasannya.' : 'Tidak ada kotak yang aman ditukar saat ini. Alasannya tertulis di daftar.';
+  jdTukarOk();
+}
+function jdTukarOk() { const T = JD.tk, b = $('#jdTkOk'); if (b) b.disabled = !(T.sid && T.pilih && T.alasan.trim() && T.kand && T.kand.some(k => k.id === T.pilih && k.ok) && !T.muat); }
+async function jdTukarKirim() {
+  const T = JD.tk, b = $('#jdTkOk'); if (b) b.disabled = true;
+  try {
+    const r = await rxApi('simpan', 'Mengirim pengajuan', 'Memeriksa bentrok lalu menyimpan', 'jd.tukar.ajukan', { Slot_Asal: T.sid, Slot_Tujuan: T.pilih, Tanggal: T.mode === 'sementara' ? T.tgl : '', Alasan: T.alasan.trim() });
+    JD.saya.tukar = r.tukar; jdTutup(); jdSayaDraw(); toast('Pengajuan terkirim. Guru tujuan akan diminta menjawab.');
+  } catch (e) { fail(e); jdTukarOk(); }
+}
+async function jdTukarJawab(id, st) {
+  const x = (JD.saya.tukar || []).find(y => y.id === id); if (!x) return; let cat = '';
+  if (st === 'Tolak') { cat = await ask(x.ring + '\n\nPengajuan ini akan ditolak.', { title: 'Tolak tukar jadwal', ok: 'Tolak', bad: true, input: { label: 'Alasan singkat (boleh dikosongkan)' } }); if (cat === null) return; }
+  else if (!(await ask(x.ring + '\n\nAnda setuju bertukar? Pengajuan diteruskan ke kurikulum; jadwal baru berubah setelah kurikulum menyetujui.', { title: 'Setuju bertukar', ok: 'Setuju' }))) return;
+  try { const r = await rxApi('simpan', 'Mengirim jawaban', 'Memeriksa lagi jadwal terkini', 'jd.tukar.jawab', { Tukar_ID: id, Status: st, Catatan: cat }); JD.saya.tukar = r.tukar; jdSayaDraw(); toast(st === 'Setuju' ? 'Terima kasih, jawaban terkirim ke kurikulum' : 'Jawaban terkirim'); }
+  catch (e) { fail(e); }
+}
+async function jdTukarBatal(id) {
+  if (!(await ask('Batalkan pengajuan tukar jadwal ini?', { title: 'Batalkan pengajuan', ok: 'Batalkan', bad: true }))) return;
+  try { const r = await rxApi('simpan', 'Membatalkan pengajuan', '', 'jd.tukar.batal', { Tukar_ID: id }); JD.saya.tukar = r.tukar; jdSayaDraw(); toast('Pengajuan dibatalkan'); } catch (e) { fail(e); }
+}
 
 /* ---------- VERSI JADWAL DAN SALIN SEMESTER ---------- */
 JD.vs = { label: '', sumber: '', mode: 'otomatis', timpa: false };
