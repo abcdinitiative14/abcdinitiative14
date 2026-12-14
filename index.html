@@ -2252,7 +2252,7 @@ async function tfDocxBuat(c,list){
   const gbrKop=l=>{const o=reg(l.img);if(!o)return null;let w=KOPW*(+l.w||14)/100,h=w*o.info.h/o.info.w;const mx=(+P.kop_logo_tinggi||24);if(svAtas(Object.assign({},P,{jenis:'tahfidz'}),c.kop.lapis)){h=mx;w=h*o.info.w/o.info.h}else if(h>40){h=40;w=h*o.info.w/o.info.h}return {o:o,w:w,h:h,x:+l.x}};
   const rata=P.kop_rata==='kiri'?'left':P.kop_rata==='kanan'?'right':'center',warna=hex(P.warna)||'0B3A5B';
   const teksKop=()=>{let x='';const jl=String(P.judul||'').split('\n').filter(Boolean);
-    jl.forEach(t=>{x+=pa(rn(t.toUpperCase(),{f:ARIAL,b:true,sz:+P.uk_judul||17,col:warna}),{jc:rata,line:240})});
+    jl.forEach(t=>{x+=pa(rn(tfJudul(t),{f:ARIAL,b:true,sz:+P.uk_judul||17,col:warna}),{jc:rata,line:240})});
     if(P.slogan)x+=pa(rn(P.slogan,{f:ARIAL,i:true,sz:+P.uk_slogan||9.5,col:hex(P.warna_slogan)||'000000'}),{jc:rata,line:240,sb:20});
     String([P.alamat,P.kontak,P.web].filter(Boolean).join('\n')).split('\n').filter(Boolean).forEach(t=>{x+=pa(rn(t,{f:ARIAL,sz:+P.uk_alamat||9.5,col:hex(P.warna_alamat)||'000000'}),{jc:rata,line:240})});
     return x||pa('')};
@@ -2267,12 +2267,12 @@ async function tfDocxBuat(c,list){
   const cwTw=Math.round(CW*56.6929),tglId=tfTglId,kap=s=>tfKap(tfTerbilang(s));
   const sel=v=>v===''||v==null?'':String(v);
   const body=list.map((m,mi)=>{const I=m.isi,tiga=I.mode==='tiga',B=I.baris||[],pb=mi>0;let x='';
-    const kls=(m.tingkat?m.tingkat:'')+(m.kelas?(m.tingkat?' ':'')+'('+String(m.kelas).toUpperCase()+')':'');
+    const kls=(m.tingkat?m.tingkat:'')+(m.kelas?(m.tingkat?' ':'')+'('+tfJudul(m.kelas)+')':'');
     const FD='Arial Narrow',T={sz:12,f:FD};   // sama dengan pratinjau: Arial Narrow 12 pt (huruf template Word rapor tahfidz)
     x+=pa('',{pb:pb,line:20,exact:true})+kop;
     x+=pa(rn('DAFTAR NILAI',Object.assign({b:true},T)),{jc:'center',line:288})+pa(rn('HASIL EVALUASI PEMBELAJARAN AL QUR’AN METODE UMMI',Object.assign({b:true},T)),{jc:'center',line:288,sa:100});
-    x+=pa(rn('Berdasarkan hasil evaluasi pembelajaran al Qur’an metode Ummi '+c.sekolah+' menerangkan bahwa',T),{jc:'center',sa:80,line:288});
-    x+=pa(rn(String(m.nama).toUpperCase(),{b:true,sz:13,f:FD}),{jc:'center',line:288})+pa(rn('NISN : '+m.nisn,Object.assign({b:true},T)),{jc:'center',line:288})+pa(rn('KELAS : '+kls,Object.assign({b:true},T)),{jc:'center',line:288,sa:80});
+    x+=pa(rn('Berdasarkan hasil evaluasi pembelajaran Al-Qur’an metode Ummi '+tfJudul(c.sekolah)+' menerangkan bahwa',T),{jc:'center',sa:80,line:288});
+    x+=pa(rn(tfJudul(m.nama),{b:true,sz:13,f:FD}),{jc:'center',line:288})+pa(rn('NISN : '+m.nisn,Object.assign({b:true},T)),{jc:'center',line:288})+pa(rn('Kelas : '+kls,Object.assign({b:true},T)),{jc:'center',line:288,sa:80});
     const jd=ss.judulEval||'',tg1=tglId(ss.mulai),tg2=tglId(ss.selesai);
     x+=pa(rn('Telah mengikuti evaluasi belajar ',T)+rn(jd,Object.assign({b:true},T))+rn(' pada tingkat ',T)+rn(I.tingkat_label||m.templat.Label,Object.assign({b:true},T))+(tg1&&tg2?rn(' yang diselenggarakan dari tanggal ',T)+rn(tg1,Object.assign({b:true},T))+rn(' s.d ',T)+rn(tg2,Object.assign({b:true},T)):'')+rn(' dengan nilai sebagai berikut :',T),{jc:'both',sa:100,line:288});
     // tabel nilai: header tanpa warna, rata tengah (horizontal dan vertikal)
@@ -2295,7 +2295,7 @@ async function tfDocxBuat(c,list){
     const tg=tglId(ss.tglRapor),w3=Math.floor(cwTw/3),niy=(v,l)=>(l||'NIY')+'. '+(v||'-'),S={sz:12,f:FD};
     const nm=(n,id)=>pa(rn(n||'',Object.assign({b:true,u:true},S)),{jc:'left',line:288})+pa(rn(id,S),{jc:'left',line:288});
     x+=tbl([w3,w3,cwTw-2*w3],tr(tc(w3,pa(''))+tc(w3,pa(''))+tc(cwTw-2*w3,pa(rn(tg?(ss.kota||'')+', '+tg:'',S),{jc:'left',line:288})),0)
-      +tr(tc(w3,pa(rn(c.kepsek.jabatan||'',S),{jc:'left',line:288}))+tc(w3,pa(rn('Koordinator Al-Qur’an',S),{jc:'left',line:288}))+tc(cwTw-2*w3,pa(rn('Guru Kelompok',S),{jc:'left',line:288})),0)
+      +tr(tc(w3,pa(rn(tfJudul(c.kepsek.jabatan),S),{jc:'left',line:288}))+tc(w3,pa(rn('Koordinator Al-Qur’an',S),{jc:'left',line:288}))+tc(cwTw-2*w3,pa(rn('Guru Kelompok',S),{jc:'left',line:288})),0)
       +tr(tc(w3,pa(''))+tc(w3,pa(''))+tc(cwTw-2*w3,pa('')),tw(18))
       +tr(tc(w3,nm(c.kepsek.nama,niy(c.kepsek.id,c.kepsek.idlabel)),{va:'top'})+tc(w3,nm(c.koordinator.nama,niy(c.koordinator.niy)),{va:'top'})+tc(cwTw-2*w3,nm(c.guru.nama,niy(c.guru.niy)),{va:'top'}),0),false);
     return x}).join('');
@@ -2326,6 +2326,8 @@ const TF_PDF_MAKS=40;
 const TF_BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const tfTglId=iso=>{const a=String(iso||'').split('-'),b=TF_BLN[+a[1]-1];return a.length===3&&b?(+a[2])+' '+b+' '+a[0]:''};
 const tfKap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
+// Huruf Besar Tiap Kata untuk nama murid, kelas, dan nama sekolah. Singkatan dan angka Romawi tetap kapital.
+const tfJudul=s=>String(s==null?'':s).toLowerCase().replace(/[\p{L}\p{N}'’]+/gu,w=>/^(sd|smp|sma|smk|tk|it|sdit|smpit|smait|mts|icp|reg|ipa|ips|kbq|i{1,3}|iv|vi{0,3}|ix|xi{0,2}|x)$/.test(w)?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1));
 const tfSel=v=>v===''||v==null?'':esc(v);
 // Rentang tanggal gaya contoh rapor sekolah: "30 November s.d 4 Desember 2026" (tahun ditulis sekali bila sama)
 const tfTglRentang=(a,b)=>{const x=String(a||'').split('-'),y=String(b||'').split('-');
@@ -2339,7 +2341,7 @@ function tfRaporHtml(c,m,edit){
   const t=Object.assign({kop_jarak:3},c.kop.profil,{jenis:'tahfidz'}),lapis=c.kop.lapis,I=m.isi,tiga=I.mode==='tiga',B=I.baris||[],ss=c.sem||{};
   const td='border:1px solid #000;padding:1.3mm 1.6mm;vertical-align:middle;',ctr=td+'text-align:center;',TH='border:1px solid #000;padding:1.3mm 1.6mm;background:none;text-align:center;vertical-align:middle;font-weight:bold;color:#000;font-size:inherit;font-family:inherit;letter-spacing:0;text-transform:none;';   // header tabel: tanpa warna, rata tengah (horizontal dan vertikal)
   const tgl1=tfTglId(ss.mulai),tgl2=tfTglId(ss.selesai),jd=ss.judulEval||'';
-  const kls=(m.tingkat?m.tingkat:'')+(m.kelas?(m.tingkat?' ':'')+'('+esc(m.kelas).toUpperCase()+')':'');
+  const kls=(m.tingkat?m.tingkat:'')+(m.kelas?(m.tingkat?' ':'')+'('+esc(tfJudul(m.kelas))+')':'');
   const th=(t,x)=>`<th style="${TH}${x&&x.w?'width:'+x.w+';':''}"${x&&x.r?' rowspan="'+x.r+'"':''}${x&&x.c?' colspan="'+x.c+'"':''}>${t}</th>`;
   const kepala=tiga?'<tr>'+th('NO',{r:2,w:'10mm'})+th('MATERI',{r:2})+th('NILAI',{c:4})+th('PARAF',{r:2,w:'20mm'})+'</tr><tr>'+['Kelancaran','Makhroj','Tajwid','Rata2'].map(x=>th(x)).join('')+'</tr>'
     :'<tr>'+th('NO',{r:2,w:'10mm'})+th('MATERI',{r:2})+th('NILAI',{c:2})+th('PARAF',{r:2,w:'20mm'})+'</tr><tr>'+th('ANGKA')+th('HURUF')+'</tr>';
@@ -2351,17 +2353,17 @@ function tfRaporHtml(c,m,edit){
     :`<tr><td colspan="2" style="${ctr}font-weight:bold">Rata-Rata</td><td style="${ctr}font-weight:bold">${rt?'':esc(ra)}</td><td style="${ctr}font-weight:bold">${rt?'':esc(tfKap(tfTerbilang(ra)))}</td><td style="${td}"></td></tr>`;
   const tg=tfTglId(ss.tglRapor),niy=(x,l)=>`<br>${esc(l||'NIY')}. ${x?esc(x):'-'}`;
   const isi=`<div style="text-align:center;font-weight:bold;margin:0 0 2.5mm;line-height:1.25">DAFTAR NILAI<br>HASIL EVALUASI PEMBELAJARAN AL QUR’AN METODE UMMI</div>
-   <p style="text-align:center;margin:0 0 1.5mm">Berdasarkan hasil evaluasi pembelajaran al Qur’an metode Ummi ${esc(c.sekolah)} menerangkan bahwa</p>
-   <div style="text-align:center;margin:0 0 2mm"><div style="font-weight:bold;text-transform:uppercase;font-size:13pt">${esc(m.nama)}</div><b>NISN : ${esc(m.nisn)}<br>KELAS : ${kls}</b></div>
+   <p style="text-align:center;margin:0 0 1.5mm">Berdasarkan hasil evaluasi pembelajaran Al-Qur’an metode Ummi ${esc(tfJudul(c.sekolah))} menerangkan bahwa</p>
+   <div style="text-align:center;margin:0 0 2mm"><div style="font-weight:bold;font-size:13pt">${esc(tfJudul(m.nama))}</div><b>NISN : ${esc(m.nisn)}<br>Kelas : ${kls}</b></div>
    <p style="text-align:justify;margin:0 0 2mm">Telah mengikuti evaluasi belajar <b>${esc(jd)}</b> pada tingkat <b>${esc(I.tingkat_label||m.templat.Label)}</b>${tgl1&&tgl2?' yang diselenggarakan dari tanggal <b>'+esc(tgl1)+'</b> s.d <b>'+esc(tgl2)+'</b>':''} dengan nilai sebagai berikut :</p>
    <table class="sv-tb" style="margin:0 0 3mm">${kepala}${baris}${akhir}</table>
    <div style="border:1px solid #000;margin:0 0 3mm;page-break-inside:avoid"><div style="text-align:center;font-weight:bold;padding:1.5mm;border-bottom:1px solid #000">CATATAN GURU</div><div style="white-space:pre-line;text-align:justify;padding:2.5mm 3mm">${esc(I.catatan||'')}</div></div>
    <div class="tt" style="width:auto;margin:4mm 0 0;padding-bottom:8mm;page-break-inside:avoid"><table style="width:100%;border-collapse:collapse;text-align:left">
     <tr><td style="text-align:left;width:33%"></td><td style="text-align:left;width:34%"></td><td style="text-align:left;width:33%">${tg?esc(ss.kota||'')+', '+esc(tg):''}</td></tr>
-    <tr><td style="text-align:left">${esc(c.kepsek.jabatan)}</td><td style="text-align:left">Koordinator Al-Qur’an</td><td style="text-align:left">Guru Kelompok</td></tr>
+    <tr><td style="text-align:left">${esc(tfJudul(c.kepsek.jabatan))}</td><td style="text-align:left">Koordinator Al-Qur’an</td><td style="text-align:left">Guru Kelompok</td></tr>
     <tr><td style="text-align:left;height:18mm"></td><td style="text-align:left"></td><td style="text-align:left"></td></tr>
     <tr style="vertical-align:top"><td style="text-align:left"><b style="text-decoration:underline">${esc(c.kepsek.nama||'')}</b>${niy(c.kepsek.id,c.kepsek.idlabel)}</td><td style="text-align:left"><b style="text-decoration:underline">${esc(c.koordinator.nama||'')}</b>${niy(c.koordinator.niy)}</td><td style="text-align:left"><b style="text-decoration:underline">${esc(c.guru.nama||'')}</b>${niy(c.guru.niy)}</td></tr></table></div>`;
-  return `<div class="sv-paper" style="--w:${esc(t.warna||'#0b3a5b')};${svMgGaya(t)}"><div class="sv-lay bg">${svLayers(lapis,'halaman',!!edit,'belakang')}</div><div class="sv-body">${svKop(t,lapis,!!edit)}<div style="font-family:${FN};font-size:12pt;line-height:1.2;color:#000">${isi}</div></div><div class="sv-lay fg">${svLayers(lapis,'halaman',!!edit,'depan')}</div></div>`}
+  return `<div class="sv-paper" style="--w:${esc(t.warna||'#0b3a5b')};${svMgGaya(t)}"><div class="sv-lay bg">${svLayers(lapis,'halaman',!!edit,'belakang')}</div><style>.sv-body.tf-kap *{text-transform:none!important}</style><div class="sv-body tf-kap">${svKop(Object.assign({},t,{judul:tfJudul(t.judul)}),lapis,!!edit)}<div style="font-family:${FN};font-size:12pt;line-height:1.2;color:#000">${isi}</div></div><div class="sv-lay fg">${svLayers(lapis,'halaman',!!edit,'depan')}</div></div>`}
 function tfCetakDraw(sel){const C=TFC,c=C.c,el=$(sel);if(!c||!el)return;
   el.innerHTML=`<p><small>Guru kelompok: <b>${esc(c.guru.nama)}</b> &middot; ${esc(c.Tahun_Ajaran)} semester ${esc(c.Semester)} &middot; kertas ${esc(c.kertas)}</small></p>
   ${c.belum?`<p><small>${c.belum} murid belum punya isian rapor, jadi tidak ikut dicetak.</small></p>`:''}
