@@ -3590,7 +3590,7 @@ const nSkorKosong=v=>String(v).trim()==='';
 function nRataBaris(vals){const a=vals.map(v=>String(v).trim().replace(',','.')).filter(v=>v!==''&&isFinite(Number(v))).map(Number);return a.length?String(Math.round(a.reduce((t,v)=>t+v,0)/a.length*100)/100):'-'}
 /* Nilai rapor = (rata-rata formatif + STS + SAS) / 3. Kolom dikenali dari namanya: STS/UTS, SAS/UAS/PAS, selain itu = formatif.
    Komponen yang belum terisi dilewati (rata-rata dihitung dari komponen yang terisi). */
-const nJenisKol=n=>{const t=String(n).trim().toUpperCase();return /^(STS|UTS)(\b|\d|$)/.test(t)?'STS':/^(SAS|UAS|PAS)(\b|\d|$)/.test(t)?'SAS':'F'};
+const nJenisKol=n=>{const t=String(n).trim().toUpperCase();return /^(STS|UTS|MID|PTS)(\b|\d|$)/.test(t)?'STS':/^(SAS|UAS|PAS)(\b|\d|$)/.test(t)?'SAS':'F'};
 const nBulat0=a=>a.length?String(Math.floor(a.reduce((t,v)=>t+v,0)/a.length+0.5+1e-9)):'';   // pembulatan half-up ke bilangan bulat
 function nRaw(names,vals){const g={F:[],STS:[],SAS:[]};names.forEach((n,j)=>{const x=String(vals[j]==null?'':vals[j]).trim().replace(',','.');if(x!==''&&isFinite(Number(x)))g[nJenisKol(n)].push(Number(x))});
   const k=Object.keys(g).filter(q=>g[q].length).map(q=>g[q].reduce((t,v)=>t+v,0)/g[q].length);return k.length?k.reduce((t,v)=>t+v,0)/k.length:null}
@@ -3812,7 +3812,7 @@ async function wrLoad(tk=MTK){
   catch(e){if(tk===MTK&&id===WR.req&&$('#wr-body'))$('#wr-body').innerHTML='';fail(e)}}
 
 /* ---------- Ringkasan Kelas ---------- */
-function vWRingkasan(){WR.view='g';wrFrame('Ringkasan Kelas','Kelengkapan nilai dan siswa yang perlu perhatian di kelas binaan Anda. Nilai mapel adalah rata-rata komponen yang sudah diisi guru.')}
+function vWRingkasan(){WR.view='g';wrFrame('Ringkasan Kelas','Kelengkapan nilai dan siswa yang perlu perhatian di kelas binaan Anda. Nilai mapel = (rata-rata formatif + STS + SAS) / 3, dibulatkan.')}
 
 function wrRingDraw(d){
   const el=$('#wr-body');if(!el)return;
