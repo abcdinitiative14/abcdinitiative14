@@ -3629,7 +3629,12 @@ async function nTambah(nama){const d=NS.nd,e=$('#nnew');if(!d||NS.busy)return;
     if(nSama(l,d.kol)){d.kol=l;nTujuan()}else{nAmbil();d.kol=l;nDraw()}}   // urutan dari server berbeda: gambar ulang tanpa menghilangkan isian
   catch(er){if(NS.key===key&&NS.nd===d){nAmbil();d.kol=lama;nDraw()}fail(er)}finally{NS.busy=false}}
 async function nHapusKolom(j){const d=NS.nd,c=d&&d.kol[Number(j)];if(!c||NS.busy)return;
-  if(!await ask('Hapus kolom "'+c.nama+'"? Kolom hanya bisa dihapus bila semua nilainya sudah kosong dan tersimpan.',{title:'Hapus kolom nilai',ok:'Hapus'}))return;
+  nAmbil();const jj=Number(j),terisi=d.siswa.filter(x=>{const n=d.nilai[x.Siswa_ID+'|'+c.nama];return n&&n.Skor!==undefined&&String(n.Skor).trim()!==''}).length;
+  if(terisi>0){   // kolom masih berisi nilai: kosongkan semuanya, simpan, lalu hapus kolomnya
+    if(!await ask('Kolom "'+c.nama+'" berisi '+terisi+' nilai. Hapus kolom beserta SEMUA nilainya? Ini tidak bisa dikembalikan.',{title:'Hapus kolom dan nilainya',ok:'Hapus semua'}))return;
+    d.siswa.forEach((x,i)=>{const e=$('#nv_'+i+'_'+jj);if(e){e.value='';nRata(i)}});
+    await nSimpan();if(NS.dirty)return;   // gagal menyimpan: kolom jangan dihapus dulu
+  }else if(!await ask('Hapus kolom "'+c.nama+'"?',{title:'Hapus kolom nilai',ok:'Hapus'}))return;
   const [k,m]=GS.pair.split('|'),key=NS.key,lama=d.kol.slice();nAmbil();NS.busy=true;
   d.kol=lama.filter(x=>x!==c);nDraw();toast('Kolom dihapus');
   try{const l=await api('n.kolomHapus',{Kelas_ID:k,Mapel_ID:m,Semester:NS.sem,Nama:c.nama});
