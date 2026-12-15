@@ -15868,23 +15868,98 @@ function erGambar(){const d=ER.d;ER.salin=[];
   $('#rlbox').innerHTML=tabs+h}
 // pengumuman di atas tab Nilai Rapor: arahkan ke tab Isi Template Excel (sebelumnya bagian itu tersembunyi di dasar halaman)
 function erPengumuman(){return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border:1px solid var(--line,#cfe3e0);border-radius:10px;background:var(--mist,#eef8f6)"><span><b>Mau langsung mengisi Excel e-Rapor?</b> Nilai dan tanda T/R bisa diisikan otomatis ke template impor dari e-Rapor.</span><button class="btn sm" onclick="ER.tab='templat';erGambar()">Isi Template Excel</button></div>`}
-// tab Isi Template Excel: template nilai rapor (banyak berkas) dan petunjuk ke template ekskul
-function erTemplatHtml(){return `<h3 style="margin-top:0">Isi template TP e-Rapor</h3>`+erTpHtml()+`<h3 style="margin-top:20px">Isi template nilai rapor e-Rapor</h3>`+erNilaiHtml()+`<h3 style="margin-top:20px">Isi template nilai ekskul e-Rapor</h3><p><small>Template ekskul diisi di tab Ekskul: isi nilai ekskul dulu di sana, lalu unggah template "Format Import Nilai Ekstra Kurikuler" di bagian bawahnya.</small></p><p><button class="btn sm ghost" onclick="ER.tab='ekskul';erGambar()">Buka tab Ekskul</button></p>`}
-function erNilaiHtml(){
-  return `<p><small>Mapel yang diekspor adalah mapel yang Anda centang di <b>Pilihan Mapel Rapor</b> (kolom "Masuk e-Rapor"). Unduh template "Format Import Nilai Rapor" tiap mapel dari e-Rapor (menu Input Nilai), lalu <b>unggah sekaligus banyak berkas</b> di sini. LMS mengenali mapel tiap berkas dari judulnya (bila tidak terbaca, pilih sendiri), lalu Anda centang mapel mana yang diisi (tersedia Pilih semua / Kosongkan). Kolom NILAI RAPOR dan tanda T/R diisi untuk baris yang sudah ada, dicocokkan lewat NISN; siswa kelas gabungan ikut terisi (diatur admin di Akun dan Kelas e-Rapor). Letak kolom (NISN, Nama, Nilai, TP) dibaca dari judul kolom di template, jadi tetap benar bila e-Rapor menggeser kolom. Tombol <b>Periksa dulu</b> menampilkan kolom yang terbaca dan contoh isian tanpa mengunduh. Hasilnya diunduh satu berkas per mapel untuk diimpor ke e-Rapor; bila peramban menanyakan izin unduh banyak berkas, pilih Izinkan.</small></p>
-  <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ernf" accept=".xlsx" multiple onchange="erNilaiPilih(this)"></div><div id="ernlist" style="margin-top:10px">${erNilaiDaftar()}</div><div id="ernlap" style="margin-top:10px"></div>`}
-const erNilaiSegar=()=>{const e=$('#ernlist');if(e)e.innerHTML=erNilaiDaftar()};
-function erNilaiDaftar(){const F=ER.files||[],M=(ER.d&&ER.d.mapel)||[];if(!F.length)return M.length?`<p><small>Mapel e-Rapor kelas ini (${M.length}): ${M.map(m=>esc(m.Mapel)).join(', ')}. Belum ada template diunggah.</small></p>`:'';
+/* ===== Tampilan Isi Template Excel (revisi 43): kartu per jenis template, area unggah, daftar berkas berbentuk kartu ===== */
+function erCss(){if(document.getElementById('ert-css'))return;const s=document.createElement('style');s.id='ert-css';
+  s.textContent=`.ert{max-width:980px}.ert *{box-sizing:border-box}
+.ert-mut{color:var(--muted,#6b7f7c);font-size:.88em}
+.ert-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px;padding:0;list-style:none}
+.ert-steps li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line,rgba(128,128,128,.28));border-radius:10px;background:var(--mist,rgba(15,138,126,.07));font-size:.92em;line-height:1.4}
+.ert-steps .n,.ert-no{flex:none;display:grid;place-items:center;background:var(--brand,#0f8a7e);color:#fff;font-weight:700}
+.ert-steps .n{width:22px;height:22px;border-radius:50%;font-size:.8em;margin-top:1px}
+.ert-card{border:1px solid var(--line,rgba(128,128,128,.28));border-radius:12px;padding:16px 18px;margin:0 0 16px}
+.ert-ch{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.ert-ch h3{margin:0 0 2px;font-size:1.05em}.ert-ch p{margin:0;color:var(--muted,#6b7f7c);font-size:.9em;line-height:1.4}
+.ert-ch>div{flex:1;min-width:0}
+.ert-no{width:28px;height:28px;border-radius:8px}
+.ert-dz{display:flex;gap:12px;align-items:center;padding:14px 16px;border:2px dashed var(--line,rgba(128,128,128,.4));border-radius:10px;cursor:pointer;transition:background .15s,border-color .15s}
+.ert-dz:hover,.ert-dz.on{border-color:var(--brand,#0f8a7e);background:var(--mist,rgba(15,138,126,.07))}
+.ert-dz svg{flex:none;width:28px;height:28px;color:var(--brand,#0f8a7e)}
+.ert-dz small{display:block;color:var(--muted,#6b7f7c);font-size:.85em;margin-top:2px}
+.ert-how{margin:10px 0 0;font-size:.9em}.ert-how summary{cursor:pointer;color:var(--muted,#6b7f7c)}
+.ert-how p{margin:8px 0 0;line-height:1.5;color:var(--muted,#6b7f7c)}
+.ert-cakup{margin-top:14px}.ert-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ert-chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.82em;border:1px solid var(--line,rgba(128,128,128,.35));white-space:nowrap}
+.ert-chip.ok{color:#0f8a5f;border-color:rgba(15,138,95,.45);background:rgba(15,138,95,.1)}
+.ert-chip.warn{color:var(--warn,#b36b00);border-color:rgba(179,107,0,.45);background:rgba(179,107,0,.1)}
+.ert-chip.bad{color:var(--bad,#c0392b);border-color:rgba(192,57,43,.45);background:rgba(192,57,43,.08)}
+.ert-tb,.ert-act{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ert-tb{margin:14px 0 8px}.ert-act{margin-top:12px;padding-top:12px;border-top:1px solid var(--line,rgba(128,128,128,.28))}
+.ert-f{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(170px,280px);gap:8px 14px;align-items:start;padding:10px 12px;border:1px solid var(--line,rgba(128,128,128,.28));border-radius:10px;margin-bottom:8px}
+.ert-f input[type=checkbox]{margin-top:3px}
+.ert-fh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ert-nm{font-weight:600;overflow-wrap:anywhere}
+.ert-f select{width:100%;max-width:100%}.ert-fm .ert-mut{margin-top:4px}
+.ert-fr{grid-column:2 / -1;padding-top:8px;border-top:1px dashed var(--line,rgba(128,128,128,.3))}
+.ert-hk{font-size:.95em}.ert-bar{height:6px;border-radius:99px;background:rgba(128,128,128,.2);overflow:hidden;margin:6px 0 8px;max-width:360px}
+.ert-bar i{display:block;height:100%;background:#0f8a5f}.ert-bar.w i{background:var(--warn,#b36b00)}
+.ert-fr .tw{margin-top:6px}.ert-fr details{margin-top:6px}
+@media(max-width:700px){.ert-steps{grid-template-columns:1fr}.ert-f{grid-template-columns:22px minmax(0,1fr)}.ert-fm{grid-column:2 / -1}.ert-card{padding:14px}}`;
+  document.head.appendChild(s)}
+const erIkonUnggah='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
+// area unggah: klik atau seret. fn = nama fungsi penerima (menerima objek dengan .files dan .value)
+function erDz(id,fn,multi,hint){return `<label class="ert-dz" for="${id}" ondragover="event.preventDefault();this.classList.add('on')" ondragleave="this.classList.remove('on')" ondrop="erJatuh(event,'${id}','${fn}')">${erIkonUnggah}<span><b>Klik untuk memilih berkas</b> atau seret ke sini<small>${hint}</small></span><input type="file" id="${id}" accept=".xlsx" ${multi?'multiple':''} onchange="${fn}(this)" hidden></label>`}
+function erJatuh(ev,id,fn){ev.preventDefault();ev.currentTarget.classList.remove('on');
+  const fs=[...(ev.dataTransfer&&ev.dataTransfer.files||[])].filter(f=>/\.xlsx$/i.test(f.name));
+  if(!fs.length){toast('Hanya berkas .xlsx yang bisa dipakai',1);return}
+  if(fn==='erEkskulNama'){const dt=new DataTransfer();dt.items.add(fs[0]);const i=$('#'+id);if(i){i.files=dt.files;erEkskulNama()}return}
+  window[fn]({files:fs,value:''})}
+function erEkskulNama(){const i=$('#erf'),e=$('#erfnama');if(e)e.textContent=i&&i.files[0]?i.files[0].name:''}
+function erKartu(no,judul,sub,isi){return `<section class="ert-card"><header class="ert-ch"><span class="ert-no">${no}</span><div><h3>${judul}</h3><p>${sub}</p></div></header>${isi}</section>`}
+function erCara(t){return `<details class="ert-how"><summary>Cara kerja dan catatan</summary><p>${t}</p></details>`}
+// tab Isi Template Excel
+function erTemplatHtml(){erCss();
+  const langkah=`<ol class="ert-steps"><li><span class="n">1</span><span><b>Unduh</b> template kosong dari e-Rapor (menu TP atau Input Nilai).</span></li><li><span class="n">2</span><span><b>Unggah</b> di kartu yang sesuai. Boleh banyak berkas sekaligus.</span></li><li><span class="n">3</span><span><b>Periksa dulu</b>, lalu <b>isi dan unduh</b>. Impor hasilnya ke e-Rapor.</span></li></ol>`;
+  const ekskul=`<p class="ert-mut" style="margin:0 0 10px">Isi nilai ekskul dulu di tab Ekskul, lalu unggah template "Format Import Nilai Ekstra Kurikuler" di bagian bawah tab itu.</p><button class="btn sm ghost" onclick="ER.tab='ekskul';erGambar()">Buka tab Ekskul</button>`;
+  return `<div class="ert">${langkah}`
+    +erKartu(1,'Template TP','Mengisi TINGKAT, FASE, SEMESTER, dan TUJUAN PEMBELAJARAN. Hanya TP aktif yang bertanda T/R yang dimuat.',erTpHtml())
+    +erKartu(2,'Template nilai rapor','Mengisi NILAI RAPOR dan tanda T/R per TP, dicocokkan lewat NISN.',erNilaiHtml())
+    +erKartu(3,'Template nilai ekskul','Diisi dari tab Ekskul.',ekskul)+`</div>`}
+// daftar berkas bersama (TP dan nilai). c = {arr, seg, mapelFn, semua, bersih, uji, jalan, meta(f), hasil(h), chipMapel(m)}
+function erStatusBerkas(f){if(f.status==='cek')return ['','Memeriksa...'];if(f.status==='salah')return ['bad','Tidak bisa dibaca'];if(!f.mapelId)return ['warn','Pilih mapel'];if(f.ganda)return ['warn','Mapel ganda'];
+  if(f.hasil){if(f.hasil.galat)return ['bad','Gagal'];return f.hasil.uji?['ok','Lolos pemeriksaan']:['ok','Sudah diunduh']}return ['ok','Siap diisi']}
+function erDaftar(c){const F=ER[c.arr]||[],M=(ER.d&&ER.d.mapel)||[];
   const dipakai={};F.forEach(f=>{if(f.pilih&&f.mapelId)dipakai[f.mapelId]=1});
-  const belum=M.filter(m=>!dipakai[m.Mapel_ID]).map(m=>m.Mapel);
+  const cakup=M.length?`<div class="ert-cakup"><div class="ert-mut">${F.length?M.filter(m=>dipakai[m.Mapel_ID]).length+' dari '+M.length+' mapel e-Rapor sudah punya template':M.length+' mapel e-Rapor di kelas ini'}</div><div class="ert-chips">${M.map(m=>{const ada=dipakai[m.Mapel_ID],x=c.chipMapel?c.chipMapel(m):{};return `<span class="ert-chip ${ada?'ok':x.bad?'bad':''}">${ada?'&#10003; ':''}${esc(m.Mapel)}${x.t?' &middot; '+esc(x.t):''}</span>`}).join('')}</div></div>`:'';
+  if(!F.length)return cakup;
   const n=F.filter(f=>f.pilih&&f.mapelId&&f.status==='ok').length;
-  return `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="btn sm ghost" onclick="erNilaiSemua(true)">Pilih semua</button><button class="btn sm ghost" onclick="erNilaiSemua(false)">Kosongkan</button><button class="btn sm ghost" onclick="erNilaiBersih()">Hapus daftar</button></div>
-  <div class="tw"><table><tr><th></th><th>Berkas</th><th>Mata pelajaran</th><th>Hasil</th></tr>${F.map((f,i)=>`<tr><td><input type="checkbox" ${f.pilih?'checked':''} ${f.status==='ok'&&f.mapelId?'':'disabled'} onchange="ER.files[${i}].pilih=this.checked;erNilaiSegar()"></td>
-    <td>${esc(f.nama)}${f.status==='ok'?`<div><small>${f.baris} siswa, ${f.kolTP} TP</small></div>${erDeteksiMini(f.deteksi)}`:''}</td>
-    <td>${f.status==='cek'?'<small>memeriksa...</small>':f.status==='salah'?`<small style="color:var(--bad)">${esc(f.pesan)}</small>`:`<select onchange="erNilaiMapel(${i},this.value)"><option value="">(pilih mapel)</option>${M.map(m=>`<option value="${esc(m.Mapel_ID)}" ${m.Mapel_ID===f.mapelId?'selected':''}>${esc(m.Mapel)}</option>`).join('')}</select>${f.ganda?'<div><small style="color:var(--bad)">mapel sama dengan berkas lain</small></div>':''}${!f.mapelId?`<div><small>Judul: ${esc(f.judul)}. Mapel tidak ada di daftar? Centang dulu di Pilihan Mapel Rapor.</small></div>`:''}`}</td>
-    <td>${f.hasil?erHasilHtml(f.hasil):''}</td></tr>`).join('')}</table></div>
-  ${belum.length?`<p><small>Belum ada template untuk: ${belum.map(esc).join(', ')}.</small></p>`:'<p><small>Semua mapel e-Rapor kelas ini sudah punya template.</small></p>'}
-  <p class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost" onclick="erNilaiUji(this)" ${n?'':'disabled'}>Periksa dulu (tanpa mengunduh)</button><button class="btn" onclick="erNilaiJalan(this)" ${n?'':'disabled'}>Isi dan unduh yang dipilih (${n})</button></p>`}
+  const baris=F.map((f,i)=>{const st=erStatusBerkas(f),ok=f.status==='ok';
+    const mapel=f.status==='cek'?'<span class="ert-mut">Membaca judul berkas...</span>':f.status==='salah'?`<span style="color:var(--bad,#c0392b);font-size:.9em">${esc(f.pesan)}</span>`
+      :`<select onchange="${c.mapelFn}(${i},this.value)"><option value="">(pilih mapel)</option>${M.map(m=>`<option value="${esc(m.Mapel_ID)}" ${m.Mapel_ID===f.mapelId?'selected':''}>${esc(m.Mapel)}</option>`).join('')}</select>${f.ganda?'<div class="ert-mut" style="color:var(--bad,#c0392b)">Mapel sama dengan berkas lain</div>':''}${!f.mapelId?`<div class="ert-mut">Judul berkas: ${esc(f.judul)}. Mapel tidak ada di daftar? Centang dulu di Pilihan Mapel Rapor.</div>`:''}`;
+    return `<div class="ert-f"><input type="checkbox" ${f.pilih?'checked':''} ${ok&&f.mapelId?'':'disabled'} onchange="ER.${c.arr}[${i}].pilih=this.checked;${c.seg}()" aria-label="Pilih berkas">
+      <div><div class="ert-fh"><span class="ert-nm">${esc(f.nama)}</span><span class="ert-chip ${st[0]}">${st[1]}</span></div>${ok?`<div class="ert-mut">${c.meta(f)}</div>`:''}</div>
+      <div class="ert-fm">${mapel}</div>${f.hasil?`<div class="ert-fr">${c.hasil(f.hasil)}</div>`:''}</div>`}).join('');
+  return `${cakup}<div class="ert-tb"><span class="ert-mut"><b>${F.length}</b> berkas &middot; <b>${n}</b> dipilih</span><span class="row" style="gap:6px"><button class="btn sm ghost" onclick="${c.semua}(true)">Pilih semua</button><button class="btn sm ghost" onclick="${c.semua}(false)">Kosongkan</button><button class="btn sm ghost" onclick="${c.bersih}()">Hapus daftar</button></span></div>${baris}
+  <div class="ert-act"><span class="ert-mut">${n?n+' berkas siap diproses':'Pilih minimal satu berkas yang mapelnya sudah terbaca'}</span><span class="row" style="gap:8px"><button class="btn ghost" onclick="${c.uji}(this)" ${n?'':'disabled'}>Periksa dulu</button><button class="btn" onclick="${c.jalan}(this)" ${n?'':'disabled'}>Isi dan unduh (${n})</button></span></div>`}
+// kepala hasil: jumlah terisi + bilah proporsi
+function erHasilKepala(terisi,baris,uji,satuan){const p=baris?Math.round(terisi/baris*100):0;return `<div class="ert-hk"><b>${terisi}/${baris}</b> ${satuan} ${uji?'dapat diisi <span class="ert-mut">&middot; baru pemeriksaan, belum diunduh</span>':'terisi'}</div><div class="ert-bar ${terisi<baris?'w':''}"><i style="width:${p}%"></i></div>`}
+
+// --- kartu TP
+function erTpHtml(){
+  return erDz('ertf','erTpPilih',true,'Berkas "Format Import TP ..." (.xlsx), boleh lebih dari satu')
+    +erCara('LMS mengenali mapel dari judul berkas (bila tidak terbaca, pilih sendiri), lalu mengisi kolom TINGKAT, FASE, SEMESTER, dan TUJUAN PEMBELAJARAN dengan TP aktif dari menu TP yang bertanda T/R (TP tanpa tanda tidak diisikan). Tingkat dan tahun ajaran mengikuti kelas ini, semester mengikuti pilihan di atas. Baris tersembunyi berisi kode mapel e-Rapor, proteksi, dan aturan validasi template tidak diubah. Tombol <b>Periksa dulu</b> menampilkan isian tanpa mengunduh.')
+    +`<div id="ertlist">${erTpDaftar()}</div>`}
+const erTpSegar=()=>{const e=$('#ertlist');if(e)e.innerHTML=erTpDaftar()};
+function erTpDaftar(){return erDaftar({arr:'tpFiles',seg:'erTpSegar',mapelFn:'erTpMapel',semua:'erTpSemua',bersih:'erTpBersih',uji:'erTpUji',jalan:'erTpJalan',
+  meta:f=>f.kapasitas+' baris isian'+(f.terisiLama?', '+f.terisiLama+' baris sudah berisi TP':''),hasil:erTpHasilHtml,
+  chipMapel:m=>{const t=(m.tp||[]).length;return {t:t?t+' TP':'belum ada TP bertanda',bad:!t}}})}
+// --- kartu nilai rapor
+function erNilaiHtml(){
+  return erDz('ernf','erNilaiPilih',true,'Berkas "Format Import Nilai Rapor ..." (.xlsx), boleh lebih dari satu')
+    +erCara('Mapel yang diekspor adalah mapel yang Anda centang di <b>Pilihan Mapel Rapor</b> (kolom "Masuk e-Rapor"). LMS mengenali mapel tiap berkas dari judulnya (bila tidak terbaca, pilih sendiri), lalu Anda centang mapel mana yang diisi. Kolom NILAI RAPOR dan tanda T/R diisi untuk baris yang sudah ada, dicocokkan lewat NISN; siswa kelas gabungan ikut terisi (diatur admin di Akun dan Kelas e-Rapor). Letak kolom (NISN, Nama, Nilai, TP) dibaca dari judul kolom di template, jadi tetap benar bila e-Rapor menggeser kolom. Tombol <b>Periksa dulu</b> menampilkan kolom yang terbaca dan contoh isian tanpa mengunduh. Hasilnya diunduh satu berkas per mapel untuk diimpor ke e-Rapor; bila peramban menanyakan izin unduh banyak berkas, pilih Izinkan.')
+    +`<div id="ernlist">${erNilaiDaftar()}</div><div id="ernlap"></div>`}
+const erNilaiSegar=()=>{const e=$('#ernlist');if(e)e.innerHTML=erNilaiDaftar()};
+function erNilaiDaftar(){return erDaftar({arr:'files',seg:'erNilaiSegar',mapelFn:'erNilaiMapel',semua:'erNilaiSemua',bersih:'erNilaiBersih',uji:'erNilaiUji',jalan:'erNilaiJalan',
+  meta:f=>f.baris+' siswa, '+f.kolTP+' TP'+erDeteksiMini(f.deteksi),hasil:erHasilHtml})}
+
 // letak kolom yang terbaca dari template (oranye bila berbeda dari format lama atau memakai letak bawaan)
 function erDeteksiHtml(d){if(!d||!d.ringkas)return '';const w=d.sumber==='header'&&!(d.beda&&d.beda.length)?'':'color:var(--warn,#b36b00)';return `<div><small style="${w}"><b>Kolom:</b> ${esc(d.ringkas)}</small></div>`}
 function erDeteksiMini(d){if(!d)return '';if(d.sumber==='header'&&d.beda&&d.beda.length)return '<div><small style="color:var(--warn,#b36b00)">Letak kolom berbeda dari format lama (dibaca dari judul kolom)</small></div>';if(d.sumber==='bawaan')return '<div><small>Memakai letak kolom bawaan</small></div>';return ''}
@@ -15898,7 +15973,7 @@ function erHasilHtml(h){if(h.galat)return `<small style="color:var(--bad)">${esc
     +l('Siswa di template tidak ditemukan di LMS (NISN)',L.tanpaSiswa)+l('NISN kosong di template',L.nisnKosongTemplate)+l('NISN ganda di template',L.nisnGandaTemplate)+l('NISN ganda di LMS (dilewati)',L.nisnGandaLMS)
     +l('Siswa LMS tanpa baris di template atau NISN kosong',L.siswaTanpaBaris)+l('Belum ada nilai',L.tanpaNilai)+l('Nilai tidak sah (harus 1-100)',L.nilaiTakSah)+l('Melanggar validasi e-Rapor (perbaiki T/R atau nilai)',L.validasi)
     +l('Kolom TP template tanpa TP di LMS (teks TP berbeda)',L.kolomTanpaTP)+l('TP LMS tanpa kolom di template',L.tpTanpaKolom);
-  return `<b>${h.terisi}/${h.baris}</b> baris ${h.uji?'dapat diisi <small>(pemeriksaan, belum diunduh)</small>':'terisi'}${erDeteksiHtml(h.deteksi)}${erContohHtml(h.contoh,h.uji)}${erPeringatanHtml(h)}${rinci?`<details><summary><small>Catatan</small></summary>${rinci}</details>`:''}`}
+  return `${erHasilKepala(h.terisi,h.baris,h.uji,'baris')}${erDeteksiHtml(h.deteksi)}${erContohHtml(h.contoh,h.uji)}${erPeringatanHtml(h)}${rinci?`<details><summary><small>Catatan</small></summary>${rinci}</details>`:''}`}
 function erNilaiSemua(v){(ER.files||[]).forEach(f=>{f.pilih=v&&f.status==='ok'&&!!f.mapelId&&!f.ganda});erNilaiSegar()}
 function erNilaiBersih(){ER.files=[];const i=$('#ernf');if(i)i.value='';erNilaiSegar();const l=$('#ernlap');if(l)l.innerHTML=''}
 function erNilaiMapel(i,id){const f=ER.files[i];f.mapelId=id;erNilaiGanda();f.pilih=!!id&&!f.ganda;erNilaiSegar()}
@@ -15925,7 +16000,7 @@ async function erNilaiUji(b){const k=RL.wk,s=RL.sem,F=ER.files.filter(f=>f.pilih
         if(belum)r.catatanBelum=belum;f.hasil=r;ok++;if(RL.wk===k&&RL.sem===s)erNilaiSegar()}
       catch(e){f.hasil={galat:String(e&&e.message||e)};gagal++;if(RL.wk===k&&RL.sem===s)erNilaiSegar()}}
     toast(ok+' berkas diperiksa (belum diunduh)'+(gagal?', '+gagal+' bermasalah':''))}
-  finally{rxBusySelesai();b.disabled=false;b.textContent='Periksa dulu (tanpa mengunduh)'}}
+  finally{rxBusySelesai();b.disabled=false;b.textContent='Periksa dulu'}}
 async function erNilaiJalan(b){const k=RL.wk,s=RL.sem,F=ER.files.filter(f=>f.pilih&&f.mapelId&&f.status==='ok');if(!F.length)return;b.disabled=true;let konf=false,ok=0,gagal=0;
   rxBusyMulai('simpan','Mengisi template e-Rapor',F.length+' berkas');
   try{for(let n=0;n<F.length;n++){const f=F[n];b.textContent='Mengisi '+(n+1)+' dari '+F.length+'...';
@@ -15936,7 +16011,7 @@ async function erNilaiJalan(b){const k=RL.wk,s=RL.sem,F=ER.files.filter(f=>f.pil
         dl(r);f.hasil=r;f.pilih=false;ok++;if(RL.wk===k&&RL.sem===s)erNilaiSegar();await new Promise(z=>setTimeout(z,500))}
       catch(e){f.hasil={galat:String(e&&e.message||e)};gagal++;if(RL.wk===k&&RL.sem===s)erNilaiSegar()}}
     toast(ok+' berkas diunduh'+(gagal?', '+gagal+' gagal':''))}
-  finally{rxBusySelesai();b.disabled=false;b.textContent='Isi dan unduh yang dipilih'}}
+  finally{rxBusySelesai();b.disabled=false;b.textContent='Isi dan unduh'}}
 /* ===== TP (revisi 42): tab salin TP per mapel + isi template impor TP e-Rapor ===== */
 // tab TP: pilih mapel lewat dropdown (sama dengan tab Nilai Rapor), klik sebuah TP untuk menyalinnya
 function erTpTabHtml(d){const M=d.mapel,I=d.tpInfo||{};
@@ -15945,32 +16020,16 @@ function erTpTabHtml(d){const M=d.mapel,I=d.tpInfo||{};
   const info=I.tingkat?`Tingkat ${esc(I.tingkat)} (Fase ${esc(I.fase)}), semester ${esc(I.semester)}, tahun ajaran ${esc(I.tahun)}`:'';
   const isi=t.length?`<div class="tw"><table><tr><th>No</th><th>Tujuan pembelajaran (klik untuk menyalin)</th><th>Karakter</th></tr>${t.map((x,i)=>`<tr><td>${i+1}</td>${erC(x)}<td>${x.length}</td></tr>`).join('')}</table></div>
     <p class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="erSalin(${erS(t.join('\n'))},this)">Salin semua TP (satu per baris)</button></p>`
-    :`<p>Belum ada TP aktif untuk mapel ini${I.tingkat?' pada tingkat '+esc(I.tingkat)+' semester '+esc(I.semester):''}. TP diisi guru pengampu di menu TP.</p>`;
-  const ring=`<div class="tw"><table><tr><th>Mata pelajaran</th><th>TP aktif</th><th></th></tr>${M.map(x=>`<tr><td>${esc(x.Mapel)}</td><td>${(x.tp||[]).length?(x.tp||[]).length:'<small style="color:var(--bad)">belum ada</small>'}</td><td><button class="btn sm ghost" onclick="ER.mapel='${esc(x.Mapel_ID)}';erGambar()">Lihat</button></td></tr>`).join('')}</table></div>`;
+    :`<p>Belum ada TP aktif yang bertanda T/R untuk mapel ini${I.tingkat?' pada tingkat '+esc(I.tingkat)+' semester '+esc(I.semester):''}. TP diisi guru pengampu di menu TP.</p>`;
+  const ring=`<div class="tw"><table><tr><th>Mata pelajaran</th><th>TP bertanda</th><th></th></tr>${M.map(x=>`<tr><td>${esc(x.Mapel)}</td><td>${(x.tp||[]).length?(x.tp||[]).length:'<small style="color:var(--bad)">belum ada</small>'}</td><td><button class="btn sm ghost" onclick="ER.mapel='${esc(x.Mapel_ID)}';erGambar()">Lihat</button></td></tr>`).join('')}</table></div>`;
   return `<p>Mata pelajaran: <select onchange="ER.mapel=this.value;erGambar()">${M.map(x=>`<option value="${esc(x.Mapel_ID)}" ${x.Mapel_ID===m.Mapel_ID?'selected':''}>${esc(x.Mapel)} (${(x.tp||[]).length} TP)</option>`).join('')}</select></p>
-    ${info?`<p><small>${info}</small></p>`:''}${I.galat?`<p><small style="color:var(--bad)">${esc(I.galat)}</small></p>`:''}${isi}
+    ${info?`<p><small>${info}</small></p>`:''}${I.galat?`<p><small style="color:var(--bad)">${esc(I.galat)}</small></p>`:''}${I.catatan?`<p><small style="color:var(--bad)">${esc(I.catatan)}</small></p>`:''}${isi}
     <h3 style="margin-top:20px">Ringkasan semua mapel</h3>${ring}
-    <p><small>TP diambil dari menu TP (hanya yang berstatus Aktif; mapel gabungan memakai TP komponennya). Mau langsung mengisi Excel e-Rapor? Buka <a href="#" onclick="ER.tab='templat';erGambar();return false">Isi Template Excel</a>.</small></p>`}
-function erTpHtml(){
-  return `<p><small>Unduh template "Format Import TP" tiap mapel dari e-Rapor (menu TP), lalu <b>unggah sekaligus banyak berkas</b> di sini. LMS mengenali mapel dari judul berkas (bila tidak terbaca, pilih sendiri), lalu mengisi kolom TINGKAT, FASE, SEMESTER, dan TUJUAN PEMBELAJARAN dengan TP aktif dari menu TP. Tingkat dan tahun ajaran mengikuti kelas ini, semester mengikuti pilihan di atas. Baris tersembunyi berisi kode mapel e-Rapor, proteksi, dan aturan validasi template tidak diubah. Tombol <b>Periksa dulu</b> menampilkan isian tanpa mengunduh.</small></p>
-  <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ertf" accept=".xlsx" multiple onchange="erTpPilih(this)"></div><div id="ertlist" style="margin-top:10px">${erTpDaftar()}</div>`}
-const erTpSegar=()=>{const e=$('#ertlist');if(e)e.innerHTML=erTpDaftar()};
-function erTpDaftar(){const F=ER.tpFiles||[],M=(ER.d&&ER.d.mapel)||[];
-  if(!F.length)return M.length?`<p><small>Mapel e-Rapor kelas ini (${M.length}): ${M.map(m=>esc(m.Mapel)+' ('+((m.tp||[]).length||'belum ada')+' TP)').join(', ')}. Belum ada template diunggah.</small></p>`:'';
-  const dipakai={};F.forEach(f=>{if(f.pilih&&f.mapelId)dipakai[f.mapelId]=1});
-  const belum=M.filter(m=>!dipakai[m.Mapel_ID]).map(m=>m.Mapel);
-  const n=F.filter(f=>f.pilih&&f.mapelId&&f.status==='ok').length;
-  return `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="btn sm ghost" onclick="erTpSemua(true)">Pilih semua</button><button class="btn sm ghost" onclick="erTpSemua(false)">Kosongkan</button><button class="btn sm ghost" onclick="erTpBersih()">Hapus daftar</button></div>
-  <div class="tw"><table><tr><th></th><th>Berkas</th><th>Mata pelajaran</th><th>Hasil</th></tr>${F.map((f,i)=>`<tr><td><input type="checkbox" ${f.pilih?'checked':''} ${f.status==='ok'&&f.mapelId?'':'disabled'} onchange="ER.tpFiles[${i}].pilih=this.checked;erTpSegar()"></td>
-    <td>${esc(f.nama)}${f.status==='ok'?`<div><small>${f.kapasitas} baris isian${f.terisiLama?', '+f.terisiLama+' baris sudah berisi TP':''}</small></div>`:''}</td>
-    <td>${f.status==='cek'?'<small>memeriksa...</small>':f.status==='salah'?`<small style="color:var(--bad)">${esc(f.pesan)}</small>`:`<select onchange="erTpMapel(${i},this.value)"><option value="">(pilih mapel)</option>${M.map(m=>`<option value="${esc(m.Mapel_ID)}" ${m.Mapel_ID===f.mapelId?'selected':''}>${esc(m.Mapel)}</option>`).join('')}</select>${f.ganda?'<div><small style="color:var(--bad)">mapel sama dengan berkas lain</small></div>':''}${!f.mapelId?`<div><small>Judul: ${esc(f.judul)}. Mapel tidak ada di daftar? Centang dulu di Pilihan Mapel Rapor.</small></div>`:''}`}</td>
-    <td>${f.hasil?erTpHasilHtml(f.hasil):''}</td></tr>`).join('')}</table></div>
-  ${belum.length?`<p><small>Belum ada template untuk: ${belum.map(esc).join(', ')}.</small></p>`:'<p><small>Semua mapel e-Rapor kelas ini sudah punya template.</small></p>'}
-  <p class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost" onclick="erTpUji(this)" ${n?'':'disabled'}>Periksa dulu (tanpa mengunduh)</button><button class="btn" onclick="erTpJalan(this)" ${n?'':'disabled'}>Isi dan unduh yang dipilih (${n})</button></p>`}
+    <p><small>TP diambil dari menu TP: hanya yang berstatus Aktif <b>dan bertanda</b> (minimal satu siswa kelas ini bertanda T optimal atau R perlu ditingkatkan di Capaian Otomatis); TP tanpa tanda tidak dimuat. Mapel gabungan memakai TP komponennya. Mau langsung mengisi Excel e-Rapor? Buka <a href="#" onclick="ER.tab='templat';erGambar();return false">Isi Template Excel</a>.</small></p>`}
 function erTpContohHtml(c,buka){if(!c||!c.length)return '';
   return `<details ${buka?'open':''}><summary><small>Contoh isian (${c.length} baris pertama)</small></summary><div class="tw"><table><tr><th>Baris</th><th>Tingkat</th><th>Fase</th><th>Smt</th><th>Tujuan pembelajaran</th></tr>${c.map(x=>`<tr><td>${esc(x.baris)}</td><td>${esc(x.tingkat)}</td><td>${esc(x.fase)}</td><td>${esc(x.semester)}</td><td>${esc(x.teks)}</td></tr>`).join('')}</table></div></details>`}
 function erTpHasilHtml(h){if(h.galat)return `<small style="color:var(--bad)">${esc(h.galat)}</small>`;
-  return `<b>${h.terisi}/${h.baris}</b> TP ${h.uji?'dapat diisi <small>(pemeriksaan, belum diunduh)</small>':'terisi'}<div><small>Tingkat ${esc(h.tingkat)}, Fase ${esc(h.fase)}, semester ${esc(h.semester)}</small></div>${erDeteksiHtml(h.deteksi)}${erTpContohHtml(h.contoh,h.uji)}${erPeringatanHtml(h)}`}
+  return `${erHasilKepala(h.terisi,h.baris,h.uji,'TP')}<div class="ert-chips" style="margin:0 0 6px"><span class="ert-chip">Tingkat ${esc(h.tingkat)}</span><span class="ert-chip">Fase ${esc(h.fase)}</span><span class="ert-chip">Semester ${esc(h.semester)}</span>${h.dilewati?`<span class="ert-chip warn">${h.dilewati} TP tanpa tanda dilewati</span>`:''}</div>${erDeteksiHtml(h.deteksi)}${erTpContohHtml(h.contoh,h.uji)}${erPeringatanHtml(h)}`}
 function erTpSemua(v){(ER.tpFiles||[]).forEach(f=>{f.pilih=v&&f.status==='ok'&&!!f.mapelId&&!f.ganda});erTpSegar()}
 function erTpBersih(){ER.tpFiles=[];const i=$('#ertf');if(i)i.value='';erTpSegar()}
 function erTpMapel(i,id){const f=ER.tpFiles[i];f.mapelId=id;erTpGanda();f.pilih=!!id&&!f.ganda;erTpSegar()}
@@ -15995,7 +16054,7 @@ async function erTpUji(b){const k=RL.wk,s=RL.sem,F=ER.tpFiles.filter(f=>f.pilih&
       catch(e){f.hasil={galat:String(e&&e.message||e)};gagal++}
       if(RL.wk===k&&RL.sem===s)erTpSegar()}
     toast(ok+' berkas diperiksa (belum diunduh)'+(gagal?', '+gagal+' bermasalah':''))}
-  finally{rxBusySelesai();b.disabled=false;b.textContent='Periksa dulu (tanpa mengunduh)'}}
+  finally{rxBusySelesai();b.disabled=false;b.textContent='Periksa dulu'}}
 async function erTpJalan(b){const k=RL.wk,s=RL.sem,F=ER.tpFiles.filter(f=>f.pilih&&f.mapelId&&f.status==='ok');if(!F.length)return;b.disabled=true;let ok=0,gagal=0;
   rxBusyMulai('simpan','Mengisi template TP e-Rapor',F.length+' berkas');
   try{for(let n=0;n<F.length;n++){const f=F[n];b.textContent='Mengisi '+(n+1)+' dari '+F.length+'...';
@@ -16004,15 +16063,17 @@ async function erTpJalan(b){const k=RL.wk,s=RL.sem,F=ER.tpFiles.filter(f=>f.pili
         dl(r);f.hasil=r;f.pilih=false;ok++;if(RL.wk===k&&RL.sem===s)erTpSegar();await new Promise(z=>setTimeout(z,500))}
       catch(e){f.hasil={galat:String(e&&e.message||e)};gagal++;if(RL.wk===k&&RL.sem===s)erTpSegar()}}
     toast(ok+' berkas diunduh'+(gagal?', '+gagal+' gagal':''))}
-  finally{rxBusySelesai();b.disabled=false;b.textContent='Isi dan unduh yang dipilih'}}
+  finally{rxBusySelesai();b.disabled=false;b.textContent='Isi dan unduh'}}
 function erEkskulHtml(d){
   const baris=[];d.siswa.forEach(x=>x.ekskul.forEach(e=>baris.push([x,e])));
   return `<datalist id="erdl"><option value="4">4 = Sangat Baik</option><option value="3">3 = Baik</option><option value="2">2 = Cukup</option><option value="1">1 = Kurang</option></datalist>
   <p><small>Nama ekskul dan keterangan diisi di layar ekskul rapor semester (Wali Kelas). Di sini hanya nilainya. Nilai terisi otomatis dari predikat hasil Impor Ekskul (A = 4 Sangat Baik, B = 3 Baik, C = 2 Cukup, D = 1 Kurang) dan masih bisa diubah; entri yang diimpor sebelum fitur ini perlu diimpor ulang sekali supaya predikatnya tercatat. Nilai juga boleh diisi sebagai Sangat Baik/Baik/Cukup/Kurang atau angka 1-4. Saat template diisi, nilai ditulis sesuai pilihan di daftar tarik template e-Rapor (angka atau teks); bila daftar tarik tidak terbaca, dipakai angka 1-4 dan itu dilaporkan.</small></p>
   ${baris.length?`<div class="tw"><table><tr><th>Nama siswa</th><th>Ekskul</th><th>Keterangan</th><th>Nilai</th></tr>${baris.map(([x,e],i)=>`<tr><td>${esc(x.Nama_Siswa)}</td><td>${esc(e.n)}</td><td>${esc(e.k)}</td><td><input list="erdl" maxlength="40" style="width:140px" data-s="${esc(x.Siswa_ID)}" data-k="${esc(e.kunci)}" value="${esc(e.v)}"></td></tr>`).join('')}</table></div><p><button class="btn" onclick="erEkskulSimpan(this)">Simpan nilai ekskul</button></p>`:'<p>Belum ada ekskul yang diisi untuk siswa kelas ini.</p>'}
-  <h3 style="margin-top:20px">Isi template ekskul e-Rapor</h3>
-  <p><small>Unduh template "Format Import Nilai Ekstra Kurikuler" dari e-Rapor (menu Input Nilai Ekskul), lalu unggah di sini. LMS mengisi kolom NILAI dan DESKRIPSI baris yang cocok (NISN lalu nama siswa, dan nama ekskul). Letak kolom dibaca dari judul kolom di template. <b>Periksa dulu</b> menampilkan kolom yang terbaca dan contoh isian tanpa mengunduh. Unduh hasilnya dan impor kembali ke e-Rapor. Bila template tidak berisi baris siswa, LMS membuat barisnya dari murid kelas Anda (kolom ID e-Rapor dibiarkan kosong; bila e-Rapor menolak, daftarkan peserta ekskul di e-Rapor dulu).</small></p>
-  <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="erf" accept=".xlsx"><button class="btn ghost" onclick="erIsiTemplate(this,true)">Periksa dulu</button><button class="btn" onclick="erIsiTemplate(this,false)">Isi dan unduh</button></div><div id="erlap" style="margin-top:10px"></div>`}
+  `+erEkskulUnggah()}
+function erEkskulUnggah(){erCss();return `<div class="ert">`+erKartu(3,'Isi template ekskul e-Rapor','Mengisi kolom NILAI dan DESKRIPSI baris yang cocok.',
+  erDz('erf','erEkskulNama',false,'Berkas "Format Import Nilai Ekstra Kurikuler" (.xlsx)')+`<div class="ert-mut" style="margin-top:6px">Berkas dipilih: <b id="erfnama">-</b></div>`
+  +erCara('Unduh template "Format Import Nilai Ekstra Kurikuler" dari e-Rapor (menu Input Nilai Ekskul), lalu unggah di sini. LMS mengisi kolom NILAI dan DESKRIPSI baris yang cocok (NISN lalu nama siswa, dan nama ekskul). Letak kolom dibaca dari judul kolom di template. <b>Periksa dulu</b> menampilkan kolom yang terbaca dan contoh isian tanpa mengunduh. Unduh hasilnya dan impor kembali ke e-Rapor. Bila template tidak berisi baris siswa, LMS membuat barisnya dari murid kelas Anda (kolom ID e-Rapor dibiarkan kosong; bila e-Rapor menolak, daftarkan peserta ekskul di e-Rapor dulu).')
+  +`<div class="ert-act"><span class="ert-mut">Pilih berkas, periksa dulu, lalu unduh hasilnya.</span><span class="row" style="gap:8px"><button class="btn ghost" onclick="erIsiTemplate(this,true)">Periksa dulu</button><button class="btn" onclick="erIsiTemplate(this,false)">Isi dan unduh</button></span></div><div id="erlap" style="margin-top:10px"></div>`)+`</div>`}
 async function erEkskulSimpan(b){const nilai={};
   document.querySelectorAll('#rlbox input[data-s]').forEach(i=>{const s=i.dataset.s;(nilai[s]=nilai[s]||{})[i.dataset.k]=i.value.trim()});b.disabled=true;let ok=false;
   rxBusyMulai('simpan','Menyimpan nilai ekskul');
@@ -16025,7 +16086,7 @@ async function erIsiTemplate(b,uji){const f=$('#erf').files[0];if(!f){toast('Pil
   try{const r=await api('w.ekskulIsi',{Kelas_ID:RL.wk,Semester:RL.sem,uji:!!uji,file:{name:f.name,data:await erBaca(f)}});rxBusySelesai();if(!uji)dl(r);
     const l=(t,a)=>a&&a.length?`<div><small>${t}: ${a.map(esc).join('; ')}</small></div>`:'';
     const pil=r.pilihanNilai?`<div><small${r.pilihanNilai.sumber==='template'?'':' style="color:var(--warn,#b36b00)"'}><b>Pilihan nilai:</b> ${r.pilihanNilai.sumber==='template'?'dibaca dari daftar tarik template ('+r.pilihanNilai.opsi.map(esc).join(', ')+')':'asumsi angka 1-4 (daftar tarik di template tidak terbaca)'}${r.pilihanNilai.catatan?'. '+esc(r.pilihanNilai.catatan):''}</small></div>`:'';
-    $('#erlap').innerHTML=`<p><b>${r.terisi} dari ${r.baris} baris ${uji?'dapat diisi.</b> Ini baru pemeriksaan, belum ada berkas yang diunduh.':'terisi.</b> File sudah diunduh.'}</p>${erDeteksiHtml(r.deteksi)}${pil}${erContohHtml(r.contoh,uji)}${erPeringatanHtml(r)}${l('Siswa tidak cocok',r.tanpaSiswa)}${l('Ekskul tidak ada di LMS',r.tanpaEkskul)}${l('Kelas digabung',r.kelasDipakai)}${l('Kelas LMS dilewati (hanya pemegang akun e-Rapor yang boleh menggabung)',r.kelasDilewati)}${l('Kelas gagal dibaca',r.kelasGagal)}${l('Nilai ekskul belum diisi',r.tanpaNilai)}${l('Nilai tidak ditulis (tidak ada di pilihan template)',r.nilaiTakDikenal||[])}`}
+    $('#erlap').innerHTML=`${erHasilKepala(r.terisi,r.baris,uji,'baris')}${erDeteksiHtml(r.deteksi)}${pil}${erContohHtml(r.contoh,uji)}${erPeringatanHtml(r)}${l('Siswa tidak cocok',r.tanpaSiswa)}${l('Ekskul tidak ada di LMS',r.tanpaEkskul)}${l('Kelas digabung',r.kelasDipakai)}${l('Kelas LMS dilewati (hanya pemegang akun e-Rapor yang boleh menggabung)',r.kelasDilewati)}${l('Kelas gagal dibaca',r.kelasGagal)}${l('Nilai ekskul belum diisi',r.tanpaNilai)}${l('Nilai tidak ditulis (tidak ada di pilihan template)',r.nilaiTakDikenal||[])}`}
   catch(e){rxBusySelesai();fail(e)}b.disabled=false}
 rlMenu('Wali Kelas','w-erapor','Bantuan e-Rapor','w-cetak');
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{ER.d=null;ER.cache={};ER.salin=[];ER.files=[];ER.tpFiles=[];ER.fkey=''});
