@@ -3591,9 +3591,10 @@ function nRataBaris(vals){const a=vals.map(v=>String(v).trim().replace(',','.'))
 /* Nilai rapor = (rata-rata formatif + STS + SAS) / 3. Kolom dikenali dari namanya: STS/UTS, SAS/UAS/PAS, selain itu = formatif.
    Komponen yang belum terisi dilewati (rata-rata dihitung dari komponen yang terisi). */
 const nJenisKol=n=>{const t=String(n).trim().toUpperCase();return /^(STS|UTS)(\b|\d|$)/.test(t)?'STS':/^(SAS|UAS|PAS)(\b|\d|$)/.test(t)?'SAS':'F'};
-const nBulat2=a=>a.length?String(Math.round(a.reduce((t,v)=>t+v,0)/a.length*100)/100):'';
-function nRR(names,vals){const g={F:[],STS:[],SAS:[]};names.forEach((n,j)=>{const x=String(vals[j]==null?'':vals[j]).trim().replace(',','.');if(x!==''&&isFinite(Number(x)))g[nJenisKol(n)].push(Number(x))});
-  return nBulat2(Object.keys(g).filter(k=>g[k].length).map(k=>g[k].reduce((t,v)=>t+v,0)/g[k].length))}
+const nBulat0=a=>a.length?String(Math.floor(a.reduce((t,v)=>t+v,0)/a.length+0.5+1e-9)):'';   // pembulatan half-up ke bilangan bulat
+function nRaw(names,vals){const g={F:[],STS:[],SAS:[]};names.forEach((n,j)=>{const x=String(vals[j]==null?'':vals[j]).trim().replace(',','.');if(x!==''&&isFinite(Number(x)))g[nJenisKol(n)].push(Number(x))});
+  const k=Object.keys(g).filter(q=>g[q].length).map(q=>g[q].reduce((t,v)=>t+v,0)/g[q].length);return k.length?k.reduce((t,v)=>t+v,0)/k.length:null}
+function nRR(names,vals){const r=nRaw(names,vals);return r===null?'':nBulat0([r])}
 function nStatus(){const e=$('#nstat');if(!e)return;e.textContent=NS.dirty?'Ada perubahan belum disimpan':'Tidak ada perubahan yang belum disimpan';e.classList.toggle('belum',!!NS.dirty)}
 function nRata(i){NS.dirty=true;NS.ver++;nStatus();const d=NS.nd,v=d.kol.map((c,j)=>{const e=$('#nv_'+i+'_'+j);return e?e.value:''}),t=$('#nr_'+i);if(t)t.textContent=nRR(d.kol.map(c=>c.nama),v)||'-'}
 function nAmbil(){const d=NS.nd;d.siswa.forEach((x,i)=>d.kol.forEach((c,j)=>{const e=$('#nv_'+i+'_'+j);if(e)d.nilai[x.Siswa_ID+'|'+c.nama]={Skor:e.value}}))}   // simpan dulu isian yang sedang diketik sebelum tabel digambar ulang
@@ -3704,7 +3705,7 @@ function wMapelDraw(){const d=NS.wmd,s=$('#wm');if(!d||!s||!$('#wb'))return;
   $('#wb').innerHTML=`<p><b>${esc(d.Mapel)}</b> &middot; ${esc(d.Kelas)} &middot; Tahun ajaran ${esc(d.Tahun_Ajaran)} &middot; Semester ${esc(d.Semester)}${d.Guru?' &middot; Guru: '+esc(d.Guru):''}</p>`+
    (d.siswa.length?`<div class="tw"><table><tr><th>NISN</th><th>Nama</th>${d.komponen.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Rata-rata</th></tr>`+
     d.siswa.map(x=>`<tr><td>${esc(x.NIS)}</td><td>${esc(x.Nama_Siswa)}</td>${x.nilai.map(n=>`<td>${v(n)}</td>`).join('')}<td><b>${v(nRR(d.komponen,x.nilai))}</b></td></tr>`).join('')+
-    `<tr><td colspan="${2+d.komponen.length}" style="text-align:right"><b>Rata-rata kelas</b> <small>(${d.terisi} dari ${d.siswa.length} siswa sudah bernilai)</small></td><td><b>${v(nBulat2(d.siswa.map(x=>Number(nRR(d.komponen,x.nilai))).filter((n,i)=>nRR(d.komponen,d.siswa[i].nilai)!=='')))}</b></td></tr></table></div>
+    `<tr><td colspan="${2+d.komponen.length}" style="text-align:right"><b>Rata-rata kelas</b> <small>(${d.terisi} dari ${d.siswa.length} siswa sudah bernilai)</small></td><td><b>${v(nBulat0(d.siswa.map(x=>nRaw(d.komponen,x.nilai)).filter(r=>r!==null)))}</b></td></tr></table></div>
     <p><small>Tanda "-" berarti guru mapel belum mengisi nilai itu. Rata-rata siswa dihitung dari kolom nilai yang sudah terisi.</small></p>`:'<div class="empty">Belum ada siswa di kelas ini.</div>')}
 async function wMuatSiswa(){if(!$('#ws'))return;   // panel Per siswa sudah ditinggalkan
   const k=NS.wk;NS.wlk=k;NS.wl=[];NS.ws='';$('#wb').innerHTML=rxAnim('muat','Memuat data');$('#ws').innerHTML='';
@@ -3725,7 +3726,7 @@ function wDraw(){const d=NS.wd,v=x=>x===''?'<span style="color:#8a9aa8">-</span>
   $('#wb').innerHTML=`<p><b>${esc(d.Nama_Siswa)}</b> &middot; NISN ${esc(d.NIS)} &middot; ${esc(d.Kelas)} &middot; Tahun ajaran ${esc(d.Tahun_Ajaran)} &middot; Semester ${esc(d.Semester)}</p>
   <div class="tw"><table><tr><th>Mata Pelajaran</th><th>Guru</th>${d.komponen.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Rata-rata</th></tr>`+
   d.mapel.map(m=>`<tr><td>${esc(m.Mapel)}</td><td><small>${esc(m.Guru)}</small></td>${m.nilai.map(n=>`<td>${v(n)}</td>`).join('')}<td><b>${v(nRR(d.komponen,m.nilai))}</b></td></tr>`).join('')+
-  `<tr><td colspan="${2+d.komponen.length}" style="text-align:right"><b>Rata-rata keseluruhan</b></td><td><b>${v(nBulat2(d.mapel.map(m=>nRR(d.komponen,m.nilai)).filter(x=>x!=='').map(Number)))}</b></td></tr></table></div>
+  `<tr><td colspan="${2+d.komponen.length}" style="text-align:right"><b>Rata-rata keseluruhan</b></td><td><b>${v(nBulat0(d.mapel.map(m=>nRaw(d.komponen,m.nilai)).filter(r=>r!==null)))}</b></td></tr></table></div>
   <p><small>Tanda "-" berarti guru mapel belum mengisi nilai itu. Rata-rata mapel dihitung dari kolom nilai yang sudah terisi. Kolom nilai dibuat oleh guru mata pelajaran (Tugas 1, Capaian 1, dst).</small></p>
   <p><button class="btn" onclick="wUnduh(this)">Unduh Excel</button></p>`}
 function dl(r){const bin=atob(r.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
