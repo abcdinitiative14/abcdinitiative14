@@ -20788,6 +20788,10 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
 .bt-ajar div{display:flex;gap:6px}.bt-ajar button{border:1px solid var(--ln);border-radius:999px;padding:6px 12px;background:var(--soft);color:var(--a);font:600 12px inherit;cursor:pointer}
 #bt-saran{display:flex;flex-direction:column;gap:4px;margin:0 10px 6px}#bt-saran:empty{display:none}
 #bt-saran button{text-align:left;border:1px solid var(--ln);background:#fff;color:var(--a);border-radius:10px;padding:5px 10px;font:600 12px inherit;font-family:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-arah{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:38px;padding:10px;background:var(--soft);border:1px solid var(--ln);border-radius:14px;font-size:12px}
+.bt-arah span{flex:1 1 100%;line-height:1.45}
+.bt-arah button{border:1px solid var(--a);border-radius:999px;padding:7px 12px;background:#fff;color:var(--a);font:600 12px inherit;font-family:inherit;cursor:pointer}
+.bt-arah button:first-of-type{background:var(--gr);color:#fff;border-color:transparent}
 </style>
 
 <script>
@@ -20975,7 +20979,90 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
     pesan('Semester yang mana?');
     opsi(['Ganjil','Genap'].map(x => [x, () => panggil('b.nilaiCek', { Semester: x }, d => { pesan(d.teks); opsi([['Tanya hal lain', menu]]); })])); gulir();
   }
-  function jawab(f, diketik){ if (f[0] !== 'kendala') topikAkhir = f[0]; if (!diketik) pesan(f[1], true); pesan(f[3]); const m = log.lastChild; opsi((f[0] === 'ujian' ? [['Periksa ujian saya', cekUjian]] : f[0] === 'rapor' ? [['Cek status nilai saya', cekNilai]] : []).concat(f === BT_SEGAR ? [] : [['Sudah dicoba, belum sesuai', () => { catat(); jawab(BT_SEGAR); }]]).concat([['Tanya hal lain', menu], ['Hubungi admin', keAdmin]])); log.scrollTop += m.getBoundingClientRect().top - log.getBoundingClientRect().top - 8; }
+  /* ===== arahkan ke menu yang dibahas =====
+     Kiri: judul pertanyaan di BT_FAQ (atau nama di BT_MENU). Kanan: [nama yang ditampilkan, kode halaman #/dashboard/<kode>, tab (opsional)].
+     Tombol hanya muncul bila menu itu ada di sidebar pengguna. Mematikan pindah otomatis (tombol tetap ada): BT_JEDA = 0 */
+  const BT_JEDA = 3;
+  const MAPEL = ['Mata Pelajaran','g-mapel'];
+  const BT_ARAH = {
+    'Alur dan fitur Mata Pelajaran (materi dan tugas)': MAPEL,
+    'Bagaimana alur tugas sampai dinilai?': MAPEL,
+    'Booking Labkom': ['Booking Labkom','g-lab'],
+    'Membuat Sertifikat': ['Sertifikat','g-sert'],
+    'Generator Prompt': ['Generator Prompt','g-prompt'],
+    'Menulis Artikel': ['Artikel','artikel'],
+    'Rapor Tahfidz': ['Rapor Tahfidz','g-tahfidz'],
+    'Komentar ICP dan Rapor ICP': ['Komentar ICP','g-icp'],
+    'Alur dan fitur wali kelas': ['Ringkasan Kelas','w-ringkasan'],
+    'Bagaimana cara membuat ujian?': MAPEL,
+    'Bagaimana cara mengimpor soal?': MAPEL,
+    'Bagaimana memakai Bank Soal?': ['Bank Soal','g-bank'],
+    'Murid ingin mengerjakan ulang': MAPEL,
+    'Bagaimana alur remedial?': MAPEL,
+    'Kunci jawaban salah, bagaimana?': MAPEL,
+    'Bagaimana menilai soal uraian?': MAPEL,
+    'Ujian untuk banyak siswa sekaligus (lebih dari 100)': MAPEL,
+    'Memasukkan hasil ujian ke daftar nilai': MAPEL,
+    'Mengunduh hasil, statistik, atau mencetak soal': MAPEL,
+    'Bagaimana mengisi nilai?': ['Input Nilai','g-nilai'],
+    'Bagaimana mengimpor form nilai?': ['Impor Form Nilai','g-impor'],
+    'Bagaimana mengirim nilai ke wali kelas?': ['Kirim Nilai','g-status'],
+    'Mengapa nilai tidak bisa diubah?': ['Kirim Nilai','g-status'],
+    'Nilai saya dikembalikan wali kelas': ['Input Nilai','g-nilai'],
+    'Bagaimana mengisi Tujuan Pembelajaran (TP)?': ['Tujuan Pembelajaran','g-tp'],
+    'Bagaimana menerima nilai dari guru?': ['Terima Nilai','w-status'],
+    'Bagaimana mencetak rapor?': ['Cetak Rapor','w-cetak'],
+    'Bagaimana Nilai Akhir rapor semester dihitung?': ['Pengaturan Rapor','w-binaan','set'],
+    'Bagaimana mengisi catatan wali kelas dan kehadiran?': ['Catatan Wali Kelas','w-binaan','cat'],
+    'Guru mapel belum mengirim nilai': ['Pantau Kirim Nilai','w-pengingat'],
+    'Salah impor nilai mapel lain': ['Bersihkan Nilai Mapel','w-bersih']
+  };
+  Object.keys(BT_MENU).forEach(k => { BT_ARAH[BT_MENU[k][0]] = [BT_MENU[k][0], k]; });
+  /* boleh dibuka = ada di sidebar pengguna (dsGroups sudah menyaring Tahfidz, ICP, dan menu per peran) */
+  function bolehBuka(kode){
+    if (typeof go !== 'function' || typeof MENU !== 'object' || !MENU[peran()]) return false;
+    let ada = MENU[peran()];
+    try { if (typeof dsGroups === 'function') ada = dsGroups(peran(), ada).flatMap(g => g.items); } catch (e) {}
+    const k = kode === 'g-nilai' ? 'g-mapel' : kode;
+    return ada.some(x => x[0] === k);
+  }
+  function bukaMenu(kode, tab){
+    if (!tab) return go('#/dashboard/' + kode);
+    go('#/dashboard/w-binaan/rapor');
+    if (typeof wrTab === 'function') wrTab(tab);
+  }
+  let batalPindah = () => {};
+  function arahkan(judul){
+    batalPindah();
+    const a = BT_ARAH[judul]; if (!a || isAdmin()) return null;
+    const [nama, kode, tab] = a;
+    if (!bolehBuka(kode)) return null;
+    if (!tab && String(typeof CUR === 'undefined' ? '' : CUR) === '#/dashboard/' + kode) return null;
+    const w = el('div','bt-arah'), info = el('span'), ya = el('button','','Buka sekarang'), tidak = el('button','','Batal');
+    ya.type = tidak.type = 'button';
+    let sisa = BT_JEDA, t = 0;
+    const henti = () => { clearInterval(t); t = 0; tidak.remove(); info.textContent = 'Menu terkait: ' + nama; ya.textContent = 'Buka ' + nama; };
+    const pergi = () => {
+      henti();
+      try { bukaMenu(kode, tab); }
+      catch (e) { console.warn(e); info.textContent = 'Menu ' + nama + ' belum bisa dibuka. Silakan buka dari menu samping.'; return; }
+      if (innerWidth <= 520) tutup();
+    };
+    ya.onclick = pergi; tidak.onclick = henti;
+    w.append(info, ya, tidak);
+    batalPindah = () => { if (t) henti(); };
+    if (BT_JEDA > 0) {
+      const tulis = () => { info.textContent = 'Membuka ' + nama + ' dalam ' + sisa + ' detik. Simpan dulu isian yang belum disimpan.'; };
+      tulis();
+      t = setInterval(() => {
+        if (!w.isConnected || box.style.display !== 'flex') return henti();
+        if (--sisa <= 0) return pergi();
+        tulis();
+      }, 1000);
+    } else henti();
+    return w;
+  }
+  function jawab(f, diketik){ if (f[0] !== 'kendala') topikAkhir = f[0]; if (!diketik) pesan(f[1], true); pesan(f[3]); const m = log.lastChild, ar = arahkan(f[1]); if (ar) log.appendChild(ar); opsi((f[0] === 'ujian' ? [['Periksa ujian saya', cekUjian]] : f[0] === 'rapor' ? [['Cek status nilai saya', cekNilai]] : []).concat(f === BT_SEGAR ? [] : [['Sudah dicoba, belum sesuai', () => { catat(); jawab(BT_SEGAR); }]]).concat([['Tanya hal lain', menu], ['Hubungi admin', keAdmin]])); log.scrollTop += m.getBoundingClientRect().top - log.getBoundingClientRect().top - 8; }
   function keAdmin(){
     catat();
     pesan('Untuk kendala ini, silakan hubungi admin sekolah. Sertakan kelas, mapel, langkah yang dilakukan, dan tangkapan layar pesan yang muncul.');
@@ -20991,7 +21078,7 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
   const BT_TOPIK = [['\u{1F4DA}','Materi dan Tugas','Alur mapel dan penilaian','ajar'], ['\u{1F4DD}','Ujian','Soal, remedial, koreksi','ujian'], ['\u{1F4CA}','Nilai dan Rapor','Kirim, status, cetak','rapor'], ['\u{1F9E9}','Fitur lain','Tahfidz, ICP, Labkom','fitur'], ['\u{1F504}','Kendala','Muat ulang, login, berkas','kendala']];
   let topikAkhir = '';
   const halaman = () => { const k = String(typeof CUR === 'undefined' ? '' : CUR).replace(/^#?\/?/,'').split('/')[1] || ''; return BT_MENU[k] && (isWali() || k.indexOf('w-') !== 0) ? BT_MENU[k] : null; };
-  function tentang(m){ topikAkhir = m[7]; pesan('Tentang ' + m[0], true); pesan(teksMenu(m)); const b = log.lastChild;
+  function tentang(m){ topikAkhir = m[7]; pesan('Tentang ' + m[0], true); pesan(teksMenu(m)); const b = log.lastChild, ar = arahkan(m[0]); if (ar) log.appendChild(ar);
     opsi((m[7] === 'rapor' ? [['Cek status nilai saya', cekNilai]] : m[0] === 'Mata Pelajaran' ? [['Periksa ujian saya', cekUjian]] : []).concat([['Pertanyaan terkait', () => topik(m[7], m[0])], ['Semua menu', daftarMenu], ['Tanya hal lain', menu]]));
     log.scrollTop += b.getBoundingClientRect().top - log.getBoundingClientRect().top - 8; }
   function daftarMenu(){ pesan('Pilih menu:'); opsi(Object.keys(BT_MENU).filter(k => isWali() || k.indexOf('w-') !== 0).map(k => [BT_MENU[k][0], () => tentang(BT_MENU[k])])); gulir(); }
@@ -21064,7 +21151,7 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
     h.appendChild(k); log.appendChild(h); log.scrollTop = 0;
   }
   box.querySelector('#bt-form').onsubmit = e => {
-    e.preventDefault();
+    e.preventDefault(); batalPindah();
     const q = inp.value.trim(); if (!q || isAdmin()) return; inp.value = ''; pesan(q, true); ketikan = q;
     const g = BT_GALAT.find(x => rapi(q).indexOf(rapi(x[0])) >= 0);
     if (g) { pesan('## Artinya\n' + g[1]); return opsi([['Tanya hal lain', menu], ['Hubungi admin', keAdmin]]); }
@@ -21082,12 +21169,13 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
   const saran = box.querySelector('#bt-saran');
   const bersih = () => { saran.textContent = ''; };
   inp.addEventListener('input', () => {
-    bersih(); const q = inp.value.trim(); if (q.length < 4) return;
+    batalPindah(); bersih(); const q = inp.value.trim(); if (q.length < 4) return;
     const r = cari(q, isWali(), topikAkhir); if (r.lemah) return;
     r.hasil.slice(0,3).forEach(f => { const b = el('button','',f[1]); b.type = 'button'; b.onclick = () => { inp.value = ''; bersih(); ketikan = ''; jawab(f); }; saran.appendChild(b); });
   });
   box.querySelector('#bt-form').addEventListener('submit', bersih);
-  const tutup = () => { box.style.display = 'none'; };
+  const tutup = () => { batalPindah(); box.style.display = 'none'; };
+  box.addEventListener('click', e => { if (!e.target.closest('.bt-arah')) batalPindah(); }, true);
   btn.onclick = () => { const buka = box.style.display !== 'flex'; box.style.display = buka ? 'flex' : 'none'; if (buka) { if (!log.children.length || log.querySelector('.bt-halo')) awal(); if (innerWidth > 520) inp.focus(); } };
   box.querySelector('#bt-x').onclick = tutup;
   box.querySelector('#bt-back').onclick = awal;
