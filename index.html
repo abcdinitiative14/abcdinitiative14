@@ -14062,7 +14062,7 @@ ol.mmal b{display:block;color:var(--teal)}
   var _od = openDash;
   openDash = function (m) {
     var u = S.user || {};
-    MENU.Admin = u.super ? ADMIN_BASE.concat([['sa-cabang', 'Cabang']])
+    MENU.Admin = u.super ? ADMIN_BASE.concat([['sa-cabang', 'Cabang'], ['sa-rapor', 'Pusat Pengaturan Rapor']])
       : (BOOT.superOn ? ADMIN_BASE.filter(function (x) { return GLOBAL_MENU.indexOf(x[0]) < 0; }) : ADMIN_BASE);
     _od(m);
     if (u.super) supBar(m);
@@ -16454,20 +16454,50 @@ rlMenu('Wali Kelas','w-ekskul','Impor Nilai Ekskul','w-presensi');
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{NWU.mapel=[];NWU.wb=null;NWU.batch=null;NWU.kelasTeks={};NBU.baris=[];NBU.pilih={};NBU.siap=null;NWU.kelasAdmin=[];NWU.admin=false;EKU.kelas=[];EKU.hasil=null;EKU.rencana=null;PSU.kelas=[];PSU.hasil=null;PSU.cocok=null;PSU.siswa=[]});
 Object.assign(VIEWS,{'w-impor':vWImpor,'w-bersih':vWBersih,'a-impor':vAImpor,'w-presensi':vWPresensi,'w-ekskul':vWEkskul,'a-ekskul':vAEkskul});
 </script>
+<style>
+/* Bantuan e-Rapor (revisi 43): gaya mengikuti TemaDashboard (var --g --mist --line --sun --teal, kartu putih bersudut bulat, tombol pil) */
+#rlbox .erbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;margin-bottom:14px;background:#fff;border-radius:18px;box-shadow:0 8px 24px -18px rgba(10,37,64,.45)}
+#rlbox .erl{width:100%;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#5b7083}
+.erchip{border:1px solid var(--line,#d9e2e4);background:var(--mist,#f3f8f8);color:var(--ink,#1f2933);border-radius:99px;padding:8px 16px;min-height:40px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s,color .2s,transform .15s}
+.erchip:hover{background:var(--sun,#ffe9a8);transform:translateY(-1px)}
+.erchip:focus-visible{outline:3px solid var(--teal,#0b7c84);outline-offset:2px}
+.erchip.on{background:var(--g,#0b7c84);color:#fff;border-color:transparent}
+.erchip small{margin-left:6px;opacity:.8;font-weight:500}
+#rlbox .erinfo{width:100%;font-size:13px;line-height:1.5;color:#5b7083}
+#rlbox .erstat{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+#rlbox .erstat span{padding:3px 12px;border-radius:99px;background:var(--mist,#f3f8f8);color:var(--teal,#0b7c84);font-size:12.5px;font-weight:700}
+#rlbox .erwarn{width:100%;font-size:13px;color:var(--bad,#b3261e)}
+#rlbox .erkel{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--mist,#f3f8f8);color:var(--teal,#0b7c84);font-size:12px;font-weight:700;white-space:nowrap}
+#rlbox .tabs{flex-wrap:wrap;margin-bottom:12px}
+#rlbox .tabs a{text-decoration:none;cursor:pointer}#rlbox .tabs a.on{color:#fff}
+#rlbox .ercari{width:100%;max-width:340px;margin:0 0 10px;padding:9px 14px;border-radius:99px}
+#rlbox .tw.erscroll{overflow:auto;max-height:68vh;padding:0}
+#rlbox .erscroll th{position:sticky;top:0;z-index:2;background:#f1f8f8}
+#rlbox .erscroll td,#rlbox .erscroll th{padding-left:12px;padding-right:12px}
+#rlbox .erno td:nth-child(2),#rlbox .erno th:nth-child(2){position:sticky;left:0;z-index:1;background:#fff;min-width:130px;box-shadow:6px 0 8px -8px rgba(6,66,72,.45)}
+#rlbox .erno th:nth-child(2){z-index:3;background:#f1f8f8}
+#rlbox td.erc{white-space:normal;min-width:110px;max-width:380px;line-height:1.45;vertical-align:top}
+#rlbox td.erc:hover{background:#e6f6f4}
+#rlbox input[disabled]{background:var(--mist,#f3f8f8);color:#5b7083;cursor:not-allowed}
+#rlbox .erfade{animation:erFade .25s ease-out}
+@keyframes erFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:760px){.erchip{flex:1 1 auto;text-align:center}#rlbox .tw.erscroll{max-height:60vh}#rlbox .ercari{max-width:none}#rlbox .erbar{padding:12px}}
+@media(prefers-reduced-motion:reduce){#rlbox .erfade{animation:none}.erchip{transition:none}.erchip:hover{transform:none}}
+</style>
 <script>
 /* ===== BANTUAN E-RAPOR (wali kelas): data berurutan seperti layar e-rapor, salin satu klik, nilai ekskul, isi template ekskul =====
    Include SETELAH RaporLanjutUI (memakai RL, rlBar, rlMenu) dan api, MT, esc, $, toast, fail, dl dari Index. Menu disisipkan otomatis.
    REVISI 41 (butir 3): tombol "Periksa dulu" (tanpa mengunduh), tampilan kolom template yang terbaca, contoh isian, dan peringatan pemeriksaan hasil. */
-const ER={tab:'nilai',lihat:'',lihatK:'',d:null,mapel:'',salin:[],files:[],tpFiles:[],tpTanda:true,tpPilih:{},fkey:''};
+const ER={tab:'nilai',cari:'',lihat:'',lihatK:'',d:null,mapel:'',salin:[],files:[],tpFiles:[],tpTanda:true,tpPilih:{},fkey:''};
 const erTabs=[['nilai','Nilai Rapor'],['tp','TP'],['hadir','Kehadiran'],['catatan','Catatan Wali Kelas'],['kokur','Kokurikuler'],['ekskul','Ekskul'],['templat','Isi Template Excel']];
 function vWErapor(){
-  MT(`<h2>Bantuan Input e-Rapor</h2><p><small>Dua cara: (1) <b>Isi template Excel</b>: TP, nilai rapor (dengan tanda T/R per TP), dan nilai ekskul diisikan otomatis ke template impor asli dari e-Rapor, lalu diunduh dan diimpor; buka tab <b>Isi Template Excel</b>. (2) <b>Salin per sel</b>: untuk TP (tab <b>TP</b>, pilih mapel lewat dropdown) dan bagian yang tidak punya template impor di e-Rapor (deskripsi capaian, kehadiran, catatan wali kelas, kokurikuler), data disusun seperti layar e-Rapor: klik sebuah sel untuk menyalinnya, lalu tempel di e-Rapor.</small></p><div id="rlbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="rlbox" style="margin-top:12px"></div>`);
+  MT(`<h2>Bantuan Input e-Rapor</h2><details style="margin:6px 0 12px"><summary style="cursor:pointer;font-weight:600;color:var(--teal)">Cara memakai Bantuan e-Rapor</summary><p><small>Dua cara: (1) <b>Isi template Excel</b>: TP, nilai rapor (dengan tanda T/R per TP), dan nilai ekskul diisikan otomatis ke template impor asli dari e-Rapor, lalu diunduh dan diimpor; buka tab <b>Isi Template Excel</b>. (2) <b>Salin per sel</b>: untuk TP (tab <b>TP</b>, pilih mapel lewat dropdown) dan bagian yang tidak punya template impor di e-Rapor (deskripsi capaian, kehadiran, catatan wali kelas, kokurikuler), data disusun seperti layar e-Rapor: klik sebuah sel untuk menyalinnya, lalu tempel di e-Rapor.</small></p></details><div id="rlbar" class="row" style="gap:8px;flex-wrap:wrap"></div><div id="rlbox" style="margin-top:12px"></div>`);
   rlBar('erMuat').then(ok=>{if(ok)erMuat()})}
 const erTerap=(d,k,s)=>{ER.d=d;if(ER.fkey!==k+'|'+s){ER.files=[];ER.tpFiles=[];ER.tpPilih={};ER.fkey=k+'|'+s}if(!d.mapel.some(m=>m.Mapel_ID===ER.mapel))ER.mapel=d.mapel[0]?d.mapel[0].Mapel_ID:'';erGambar()};
 // tanpaCache=true: lewati data simpanan (dipakai setelah menyimpan dan tombol Coba lagi). Tanpa itu, data kunjungan sebelumnya tampil dulu lalu disegarkan di belakang layar.
 async function erMuat(tanpaCache){const k=RL.wk,s=RL.sem;if(ER.lihatK!==k){ER.lihat='';ER.lihatK=k}const lh=ER.lihat,kc=k+'|'+s+'|'+lh;ER.cache=ER.cache||{};   // Lihat dikembalikan ke kelas binaan bila kelas berganti
   const ada=tanpaCache!==true&&!!ER.cache[kc];
-  if(ada)erTerap(ER.cache[kc],k,s);else $('#rlbox').innerHTML=rxAnim('muat','Memuat data');
+  if(ada)erTerap(ER.cache[kc],k,s);else $('#rlbox').innerHTML=(ER.d&&ER.d.boleh&&String(ER.fkey).indexOf(k+'|')===0?erLihatBar(ER.d,lh):'')+rxAnim('muat',lh==='*'?'Memuat data semua kelas satu tingkat':lh?'Memuat data kelas pilihan':'Memuat data kelas','Mohon tunggu sebentar');
   const lambat=setTimeout(()=>{if(!ada&&RL.wk===k&&RL.sem===s&&ER.lihat===lh&&$('#rlbox')&&!ER.cache[kc])$('#rlbox').innerHTML='<div class="empty">Server lambat merespons. <button class="btn sm" onclick="erMuat(true)">Coba lagi</button></div>'},25000);
   try{const d=await api('w.erData',{Kelas_ID:k,Semester:s,Lihat:lh});clearTimeout(lambat);ER.cache[kc]=d;if(RL.wk!==k||RL.sem!==s||ER.lihat!==lh||!$('#rlbox'))return;
     const a=document.activeElement;if(ada&&a&&a.closest&&a.closest('#rlbox')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;   // jangan menimpa isian yang sedang diketik
@@ -16475,29 +16505,34 @@ async function erMuat(tanpaCache){const k=RL.wk,s=RL.sem;if(ER.lihatK!==k){ER.li
   catch(e){clearTimeout(lambat);if($('#rlbox')&&!ada&&ER.lihat===lh)$('#rlbox').innerHTML='<div class="empty">Gagal memuat. <button class="btn sm" onclick="erMuat(true)">Coba lagi</button></div>';fail(e)}}
 // REVISI 43: pilihan cakupan data, hanya muncul untuk wali kelas yang ditunjuk admin sebagai pemegang akun e-Rapor (server yang memutuskan: d.boleh)
 function erLihat(v){ER.lihat=v;erMuat()}
-function erLihatBar(d){const L=d.kelasTingkat||[];if(!d.boleh||L.length<2)return '';
-  const I=d.tpInfo||{},sendiri=L.find(c=>c.Kelas_ID===RL.wk),lain=L.filter(c=>c.Kelas_ID!==RL.wk).sort((a,b)=>String(a.Nama_Kelas).localeCompare(String(b.Nama_Kelas),'id',{numeric:true}));
-  const o=[['','Kelas binaan saya'+(sendiri?' ('+sendiri.Nama_Kelas+')':'')],['*','Semua kelas tingkat '+(I.tingkat||'')+' ('+L.length+' kelas)']].concat(lain.map(c=>[c.Kelas_ID,c.Nama_Kelas]));
-  const gagal=(d.kelasGagal||[]).length?`<div><small style="color:var(--bad)">Kelas tidak bisa dibaca: ${d.kelasGagal.map(esc).join('; ')}</small></div>`:'';
-  return `<div style="padding:10px 12px;margin-bottom:12px;border:1px solid var(--line,#cfe3e0);border-radius:10px;background:var(--mist,#eef8f6)"><label>Tampilkan data: <select onchange="erLihat(this.value)">${o.map(([v,n])=>`<option value="${esc(v)}" ${v===(d.Lihat||'')?'selected':''}>${esc(n)}</option>`).join('')}</select></label> <small>Anda ditunjuk admin sebagai pemegang akun e-Rapor, jadi bisa melihat data satu tingkat. Sedang tampil: <b>${esc(d.Kelas)}</b> (${d.siswa.length} siswa).</small>${gagal}</div>`}
+function erLihatBar(d,tunggu){const L=d.kelasTingkat||[];if(!d.boleh||L.length<2)return '';
+  const I=d.tpInfo||{},aktif=tunggu!==undefined?tunggu:(d.Lihat||''),sendiri=L.find(c=>c.Kelas_ID===RL.wk),lain=L.filter(c=>c.Kelas_ID!==RL.wk).sort((a,b)=>String(a.Nama_Kelas).localeCompare(String(b.Nama_Kelas),'id',{numeric:true}));
+  const chip=(v,n,sub)=>`<button type="button" class="erchip ${v===aktif?'on':''}" aria-pressed="${v===aktif}" onclick="erLihat('${esc(v)}')">${esc(n)}${sub?`<small>${esc(sub)}</small>`:''}</button>`;
+  const chips=chip('','Kelas binaan saya',sendiri?sendiri.Nama_Kelas:'')+chip('*','Semua kelas tingkat '+(I.tingkat||''),L.length+' kelas')+lain.map(c=>chip(c.Kelas_ID,c.Nama_Kelas)).join('');
+  const stat=tunggu!==undefined?'':`<div class="erstat"><span>${esc(d.Kelas)}</span><span>${d.siswa.length} siswa</span><span>${(d.kelasDipakai||[]).length} kelas</span></div>`;
+  const gagal=(d.kelasGagal||[]).length&&tunggu===undefined?`<div class="erwarn" role="alert">Kelas ini tidak bisa dibaca: ${d.kelasGagal.map(esc).join('; ')}</div>`:'';
+  return `<div class="erbar erfade"><div class="erl">Data yang ditampilkan</div>${chips}<div class="erinfo">Anda ditunjuk admin sebagai pemegang akun e-Rapor, jadi bisa melihat data satu tingkat untuk membantu input e-Rapor.</div>${stat}${gagal}</div>`}
 function erS(t){ER.salin.push(String(t==null?'':t));return ER.salin.length-1}
 function erC(t,cls){const x=String(t==null?'':t);return `<td class="erc ${cls||''}" title="Klik untuk menyalin" onclick="erSalin(${erS(x)},this)" style="cursor:pointer">${esc(x)||'<small>-</small>'}</td>`}
 async function erSalin(i,td){const t=ER.salin[i];
   try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(x){}a.remove()}
   if(td){td.style.background='#c9f3ee';setTimeout(()=>{td.style.background=''},700)}toast('Disalin')}
 function erGambar(){const d=ER.d;ER.salin=[];
-  const tabs=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${erTabs.map(([k,n])=>`<button class="btn sm ${ER.tab===k?'':'ghost'}" onclick="ER.tab='${k}';erGambar()">${n}</button>`).join('')}</div>`;
-  const multi=(d.kelasDipakai||[]).length>1,KH=multi?'<th>Kelas</th>':'',K=x=>multi?`<td>${esc(x.Kelas)}</td>`:'';
+  const tabs=`<div class="tabs" role="tablist">${erTabs.map(([k,n])=>`<a href="javascript:void 0" role="tab" aria-selected="${ER.tab===k}" class="${ER.tab===k?'on':''}" onclick="ER.tab='${k}';erGambar()">${n}</a>`).join('')}</div>`;
+  const multi=(d.kelasDipakai||[]).length>1,KH=multi?'<th>Kelas</th>':'',K=x=>multi?`<td><span class="erkel">${esc(x.Kelas)}</span></td>`:'';
   let h='';const sis=d.siswa;
   if(ER.tab==='nilai'){const m=d.mapel.find(x=>x.Mapel_ID===ER.mapel);
-    h=erPengumuman()+`<p>Mata pelajaran: <select onchange="ER.mapel=this.value;erGambar()">${d.mapel.map(x=>`<option value="${esc(x.Mapel_ID)}" ${x.Mapel_ID===ER.mapel?'selected':''}>${esc(x.Mapel)}</option>`).join('')}</select></p>`+(m?`<div class="tw"><table><tr><th>No</th><th>Nama siswa</th>${KH}<th>NISN</th><th>Nilai</th><th>Deskripsi capaian tertinggi</th><th>Deskripsi capaian terendah</th></tr>${sis.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.Nama_Siswa)}</td>${K(x)}<td>${esc(x.NIS)}</td>${erC(m.nilai[x.Siswa_ID])}${erC(m.tinggi[x.Siswa_ID])}${erC(m.rendah[x.Siswa_ID])}</tr>`).join('')}</table></div>`:'<p>Belum ada mata pelajaran.</p>')+`<p><small>Deskripsi diambil dari Capaian Otomatis (tanda T/R guru). Terapkan dulu di menu Capaian Otomatis bila masih kosong. Mapel ICP tidak ikut.</small></p>`}
+    h=erPengumuman()+`<p>Mata pelajaran: <select onchange="ER.mapel=this.value;erGambar()">${d.mapel.map(x=>`<option value="${esc(x.Mapel_ID)}" ${x.Mapel_ID===ER.mapel?'selected':''}>${esc(x.Mapel)}</option>`).join('')}</select></p>`+(m?`<div class="tw erscroll"><table class="erno"><tr><th>No</th><th>Nama siswa</th>${KH}<th>NISN</th><th>Nilai</th><th>Deskripsi capaian tertinggi</th><th>Deskripsi capaian terendah</th></tr>${sis.map((x,i)=>`<tr data-n="${esc(String(x.Nama_Siswa).toLowerCase())}"><td>${i+1}</td><td>${esc(x.Nama_Siswa)}</td>${K(x)}<td>${esc(x.NIS)}</td>${erC(m.nilai[x.Siswa_ID])}${erC(m.tinggi[x.Siswa_ID])}${erC(m.rendah[x.Siswa_ID])}</tr>`).join('')}</table></div>`:'<p>Belum ada mata pelajaran.</p>')+`<p><small>Deskripsi diambil dari Capaian Otomatis (tanda T/R guru). Terapkan dulu di menu Capaian Otomatis bila masih kosong. Mapel ICP tidak ikut.</small></p>`}
   else if(ER.tab==='tp')h=erTpTabHtml(d);
-  else if(ER.tab==='hadir')h=`<div class="tw"><table><tr><th>No</th><th>Nama siswa</th>${KH}<th>NISN</th><th>Sakit</th><th>Izin</th><th>Tanpa keterangan</th></tr>${sis.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.Nama_Siswa)}</td>${K(x)}<td>${esc(x.NIS)}</td>${erC(x.s===''?0:x.s)}${erC(x.i===''?0:x.i)}${erC(x.a===''?0:x.a)}</tr>`).join('')}</table></div>`;
-  else if(ER.tab==='catatan')h=`<div class="tw"><table><tr><th>No</th><th>Nama siswa</th>${KH}<th>NISN</th><th>Catatan wali kelas</th></tr>${sis.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.Nama_Siswa)}</td>${K(x)}<td>${esc(x.NIS)}</td>${erC(x.c)}</tr>`).join('')}</table></div>`;
-  else if(ER.tab==='kokur')h=`<div class="tw"><table><tr><th>No</th><th>Nama siswa</th>${KH}<th>Kokurikuler</th></tr>${sis.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.Nama_Siswa)}</td>${K(x)}${erC(x.kokur)}</tr>`).join('')}</table></div><p><small>Tema, kegiatan, dan kelompok kokurikuler didaftarkan dulu oleh admin di e-Rapor (Data Kokurikuler).</small></p>`;
+  else if(ER.tab==='hadir')h=`<div class="tw erscroll"><table class="erno"><tr><th>No</th><th>Nama siswa</th>${KH}<th>NISN</th><th>Sakit</th><th>Izin</th><th>Tanpa keterangan</th></tr>${sis.map((x,i)=>`<tr data-n="${esc(String(x.Nama_Siswa).toLowerCase())}"><td>${i+1}</td><td>${esc(x.Nama_Siswa)}</td>${K(x)}<td>${esc(x.NIS)}</td>${erC(x.s===''?0:x.s)}${erC(x.i===''?0:x.i)}${erC(x.a===''?0:x.a)}</tr>`).join('')}</table></div>`;
+  else if(ER.tab==='catatan')h=`<div class="tw erscroll"><table class="erno"><tr><th>No</th><th>Nama siswa</th>${KH}<th>NISN</th><th>Catatan wali kelas</th></tr>${sis.map((x,i)=>`<tr data-n="${esc(String(x.Nama_Siswa).toLowerCase())}"><td>${i+1}</td><td>${esc(x.Nama_Siswa)}</td>${K(x)}<td>${esc(x.NIS)}</td>${erC(x.c)}</tr>`).join('')}</table></div>`;
+  else if(ER.tab==='kokur')h=`<div class="tw erscroll"><table class="erno"><tr><th>No</th><th>Nama siswa</th>${KH}<th>Kokurikuler</th></tr>${sis.map((x,i)=>`<tr data-n="${esc(String(x.Nama_Siswa).toLowerCase())}"><td>${i+1}</td><td>${esc(x.Nama_Siswa)}</td>${K(x)}${erC(x.kokur)}</tr>`).join('')}</table></div><p><small>Tema, kegiatan, dan kelompok kokurikuler didaftarkan dulu oleh admin di e-Rapor (Data Kokurikuler).</small></p>`;
   else if(ER.tab==='templat')h=erTemplatHtml();
   else h=erEkskulHtml(d);
-  $('#rlbox').innerHTML=erLihatBar(d)+tabs+h}
+  const cari=['nilai','hadir','catatan','kokur','ekskul'].indexOf(ER.tab)>=0&&sis.length>10?`<input type="search" class="ercari" placeholder="Cari nama siswa..." aria-label="Cari nama siswa" value="${esc(ER.cari)}" oninput="erCari(this.value)">`:'';
+  $('#rlbox').innerHTML=erLihatBar(d)+tabs+`<div class="erfade">${cari}${h}</div>`;erCariTerap()}
+function erCari(v){ER.cari=String(v||'');erCariTerap()}
+function erCariTerap(){const q=ER.cari.toLowerCase().trim();document.querySelectorAll('#rlbox tr[data-n]').forEach(r=>{r.style.display=!q||r.dataset.n.indexOf(q)>=0?'':'none'})}
 // pengumuman di atas tab Nilai Rapor: arahkan ke tab Isi Template Excel (sebelumnya bagian itu tersembunyi di dasar halaman)
 function erPengumuman(){return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border:1px solid var(--line,#cfe3e0);border-radius:10px;background:var(--mist,#eef8f6)"><span><b>Mau langsung mengisi Excel e-Rapor?</b> Nilai dan tanda T/R bisa diisikan otomatis ke template impor dari e-Rapor.</span><button class="btn sm" onclick="ER.tab='templat';erGambar()">Isi Template Excel</button></div>`}
 // tab Isi Template Excel: template nilai rapor (banyak berkas) dan petunjuk ke template ekskul
@@ -16655,11 +16690,11 @@ async function erTpJalan(b){const k=RL.wk,s=RL.sem,F=ER.tpFiles.filter(f=>f.pili
     toast(ok+' berkas diunduh'+(gagal?', '+gagal+' belum (pilih TP kembar atau ada galat), lihat daftar':''))}
   finally{rxBusySelesai();b.disabled=false;b.textContent='Isi dan unduh yang dipilih'}}
 function erEkskulHtml(d){
-  const multi=(d.kelasDipakai||[]).length>1,KH=multi?'<th>Kelas</th>':'',K=x=>multi?`<td>${esc(x.Kelas)}</td>`:'';
+  const multi=(d.kelasDipakai||[]).length>1,KH=multi?'<th>Kelas</th>':'',K=x=>multi?`<td><span class="erkel">${esc(x.Kelas)}</span></td>`:'';
   const baris=[];d.siswa.forEach(x=>x.ekskul.forEach(e=>baris.push([x,e])));
   return `<datalist id="erdl"><option value="4">4 = Sangat Baik</option><option value="3">3 = Baik</option><option value="2">2 = Cukup</option><option value="1">1 = Kurang</option></datalist>
   <p><small>Nama ekskul dan keterangan diisi di layar ekskul rapor semester (Wali Kelas). Di sini hanya nilainya. Nilai terisi otomatis dari predikat hasil Impor Ekskul (A = 4 Sangat Baik, B = 3 Baik, C = 2 Cukup, D = 1 Kurang) dan masih bisa diubah; entri yang diimpor sebelum fitur ini perlu diimpor ulang sekali supaya predikatnya tercatat. Nilai juga boleh diisi sebagai Sangat Baik/Baik/Cukup/Kurang atau angka 1-4. Saat template diisi, nilai ditulis sesuai pilihan di daftar tarik template e-Rapor (angka atau teks); bila daftar tarik tidak terbaca, dipakai angka 1-4 dan itu dilaporkan.</small></p>
-  ${baris.length?`<div class="tw"><table><tr><th>Nama siswa</th>${KH}<th>Ekskul</th><th>Keterangan</th><th>Nilai</th></tr>${baris.map(([x,e],i)=>`<tr><td>${esc(x.Nama_Siswa)}</td>${K(x)}<td>${esc(e.n)}</td><td>${esc(e.k)}</td><td><input list="erdl" maxlength="40" style="width:140px" data-s="${esc(x.Siswa_ID)}" data-k="${esc(e.kunci)}" value="${esc(e.v)}" ${x.Kelas_ID&&x.Kelas_ID!==RL.wk?'disabled title="Hanya wali kelas yang bersangkutan yang bisa mengubah nilai ekskul kelasnya"':''}></td></tr>`).join('')}</table></div>${baris.some(([x])=>x.Kelas_ID&&x.Kelas_ID===RL.wk)?`<p><button class="btn" onclick="erEkskulSimpan(this)">Simpan nilai ekskul</button></p>`:'<p><small>Nilai ekskul kelas lain hanya dibaca. Perubahan dilakukan wali kelasnya masing-masing.</small></p>'}`:'<p>Belum ada ekskul yang diisi untuk siswa kelas ini.</p>'}
+  ${baris.length?`<div class="tw erscroll"><table><tr><th>Nama siswa</th>${KH}<th>Ekskul</th><th>Keterangan</th><th>Nilai</th></tr>${baris.map(([x,e],i)=>`<tr data-n="${esc(String(x.Nama_Siswa).toLowerCase())}"><td>${esc(x.Nama_Siswa)}</td>${K(x)}<td>${esc(e.n)}</td><td>${esc(e.k)}</td><td><input list="erdl" maxlength="40" style="width:140px" data-s="${esc(x.Siswa_ID)}" data-k="${esc(e.kunci)}" value="${esc(e.v)}" ${x.Kelas_ID&&x.Kelas_ID!==RL.wk?'disabled title="Hanya wali kelas yang bersangkutan yang bisa mengubah nilai ekskul kelasnya"':''}></td></tr>`).join('')}</table></div>${baris.some(([x])=>x.Kelas_ID&&x.Kelas_ID===RL.wk)?`<p><button class="btn" onclick="erEkskulSimpan(this)">Simpan nilai ekskul</button></p>`:'<p><small>Nilai ekskul kelas lain hanya dibaca. Perubahan dilakukan wali kelasnya masing-masing.</small></p>'}`:'<p>Belum ada ekskul yang diisi untuk siswa kelas ini.</p>'}
   <h3 style="margin-top:20px">Isi template ekskul e-Rapor</h3>
   <p><small>Unduh template "Format Import Nilai Ekstra Kurikuler" dari e-Rapor (menu Input Nilai Ekskul), lalu unggah di sini. LMS mengisi kolom NILAI dan DESKRIPSI baris yang cocok (NISN lalu nama siswa, dan nama ekskul). Letak kolom dibaca dari judul kolom di template. <b>Periksa dulu</b> menampilkan kolom yang terbaca dan contoh isian tanpa mengunduh. Unduh hasilnya dan impor kembali ke e-Rapor. Bila template tidak berisi baris siswa, LMS membuat barisnya dari murid kelas Anda (kolom ID e-Rapor dibiarkan kosong; bila e-Rapor menolak, daftarkan peserta ekskul di e-Rapor dulu).</small></p>
   <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="erf" accept=".xlsx"><button class="btn ghost" onclick="erIsiTemplate(this,true)">Periksa dulu</button><button class="btn" onclick="erIsiTemplate(this,false)">Isi dan unduh</button></div><div id="erlap" style="margin-top:10px"></div>`}
@@ -20704,5 +20739,158 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
 })();
 </script>
 
+<style>
+/* Warna diambil dari variabel tema LMS (--teal, --lg, --sun, --mist, --line, --ink, --paper, --grad) */
+#bt-btn,#bt-box{--a:var(--teal,#0b7c84);--a2:var(--lg,#5fd0cf);--tx:var(--ink,#17343b);--bg:var(--paper,#fbfefe);--soft:var(--mist,#eaf7f7);--ln:var(--line,#d3eaea);--gr:var(--grad,linear-gradient(135deg,var(--a),var(--a2)));font-family:inherit}
+#bt-btn{position:fixed;right:16px;bottom:16px;z-index:900;width:56px;height:56px;border:0;border-radius:50%;background:var(--gr);color:#fff;font-size:24px;box-shadow:0 8px 20px rgba(0,0,0,.22);cursor:pointer;display:none}
+#bt-box{position:fixed;right:16px;bottom:84px;z-index:901;width:min(380px,calc(100vw - 32px));height:min(640px,calc(100vh - 110px));display:none;flex-direction:column;color:var(--tx);background:radial-gradient(120% 60% at 100% 0,var(--sun,#c9f3ee),transparent 70%),linear-gradient(180deg,var(--soft),var(--bg) 60%);border:1px solid var(--ln);border-radius:28px;box-shadow:0 20px 50px rgba(0,0,0,.2);overflow:hidden}
+#bt-head{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;padding:12px;text-align:center}
+#bt-head button{width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.7);color:var(--tx);font-size:20px;cursor:pointer}
+#bt-log{flex:1;overflow-y:auto;padding:4px 14px 12px;display:flex;flex-direction:column;gap:10px}
+.bt-orb{flex:none;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff 0,transparent 35%),radial-gradient(circle at 70% 65%,var(--a) 0,transparent 65%),var(--a2)}
+.bt-halo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;margin:auto 0}
+.bt-halo .bt-orb{width:128px;height:128px;margin-bottom:14px;box-shadow:0 14px 34px rgba(0,0,0,.12)}
+.bt-halo span{font-size:18px;opacity:.6}.bt-halo b{font-size:20px}
+.bt-kartu{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:18px}
+.bt-kartu button{text-align:left;border:1px solid var(--ln);background:rgba(255,255,255,.8);border-radius:18px;padding:12px;color:inherit;font:inherit;cursor:pointer}
+.bt-kartu i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--soft);font-style:normal;margin-bottom:10px}
+.bt-kartu b{display:block;font-size:13px}.bt-kartu small{display:block;font-size:11px;opacity:.65;line-height:1.4;margin-top:2px}
+.bt-row{display:flex;gap:8px;align-items:flex-end}.bt-row .bt-orb{width:30px;height:30px}
+.bt-msg{max-width:82%;padding:10px 13px;border-radius:16px;font-size:13.5px;line-height:1.55;white-space:pre-line}
+.bt-bot{background:#fff;border:1px solid var(--ln)}
+.bt-me{align-self:flex-end;background:var(--gr);color:#fff;border-bottom-right-radius:5px}
+.bt-opsi{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding-left:38px}
+.bt-opsi button,.bt-opsi a{text-align:left;border:1px solid var(--ln);background:rgba(255,255,255,.85);color:var(--a);border-radius:14px;padding:8px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer;text-decoration:none}
+.bt-kartu button:hover,.bt-opsi button:hover{border-color:var(--a)}
+#bt-form{margin:0 10px 10px;padding:10px;background:rgba(255,255,255,.9);border:1px solid var(--ln);border-radius:22px}
+#bt-in{width:100%;border:0;background:transparent;margin:0;padding:4px 6px 10px;box-shadow:none;font-size:14px;color:var(--tx)}
+#bt-in:focus{outline:0}#bt-form:focus-within{border-color:var(--a)}
+.bt-bar{display:flex;justify-content:space-between;align-items:center}
+.bt-bar button{border:0;cursor:pointer;font-family:inherit}
+#bt-adm{background:var(--soft);color:var(--a);border-radius:999px;padding:8px 12px;font-size:12px;font-weight:600}
+#bt-go{width:40px;height:40px;border-radius:50%;background:var(--gr);color:#fff;font-size:17px}
+@media (max-width:520px){#bt-box{inset:0;width:auto;height:auto;border-radius:0;border:0}}
+</style>
+
+<script>
+/* ===== Bantuan Guru: chatbot kata kunci (tanpa AI, tanpa panggilan server) =====
+   Hanya menjelaskan alur dan fitur. Masalah data atau file tidak terbaca diarahkan ke admin.
+   Menambah pertanyaan: tambah satu baris ke BT_FAQ: [topik, pertanyaan, 'kata kunci dipisah koma', jawaban, 'wali' bila khusus wali kelas] */
+(function(){
+  const BT_ADMIN_WA = '';   // isi nomor admin, format 62812xxxxxxx. Kosong = tanpa tombol WhatsApp
+
+  const BT_FAQ = [
+    /* ---------- UJIAN ---------- */
+    ['ujian','Bagaimana cara membuat ujian?','buat,membuat,bikin,baru,ujian baru,cbt','Buka Mata Pelajaran, pilih kelas dan mapel, lalu tab Ujian CBT.\n1. Buat ujian (status Draft).\n2. Tambah atau impor soal.\n3. Atur jadwal, durasi, dan pengacakan.\n4. Tekan Aktifkan agar terlihat murid.'],
+    ['ujian','Bagaimana cara mengimpor soal?','impor,import,excel,template,upload,unggah,soal','Di layar soal ujian, pilih Impor soal. Unduh templatenya, isi satu soal per baris, lalu pilih berkas .xlsx atau .csv (maksimal 200 soal). Periksa dulu; belum tersimpan sebelum Anda menekan Simpan.'],
+    ['ujian','Bagaimana memakai Bank Soal?','bank,bank soal,bagikan,ambil soal,arsip','Status soal: Draft (disusun), Aktif (siap dipakai), Arsip (referensi). Di layar soal ujian pilih Ambil soal dari Bank. Soal Aktif yang dibagikan bisa disalin guru lain.'],
+    ['ujian','Murid tidak melihat atau tidak bisa memulai ujian','murid,siswa,mulai,tidak bisa,tidak muncul,akses,masuk ujian','Periksa berurutan:\n1. Ujian sudah Aktif, bukan Draft.\n2. Waktu sekarang ada di antara jadwal mulai dan selesai.\n3. Kelas ujiannya benar.\n4. Bila wajib Safe Exam Browser, murid harus membukanya di SEB.\nJika semua sudah benar, hubungi admin.'],
+    ['ujian','Murid ingin mengerjakan ulang','ulang,ulangi,mengulang,reset,keluar,kesempatan','Ujian hanya satu kali percobaan. Buka Hasil, lalu izinkan ulang murid tersebut. Baca konfirmasinya: hasil dan jawaban sebelumnya akan dihapus.'],
+    ['ujian','Bagaimana alur remedial?','remedial,remidi,kkm,kktp,pengayaan','Isi KKM di pengaturan ujian, atau kosongkan agar mengikuti KKTP mapel. Di layar Hasil, pilih Izinkan remedial. Murid mengerjakan soal yang sama dan nilai awalnya dicatat.'],
+    ['ujian','Kunci jawaban salah, bagaimana?','kunci,jawaban salah,koreksi','Gunakan Koreksi kunci pada soal tersebut. Pilih kunci yang benar, tekan Lihat dampak, lalu Terapkan koreksi. Skor lama disimpan sebagai cadangan.'],
+    ['ujian','Mengapa soal atau pengaturan tidak bisa diubah?','ubah,edit,terkunci,ganti,tidak bisa diubah','Setelah ada murid yang mulai, soal, kelas, mapel, durasi, dan pengacakan terkunci. Untuk kunci yang salah, gunakan Koreksi kunci.'],
+    ['ujian','Bagaimana menilai soal uraian?','uraian,esai,essay,menilai,koreksi manual','Soal uraian dinilai guru. Buka Hasil ujian, buka jawaban murid, lalu beri poinnya.'],
+    ['ujian','Waktu ujian dan murid yang lupa mengumpulkan','waktu,durasi,habis,lupa,kumpul,jadwal,timer','Waktu dihitung server sejak murid menekan Mulai dan tidak melewati jadwal selesai. Jawaban murid yang lupa mengumpulkan dinilai otomatis dari jawaban tersimpan saat daftar ujian dibuka.'],
+    ['ujian','Apa itu Wajib Safe Exam Browser?','seb,safe exam,browser,curang,hp,chromebook','Bila diaktifkan, murid hanya bisa memulai dari Safe Exam Browser. Peramban biasa, HP, atau Chromebook tidak bisa. Pastikan SEB sudah terpasang sebelum hari ujian.'],
+    ['ujian','Hasil ujian mode Supabase belum tampil','sinkron,supabase,hasil belum,belum tampil','Buka layar Hasil, lalu tekan Sinkron sekarang. Bila tetap belum tampil, hubungi admin.'],
+
+    /* ---------- NILAI DAN RAPOR ---------- */
+    ['rapor','Bagaimana alur nilai sampai menjadi rapor?','alur,urutan,rapor,raport,langkah','1. Guru mengisi TP.\n2. Guru mengisi nilai.\n3. Guru menekan Kirim Nilai.\n4. Wali kelas Terima atau Kembalikan.\n5. Wali kelas cek Kesiapan Rapor, lalu cetak.'],
+    ['rapor','Bagaimana mengisi nilai?','isi nilai,input nilai,nilai,simpan,kolom','Buka Input Nilai. Isi 0-100, kosongkan bila belum ada nilai, lalu tekan Simpan semua. Nilai juga bisa diambil dari rata-rata tugas atau diimpor.'],
+    ['rapor','Bagaimana mengimpor form nilai?','impor,import,form,excel,upload,unggah,nilai','Buka Impor Form Nilai, unggah .xlsx atau .csv, tekan Periksa, lalu Impor. Siswa dicocokkan lewat nama.'],
+    ['rapor','Bagaimana mengirim nilai ke wali kelas?','kirim,mengirim,kirim nilai,setor,wali','Buka Kirim Nilai, pilih kelas dan mapel, lalu Kirim. Setelah dikirim, nilai terkunci.'],
+    ['rapor','Mengapa nilai tidak bisa diubah?','terkunci,kunci nilai,ubah,edit,tarik,tidak bisa diubah,dikirim,diterima','Nilai berstatus Dikirim atau Diterima terkunci.\nDikirim: Anda bisa Tarik kembali.\nDiterima: minta wali kelas mengembalikan.'],
+    ['rapor','Nilai saya dikembalikan wali kelas','dikembalikan,kembalikan,ditolak,revisi,catatan','Baca catatan wali kelas, perbaiki nilainya, simpan, lalu Kirim lagi.'],
+    ['rapor','Bagaimana mengisi Tujuan Pembelajaran (TP)?','tp,tujuan pembelajaran,capaian','Buka Tujuan Pembelajaran untuk menambah, menyalin, atau mengimpor TP. TP dipakai bersama semua guru mapel yang sama di tingkat itu.'],
+    ['rapor','Bagaimana menerima nilai dari guru?','terima,menerima,periksa nilai,guru mapel','Buka Terima Nilai. Periksa tiap mapel, lalu Terima, atau Kembalikan dengan catatan.','wali'],
+    ['rapor','Bagaimana mencetak rapor?','cetak,print,pdf,docx,unduh,download,rapor,raport','Cek Kesiapan Rapor dulu. Indikator merah harus beres sebelum tombol cetak seluruh kelas muncul. Untuk satu siswa, pakai Cetak Rapor.','wali'],
+    ['rapor','Bagaimana Nilai Akhir rapor semester dihitung?','nilai akhir,hitung,rata,bobot,rumus','Di tab Pengaturan Rapor, centang kolom nilai yang dihitung. Nilai Akhir adalah rata-rata kolom yang dicentang dan terisi, lalu dibulatkan. Bila angkanya tidak sesuai, hubungi admin.','wali'],
+    ['rapor','Bagaimana mengisi catatan wali kelas dan kehadiran?','catatan,kehadiran,presensi,absen,sakit,izin,tempel','Bisa diketik langsung, ditempel lewat Tempel dari Excel, atau diimpor. Periksa pratinjau, lalu Simpan.','wali'],
+    ['rapor','Guru mapel belum mengirim nilai','belum mengirim,belum kirim,belum isi,pengingat,tenggat','Buka Pengingat untuk melihat guru yang belum mengirim. Salin pesan WhatsApp lalu kirim sendiri.','wali'],
+    ['rapor','Salah impor nilai mapel lain','salah impor,bersihkan,hapus nilai','Buka Bersihkan Nilai Mapel. Unduh cadangan CSV dulu: semua nilai mapel yang dipilih ikut terhapus, termasuk isian guru. Mapel Dikirim atau Diterima harus dikembalikan dulu.','wali']
+  ];
+
+  /* kata yang menandakan masalah data atau sistem -> langsung ke admin */
+  const BT_MASALAH = ['tidak terbaca','tidak kebaca','gak kebaca','error','eror','rusak','data salah','salah data','data hilang','nilai hilang','hilang','tidak sesuai','tidak cocok','nama salah','nisn','server sibuk','server sedang','migrasi','kolom belum','tidak tersimpan','gagal'];
+  /* kata sehari-hari disamakan */
+  const BT_SAMA = [[/\b(gak|ga|nggak|enggak|ngga|tdk|tak)\b/g,'tidak'],[/\bgmn|gimana\b/g,'bagaimana'],[/\bbs\b/g,'bisa'],[/\bulangan\b/g,'ujian']];
+  const rapi = t => BT_SAMA.reduce((a,[r,g]) => a.replace(r,g), String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim());
+  const ada = (teks, kata) => kata.length > 3 ? teks.indexOf(kata) >= 0 : (' '+teks+' ').indexOf(' '+kata+' ') >= 0;
+
+  function cari(tanya, wali){
+    const t = rapi(tanya);
+    if (BT_MASALAH.some(k => ada(t,k))) return { admin: true, hasil: [] };
+    const topik = /ujian|soal|cbt/.test(t) ? 'ujian' : /rapor|raport|nilai/.test(t) ? 'rapor' : '';
+    const hasil = BT_FAQ.filter(f => wali || f[4] !== 'wali').map(f => {
+      let skor = f[2].split(',').reduce((n,k) => n + (ada(t,k) ? k.split(' ').length * 2 : 0), 0);
+      if (skor && f[0] === topik) skor += 1;
+      return { f, skor };
+    }).filter(x => x.skor > 0).sort((a,b) => b.skor - a.skor).slice(0,4).map(x => x.f);
+    return { admin: false, topik, hasil: hasil.length ? hasil : BT_FAQ.filter(f => f[0] === topik && (wali || f[4] !== 'wali')).slice(0,5) };
+  }
+  if (typeof module !== 'undefined') { module.exports = { cari }; return; }
+
+  const el = (tag, cls, teks) => { const e = document.createElement(tag); if (cls) e.className = cls; if (teks) e.textContent = teks; return e; };
+  const btn = el('button', '', '\u2726'); btn.id = 'bt-btn'; btn.type = 'button'; btn.title = 'Bantuan'; btn.setAttribute('aria-label','Bantuan');
+  const box = el('div'); box.id = 'bt-box';
+  box.innerHTML = '<div id="bt-head"><button type="button" id="bt-back" aria-label="Kembali ke awal">&#8249;</button><b>Bantuan Guru</b><button type="button" id="bt-x" aria-label="Tutup">&times;</button></div><div id="bt-log" aria-live="polite"></div><form id="bt-form"><input id="bt-in" maxlength="200" autocomplete="off" placeholder="Tanyakan soal ujian atau rapor..."><div class="bt-bar"><button type="button" id="bt-adm">Hubungi admin</button><button id="bt-go" aria-label="Kirim">&#10148;</button></div></form>';
+  document.body.append(btn, box);
+  const log = box.querySelector('#bt-log'), inp = box.querySelector('#bt-in');
+  const peran = () => (typeof S !== 'undefined' && S.user && S.user.role) || '';
+  const isWali = () => peran() === 'Wali Kelas';
+  const gulir = () => { log.scrollTop = log.scrollHeight; };
+  const pesan = (teks, saya) => {
+    const h = log.querySelector('.bt-halo'); if (h) h.remove();
+    const m = el('div', 'bt-msg ' + (saya ? 'bt-me' : 'bt-bot'), teks);
+    if (saya) log.appendChild(m); else { const r = el('div','bt-row'); r.append(el('span','bt-orb'), m); log.appendChild(r); }
+    gulir();
+  };
+  function opsi(daftar){
+    const w = el('div','bt-opsi');
+    daftar.forEach(([label, aksi]) => { const b = el('button','',label); b.type = 'button'; b.onclick = aksi; w.appendChild(b); });
+    log.appendChild(w); gulir();
+  }
+  function jawab(f){ pesan(f[1], true); pesan(f[3]); opsi([['Tanya hal lain', menu], ['Belum terjawab', keAdmin]]); }
+  function keAdmin(){
+    pesan('Untuk kendala ini, silakan hubungi admin sekolah. Sertakan kelas, mapel, langkah yang dilakukan, dan tangkapan layar pesan yang muncul.');
+    if (BT_ADMIN_WA) { const w = el('div','bt-opsi'), a = el('a','','Hubungi admin lewat WhatsApp'); a.href = 'https://wa.me/' + BT_ADMIN_WA; a.target = '_blank'; a.rel = 'noopener'; w.appendChild(a); log.appendChild(w); }
+    opsi([['Tanya hal lain', menu]]);
+  }
+  const daftarTopik = t => BT_FAQ.filter(f => f[0] === t && (isWali() || f[4] !== 'wali')).map(f => [f[1], () => jawab(f)]);
+  function menu(){
+    pesan('Pilih topik, atau ketik pertanyaan Anda.');
+    opsi([['Ujian', () => topik('ujian','Ujian')], ['Nilai dan Rapor', () => topik('rapor','Nilai dan Rapor')], ['Ada kesalahan data', keAdmin]]);
+  }
+  function topik(kode, label){ pesan(label, true); pesan('Pilih pertanyaan:'); opsi(daftarTopik(kode)); }
+  function awal(){
+    log.textContent = '';
+    const nama = String((typeof S !== 'undefined' && S.user && S.user.name) || '').split(' ')[0];
+    const h = el('div','bt-halo');
+    h.append(el('div','bt-orb'), el('span','', nama ? 'Halo, ' + nama : 'Halo'), el('b','','Ada yang bisa dibantu?'));
+    const k = el('div','bt-kartu');
+    [['\u{1F4DD}','Ujian','Membuat soal, remedial, koreksi kunci','ujian'], ['\u{1F4CA}','Nilai dan Rapor','Kirim nilai, status, cetak rapor','rapor']].forEach(x => {
+      const b = el('button'); b.type = 'button'; b.append(el('i','',x[0]), el('b','',x[1]), el('small','',x[2])); b.onclick = () => topik(x[3], x[1]); k.appendChild(b);
+    });
+    h.appendChild(k); log.appendChild(h); log.scrollTop = 0;
+  }
+  box.querySelector('#bt-form').onsubmit = e => {
+    e.preventDefault();
+    const q = inp.value.trim(); if (!q) return; inp.value = ''; pesan(q, true);
+    const r = cari(q, isWali());
+    if (r.admin) return keAdmin();
+    if (!r.hasil.length) { pesan('Saya belum menemukan jawabannya.'); return opsi([['Lihat daftar topik', menu], ['Hubungi admin', keAdmin]]); }
+    pesan('Mungkin maksud Anda:');
+    opsi(r.hasil.map(f => [f[1], () => jawab(f)]).concat([['Bukan ini', keAdmin]]));
+  };
+  const tutup = () => { box.style.display = 'none'; };
+  btn.onclick = () => { const buka = box.style.display !== 'flex'; box.style.display = buka ? 'flex' : 'none'; if (buka) { if (!log.children.length) awal(); if (innerWidth > 520) inp.focus(); } };
+  box.querySelector('#bt-x').onclick = tutup;
+  box.querySelector('#bt-back').onclick = awal;
+  box.querySelector('#bt-adm').onclick = keAdmin;
+  const tampil = () => { const ya = peran() === 'Guru' || isWali(); btn.style.display = ya ? 'block' : 'none'; if (!ya) { tutup(); log.textContent = ''; } };
+  tampil(); setInterval(tampil, 1000);
+  (window.LOGOUT_HOOKS = window.LOGOUT_HOOKS || []).push(() => { log.textContent = ''; tampil(); });
+})();
+</script>
 </body>
 </html>
