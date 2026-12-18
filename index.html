@@ -754,7 +754,7 @@ function negRender(){const c=$('#negChips'),b=$('#negBox');if(!c||!b)return;cons
   <div class="carnav"><button aria-label="Geser kiri" onclick="railGo('trk',-1)">&#8249;</button><button aria-label="Geser kanan" onclick="railGo('trk',1)">&#8250;</button></div>
   <p class="note">Gambaran awal saja. Biaya, syarat, dan jadwal beasiswa dapat berubah, selalu cek situs resmi.</p>`}
 // terapkan data kampus (dari cache, server, atau setelah admin mengubah)
-function kampusApply(l){l=Array.isArray(l)?l:[];BOOT.kampus=l;const j=JSON.stringify(l);if(j===KJ)return;KJ=j;NEG=l;NG=0;HS.sig='';negRender();homeRails();homeInit();
+function kampusApply(l){l=Array.isArray(l)?l:[];BOOT.kampus=l;const j=JSON.stringify(l);if(j===KJ)return;KJ=j;const nm=NEG[NG]&&NEG[NG].n;NEG=l;NG=Math.max(0,l.findIndex(x=>x.n===nm));HS.sig='';negRender();homeRails();homeInit();
   try{localStorage.setItem('kmp',j)}catch(e){}}
 function kampusLoad(){let c=null;try{c=JSON.parse(localStorage.getItem('kmp'))}catch(e){}if(c)kampusApply(c);
   api('public.kampus').then(kampusApply).catch(()=>{})}
@@ -21157,6 +21157,7 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
     g.onerror = henti;
     const alamat = BT_IMG[matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 0];
     // alamat blob baru setiap kali dibuka, supaya animasi mulai dari awal
+    g.src = BT_IMG[1];   // gambar diam kecil tampil dulu selagi animasi diunduh
     ambil(alamat).then(blob => { if (!hidup) return; url = URL.createObjectURL(blob); g.src = url; })
       .catch(() => { if (hidup) g.src = alamat; });
     const ikuti = () => {
