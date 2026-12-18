@@ -11132,7 +11132,7 @@ if(typeof negRender==='function'){const o=negRender;negRender=function(){const r
 try{if(typeof NEG!=='undefined'&&NEG.length)negRender()}catch(e){}
 /* halaman terpisah satu kampus: #/kampus/<id> */
 const KD={};
-function kdView(){let v=document.getElementById('v-kampus');if(!v){v=document.createElement('section');v.className='view';v.id='v-kampus';v.innerHTML='<div class="sec wrap kdet" id="kdBox"></div>';
+function kdView(){let v=document.getElementById('v-kampusdetail');if(!v){v=document.createElement('section');v.className='view';v.id='v-kampusdetail';v.innerHTML='<div class="sec wrap kdet" id="kdBox"></div>';
   const ref=document.getElementById('v-article');(ref?ref.parentNode:document.body).insertBefore(v,ref?ref.nextSibling:null)}return v}
 function kdDraw(d){const box=document.getElementById('kdBox'),okU=x=>/^https?:\/\//i.test(x||'');
   const h=rtBersih_(d.Detail),el=document.createElement('div');el.innerHTML=h;
@@ -11146,9 +11146,9 @@ function kdDraw(d){const box=document.getElementById('kdBox'),okU=x=>/^https?:\/
   <div class="kd-grid${toc?' has-toc':''}"><article class="rich kd-body">${h?el.innerHTML:'<p>Informasi lengkap kampus ini belum ditambahkan.</p>'}</article>${toc}</div>
   <p class="note">Informasi bersifat gambaran. Biaya, syarat, dan jadwal dapat berubah, selalu cek situs resmi kampus.</p>`;
   box.querySelectorAll('.kd-toc a').forEach(a=>a.onclick=()=>{const t=document.getElementById(a.dataset.t);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})})}
-async function kdBuka(id){kdView();show('v-kampus');const box=document.getElementById('kdBox');
+async function kdBuka(id){kdView();show('v-kampusdetail');const box=document.getElementById('kdBox');
   if(KD[id]){kdDraw(KD[id])}else box.innerHTML=rxAnim('muat','Memuat data');
-  try{const d=await api('kampus.detail',{id});KD[id]=d;if(document.getElementById('v-kampus').classList.contains('on'))kdDraw(d)}
+  try{const d=await api('kampus.detail',{id});KD[id]=d;if(document.getElementById('v-kampusdetail').classList.contains('on'))kdDraw(d)}
   catch(e){if(!KD[id])box.innerHTML=`<p><a class="btn ghost sm" href="#/kampus">&larr; Kembali ke kampus tujuan</a></p><div class="empty">${esc(e.message)}</div>`}}
 if(typeof route==='function'){const o=route;route=function(){
   const h=decodeURIComponent(String(CUR||'').replace(/^#?\/?/,'')),p=h.split('/');
