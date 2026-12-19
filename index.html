@@ -6681,7 +6681,13 @@ Object.assign(VIEWS,{'g-lab':vLabkom,lab:vLabkom,'m-lab':vMLab,'m-pid':vMPid});
    Gambar sertifikat + PDF dibuat di peramban (canvas), bukan di server.
    Memakai: M, $, esc, api, toast, fail, MEM, S, swr, VIEWS (Index); imgShrink, blobUrl (Fase5UI, di-include sebelum file ini).
    Rute server: lihat Sertifikat.gs. Semua nama global di sini berawalan SC / sr agar tidak bentrok. */
-const SC={tab:'buat',img:{},ed:null,q:'',tpl:'',busy:0,v:{prestasi:'',kegiatan:'',narasi:'',tanggal:'',sh:{},kus:{}},edTok:0};
+const SC={tab:'buat',img:{},ed:null,q:'',tpl:'',busy:0,v:{prestasi:'',kegiatan:'',narasi:'',tanggal:'',sh:{},kus:{}},edTok:0,edit:'',nm:'',at:{},afk:'nama',atOpen:false};
+const srV0=()=>{SC.at={};SC.afk='nama';return{prestasi:'',kegiatan:'',narasi:'',tanggal:'',sh:{},kus:{}}};
+/* Animasi proses bersama (AnimasiProsesUI.html: rxAnim, rxBusyMulai, rxApi, ...). Dipanggil lewat pembungkus ini agar sertifikat tetap jalan bila file animasi belum terpasang. */
+const srAnim=(mode,j,t)=>typeof rxAnim==='function'?rxAnim(mode,j,t):'<div class="skel"></div>';
+const srApi=(mode,j,t,aksi,p)=>typeof rxApi==='function'?rxApi(mode,j,t,aksi,p):api(aksi,p);
+const srBusy=(mode,j,t,fn)=>typeof rxJalan==='function'?rxJalan(mode,j,t,fn):fn();
+const srProg=(j,t,pct)=>{if(typeof rxBusyUbah==='function')rxBusyUbah(j,t,pct)};
 const SR_FIELDS=[['nama','Nama penerima','Nama Penerima'],['prestasi','Nama prestasi','Juara 1 Lomba Pidato'],['kegiatan','Nama kegiatan','Nama Kegiatan'],['narasi','Narasi','Telah berhasil meraih prestasi pada kegiatan ini. Sertifikat diberikan sebagai penghargaan atas dedikasi, kerja keras, dan semangat yang ditunjukkan.'],['tanggal','Tanggal','12 Oktober 2026'],['nomor','Nomor sertifikat','0001/SERT/X/2026']];
 const SR_BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 /* Daftar huruf. Kunci HARUS sama dengan SERT_FONTS_ di Sertifikat.gs. Huruf selain dua pertama dimuat dari Google Fonts saat dibutuhkan
@@ -6689,10 +6695,13 @@ const SR_BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus'
 const SR_FONT={serif:'Georgia,"Times New Roman",serif',sans:'system-ui,-apple-system,"Segoe UI",Arial,sans-serif',
   playfair:'"Playfair Display",Georgia,serif',cormorant:'"Cormorant Garamond",Georgia,serif',lora:'Lora,Georgia,serif',merriweather:'Merriweather,Georgia,serif',baskerville:'"Libre Baskerville",Georgia,serif',
   cinzel:'Cinzel,"Times New Roman",serif',greatvibes:'"Great Vibes","Brush Script MT",cursive',dancing:'"Dancing Script","Brush Script MT",cursive',pinyon:'"Pinyon Script","Brush Script MT",cursive',
-  montserrat:'Montserrat,Arial,sans-serif',poppins:'Poppins,Arial,sans-serif',opensans:'"Open Sans",Arial,sans-serif',roboto:'Roboto,Arial,sans-serif',amiri:'Amiri,"Traditional Arabic",serif'};
-const SR_FONT_LBL=[['serif','Serif (Georgia)'],['sans','Sans (bawaan sistem)'],['playfair','Playfair Display (resmi, elegan)'],['cormorant','Cormorant Garamond (klasik)'],['lora','Lora'],['merriweather','Merriweather'],['baskerville','Libre Baskerville'],['cinzel','Cinzel (kapital klasik)'],['greatvibes','Great Vibes (tulisan tangan)'],['dancing','Dancing Script (tulisan tangan)'],['pinyon','Pinyon Script (kaligrafi)'],['montserrat','Montserrat'],['poppins','Poppins'],['opensans','Open Sans'],['roboto','Roboto'],['amiri','Amiri (Arab dan Latin)']];
+  montserrat:'Montserrat,Arial,sans-serif',poppins:'Poppins,Arial,sans-serif',opensans:'"Open Sans",Arial,sans-serif',roboto:'Roboto,Arial,sans-serif',amiri:'Amiri,"Traditional Arabic",serif',
+  allura:'"Allura","Brush Script MT",cursive',alexbrush:'"Alex Brush","Brush Script MT",cursive',parisienne:'Parisienne,"Brush Script MT",cursive',italianno:'Italianno,"Brush Script MT",cursive',tangerine:'Tangerine,"Brush Script MT",cursive',sacramento:'Sacramento,"Brush Script MT",cursive',satisfy:'Satisfy,"Brush Script MT",cursive',caveat:'Caveat,"Brush Script MT",cursive',arefruqaa:'"Aref Ruqaa","Traditional Arabic",cursive'};
+const SR_FONT_LBL=[['serif','Serif (Georgia)'],['sans','Sans (bawaan sistem)'],['playfair','Playfair Display (resmi, elegan)'],['cormorant','Cormorant Garamond (klasik)'],['lora','Lora'],['merriweather','Merriweather'],['baskerville','Libre Baskerville'],['cinzel','Cinzel (kapital klasik)'],['greatvibes','Great Vibes (tulisan tangan)'],['dancing','Dancing Script (tulisan tangan)'],['pinyon','Pinyon Script (kaligrafi)'],['montserrat','Montserrat'],['poppins','Poppins'],['opensans','Open Sans'],['roboto','Roboto'],['amiri','Amiri (Arab dan Latin)'],['allura','Allura (tulisan tangan anggun)'],['alexbrush','Alex Brush (tulisan tangan)'],['parisienne','Parisienne (tulisan tangan)'],['italianno','Italianno (kaligrafi ramping)'],['tangerine','Tangerine (kaligrafi ramping)'],['sacramento','Sacramento (tulisan tangan tipis)'],['satisfy','Satisfy (tulisan tangan tegas)'],['caveat','Caveat (tulisan tangan santai)'],['arefruqaa','Aref Ruqaa (kaligrafi Arab)']];
+const SR_HAND=['greatvibes','dancing','pinyon','allura','alexbrush','parisienne','italianno','tangerine','sacramento','satisfy','caveat','arefruqaa'];   // dikelompokkan sebagai "Tulisan tangan dan kaligrafi" di pilihan huruf
 const SR_GF={playfair:'Playfair+Display:ital,wght@0,400;0,700;1,400;1,700',cormorant:'Cormorant+Garamond:ital,wght@0,400;0,700;1,400;1,700',lora:'Lora:ital,wght@0,400;0,700;1,400;1,700',merriweather:'Merriweather:ital,wght@0,400;0,700;1,400;1,700',baskerville:'Libre+Baskerville:ital,wght@0,400;0,700;1,400',
-  cinzel:'Cinzel:wght@400;700',greatvibes:'Great+Vibes',dancing:'Dancing+Script:wght@400;700',pinyon:'Pinyon+Script',montserrat:'Montserrat:ital,wght@0,400;0,700;1,400;1,700',poppins:'Poppins:ital,wght@0,400;0,700;1,400;1,700',opensans:'Open+Sans:ital,wght@0,400;0,700;1,400;1,700',roboto:'Roboto:ital,wght@0,400;0,700;1,400;1,700',amiri:'Amiri:ital,wght@0,400;0,700;1,400;1,700'};
+  cinzel:'Cinzel:wght@400;700',greatvibes:'Great+Vibes',dancing:'Dancing+Script:wght@400;700',pinyon:'Pinyon+Script',montserrat:'Montserrat:ital,wght@0,400;0,700;1,400;1,700',poppins:'Poppins:ital,wght@0,400;0,700;1,400;1,700',opensans:'Open+Sans:ital,wght@0,400;0,700;1,400;1,700',roboto:'Roboto:ital,wght@0,400;0,700;1,400;1,700',amiri:'Amiri:ital,wght@0,400;0,700;1,400;1,700',
+  allura:'Allura',alexbrush:'Alex+Brush',parisienne:'Parisienne',italianno:'Italianno',tangerine:'Tangerine:wght@400;700',sacramento:'Sacramento',satisfy:'Satisfy',caveat:'Caveat:wght@400;700',arefruqaa:'Aref+Ruqaa:wght@400;700'};
 const SR_GFP={};   // kunci huruf -> Promise (stylesheet sudah dimuat)
 function srFontCss(k){if(!SR_GF[k])return Promise.resolve();
   if(!SR_GFP[k])SR_GFP[k]=new Promise(ok=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+SR_GF[k]+'&display=swap';l.onload=()=>ok();l.onerror=()=>ok();document.head.appendChild(l);setTimeout(ok,6000)});   // gagal/lambat: lanjut dengan huruf cadangan
@@ -6702,6 +6711,10 @@ async function srFontsFor(cfg){const keys={};
   SR_FIELDS.forEach(([k])=>{if(cfg&&cfg[k]&&cfg[k].aktif)keys[cfg[k].font]=1});((cfg&&cfg.extra)||[]).forEach(e=>{if(e.aktif)keys[e.font]=1});
   await Promise.all(Object.keys(keys).map(async k=>{if(!SR_GF[k]||!SR_FONT[k])return;await srFontCss(k);const fam=SR_FONT[k];
     try{await Promise.all(['400','700','italic 400','italic 700'].map(w=>document.fonts.load(w+' 20px '+fam)))}catch(e){}}))}
+/* S8: geser/ubah ukuran per sertifikat (hanya x, y, size). at = {kunci:{x,y,size}}; huruf, tebal, miring, warna, lebar tetap dari template */
+function srCfgOver(cfg,at){if(!at||!Object.keys(at).length)return cfg;const o=Object.assign({},cfg);
+  SR_FIELDS.forEach(([k])=>{if(at[k]&&cfg[k])o[k]=Object.assign({},cfg[k],at[k])});
+  o.extra=(cfg.extra||[]).map(e=>at[e.id]?Object.assign({},e,at[e.id]):e);return o}
 const srFSt=f=>(f.italic?'italic ':'')+(f.bold?'bold ':'');
 const srF=(y,size,lebar,bold)=>({aktif:true,x:50,y:y,size:size,lebar:lebar,align:'center',font:'serif',bold:bold,italic:false,color:'#0a2540'});
 const SR_DEF=()=>({nama:srF(40,5,80,true),prestasi:srF(50,3.2,80,true),kegiatan:srF(57,2.4,70,false),narasi:srF(67,1.9,70,false),tanggal:srF(84,2,60,false),nomor:srF(14,1.8,60,false),qr:{aktif:true,x:90,y:86,size:12},extra:[]});
@@ -6771,10 +6784,10 @@ function srDocxBlob(pages){const enc=new TextEncoder(),X=s=>enc.encode(s),HEAD='
     {name:'word/_rels/document.xml.rels',data:X(HEAD+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels+'</Relationships>')}].concat(files),
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
 /* fmt: 'pdf' (bawaan) atau 'docx' */
-async function srExport(recs,fmt){const pages=[];
-  for(const r of recs){const t=MEM.sert.templat.find(x=>x.id===r.tpl);if(!t)throw new Error('Template sertifikat tidak ditemukan');
+async function srExport(recs,fmt){const pages=[];let k=0;
+  for(const r of recs){srProg('Menyiapkan '+(fmt==='docx'?'file Word':'PDF'),(k+1)+' dari '+recs.length+' sertifikat',recs.length>1?Math.round(k/recs.length*100):null);k++;const t=MEM.sert.templat.find(x=>x.id===r.tpl);if(!t)throw new Error('Template sertifikat tidak ditemukan');
     const im=await srLoadImg(t.id),cv=document.createElement('canvas');await srFontsFor(t.cfg);
-    srDraw(cv,im,t.cfg,srVals(r),2000);
+    srDraw(cv,im,srCfgOver(t.cfg,r.atur),srVals(r),2000);
     pages.push({w:cv.width,h:cv.height,bytes:srJpeg(cv)})}
   const nm=('Sertifikat_'+(recs.length===1?recs[0].nama:recs.length+'_penerima')).replace(/[^\w\-]+/g,'_');
   if(fmt==='docx')srSave(srDocxBlob(pages),nm+'.docx');else srSave(srPdfBlob(pages),nm+'.pdf')}
@@ -6783,9 +6796,9 @@ const srPdfFor=recs=>srExport(recs,'pdf');
 /* ---------- kerangka ---------- */
 function vSert(){
   M(`<h2>Sertifikat</h2><div class="tabs" id="srt"></div><div id="srb"></div>`);
-  if(!MEM.sert)$('#srb').innerHTML='<div class="skel"></div>';
+  if(!MEM.sert)$('#srb').innerHTML=srAnim('muat','Memuat sertifikat','Template, kategori, dan riwayat');
   swr('sert','sert.data',{},()=>srTab())}
-function srGo(k){SC.tab=k;srTab(true)}
+function srGo(k){if(SC.edit){SC.edit='';SC.nm='';SC.v=srV0()}SC.tab=k;srTab(true)}
 function srTab(force){const d=MEM.sert;if(!d||!$('#srb'))return;
   const tabs=[['buat','Buat sertifikat'],['riwayat','Riwayat']].concat(d.admin?[['templat','Template'],['kategori','Kategori']]:[]);
   if(!tabs.some(t=>t[0]===SC.tab))SC.tab='buat';
@@ -6796,17 +6809,21 @@ function srTab(force){const d=MEM.sert;if(!d||!$('#srb'))return;
   else srKatList()}
 
 /* ---------- Buat sertifikat ---------- */
-function srBuat(){const d=MEM.sert,tl=d.templat.filter(t=>t.aktif);
+function srBuat(){const d=MEM.sert,E=SC.edit?d.sertifikat.find(x=>x.id===SC.edit):null;if(SC.edit&&!E){SC.edit='';SC.nm=''}
+  const tl=E?d.templat.filter(t=>t.id===E.tpl):d.templat.filter(t=>t.aktif);
+  if(E&&!tl.length){SC.edit='';toast('Template sertifikat ini sudah dihapus, sehingga tidak bisa diubah.',1);srBuat();return}
   if(!tl.length){$('#srb').innerHTML='<div class="empty">Belum ada template aktif.'+(d.admin?' Buat kategori lalu template di tab Template.':' Minta admin membuat template sertifikat.')+'</div>';return}
   if(!tl.some(t=>t.id===SC.tpl))SC.tpl=tl[0].id;
   $('#srb').innerHTML=`<div class="sr-grid"><div>
-  <div class="sr-card"><h3>1. Pilih template</h3><select id="sr_t" onchange="SC.tpl=this.value;srFields();srPrev()">${tl.map(t=>`<option value="${esc(t.id)}" ${t.id===SC.tpl?'selected':''}>${esc(t.katNama)} - ${esc(t.nama)}</option>`).join('')}</select></div>
+  ${E?`<div class="sr-card" style="border-color:var(--teal);background:var(--mist)"><h3>Mengubah sertifikat No. ${esc(E.nomor)}</h3><p class="sr-hint" style="margin:2px 0 0">Nomor dan template tidak berubah. Setelah disimpan, hasil cetak ulang sertifikat ini memakai isi yang baru.</p></div>`:''}
+  <div class="sr-card"><h3>1. ${E?'Template':'Pilih template'}</h3><select id="sr_t" ${E?'disabled':''} onchange="SC.tpl=this.value;SC.at={};SC.afk='nama';srFields();srAtur();srPrev()">${tl.map(t=>`<option value="${esc(t.id)}" ${t.id===SC.tpl?'selected':''}>${esc(t.katNama)} - ${esc(t.nama)}</option>`).join('')}</select></div>
   <div class="sr-card"><h3>2. Isi sertifikat</h3><p class="sr-hint">Hilangkan centang "Tampilkan" pada bagian yang tidak diperlukan; bagian itu tidak akan dicetak.</p><div id="sr_f"></div></div>
-  <div class="sr-card"><h3>3. Penerima</h3><p class="sr-hint">Satu nama per baris, maksimal 100. Nomor sertifikat dibuat otomatis dan unik.</p><textarea id="sr_n" style="min-height:110px" oninput="srPrev()" placeholder="Contoh:&#10;Ahmad Fauzi&#10;Siti Aisyah"></textarea><span class="sr-cnt" id="sr_nc"></span></div>
-  </div><div class="sr-sticky"><div class="sr-card"><h3>Pratinjau</h3><p class="sr-hint">Memakai nama penerima pertama.</p><canvas id="sr_c" class="sr-cv"></canvas>
-  <div class="sr-act"><button class="btn" id="sr_go" onclick="srCreate('pdf')">Buat &amp; unduh PDF</button><button class="btn ghost" id="sr_gw" onclick="srCreate('docx')">Buat &amp; unduh Word</button></div>
+  <div class="sr-card">${E?`<h3>3. Nama penerima</h3><input id="sr_n" maxlength="100" autocomplete="off" oninput="srPrev()">`:`<h3>3. Penerima</h3><p class="sr-hint">Satu nama per baris, maksimal 100. Nomor sertifikat dibuat otomatis dan unik.</p><textarea id="sr_n" style="min-height:110px" oninput="srPrev()" placeholder="Contoh:&#10;Ahmad Fauzi&#10;Siti Aisyah"></textarea><span class="sr-cnt" id="sr_nc"></span>`}</div>
+  </div><div class="sr-sticky"><div class="sr-card"><h3>Pratinjau</h3><p class="sr-hint">Memakai nama penerima pertama.</p><div id="sr_pl"></div><canvas id="sr_c" class="sr-cv" onclick="srBuatKlik(event)"></canvas>
+  <details id="sr_atd" style="margin-top:12px" ontoggle="SC.atOpen=this.open;srPrev()" ${SC.atOpen?'open':''}><summary style="cursor:pointer;font-weight:600">Atur ukuran dan posisi teks (opsional)</summary><div id="sr_at"></div></details>
+  ${E?`<div class="sr-act"><button class="btn" id="sr_go" onclick="srUbah('')">Simpan perubahan</button><button class="btn ghost" onclick="srUbah('pdf')">Simpan &amp; unduh PDF</button><button class="btn ghost" onclick="srUbah('docx')">Simpan &amp; unduh Word</button><button class="btn ghost" onclick="srBatalUbah()">Batal</button></div>`:`<div class="sr-act"><button class="btn" id="sr_go" onclick="srCreate('pdf')">Buat &amp; unduh PDF</button><button class="btn ghost" id="sr_gw" onclick="srCreate('docx')">Buat &amp; unduh Word</button></div>`}
   <p class="sr-hint" style="margin:8px 0 0">File Word berisi satu halaman per sertifikat dengan desain lengkap sebagai gambar, siap dicetak atau dilampirkan.</p></div></div></div>`;
-  srFields();srPrev()}
+  $('#sr_n').value=SC.nm||'';srFields();srAtur();srPrev()}
 const SR_IN=[['prestasi','Nama prestasi','Contoh: Juara 1','in'],['kegiatan','Nama kegiatan','Contoh: Lomba Pidato Bahasa Inggris Tingkat Kota','in'],['narasi','Narasi','Tulis narasi panjang. Gunakan {nama} bila ingin nama penerima muncul di dalam narasi. Enter = baris baru.','ta'],['tanggal','Tanggal kegiatan','','date'],['nomor','Nomor sertifikat','','auto']];
 function srFld(id,l,inp,off,chk){return `<div class="sr-fld"><div class="sr-fh"><label for="sr_${id}">${l}</label>${chk===false?'':`<label class="sr-sw"><input type="checkbox" ${off?'':'checked'} onchange="srToggle('${id}',this.checked)"> Tampilkan</label>`}</div>${inp}</div>`}
 function srFields(){const t=MEM.sert.templat.find(x=>x.id===SC.tpl),el=$('#sr_f');if(!t||!el)return;
@@ -6820,26 +6837,65 @@ function srFields(){const t=MEM.sert.templat.find(x=>x.id===SC.tpl),el=$('#sr_f'
     return srFld(esc(e.id),esc(e.label),`<input id="sr_${esc(e.id)}" maxlength="150" autocomplete="off" placeholder="${esc(e.contoh||e.label)}" value="${esc(v)}" ${off?'disabled':''} oninput="SC.v.kus['${esc(e.id)}']=this.value;srPrev()">`,off,true)}).join('');
   const miss=SR_IN.filter(([k])=>!(t.cfg[k]&&t.cfg[k].aktif)).map(x=>x[1].toLowerCase());
   el.innerHTML=rows+xr+(miss.length&&MEM.sert.admin?`<p class="sr-hint">Bagian yang belum aktif di template ini: ${esc(miss.join(', '))}. Aktifkan lewat tab Template.</p>`:'');srNarCnt()}
+const srAtF=(cfg,k)=>cfg[k]&&k!=='qr'?cfg[k]:(cfg.extra||[]).find(e=>e.id===k);
+function srAtKeys(){const t=MEM.sert.templat.find(x=>x.id===SC.tpl);if(!t)return[];const v=SC.v;
+  const l=SR_FIELDS.filter(([k])=>t.cfg[k]&&t.cfg[k].aktif&&(k==='nama'||!v.sh[k])).map(([k,n])=>[k,n]);
+  return l.concat((t.cfg.extra||[]).filter(e=>e.aktif&&!v.sh[e.id]).map(e=>[e.id,e.label]))}
+function srAtur(){const el=$('#sr_at');if(!el)return;const t=MEM.sert.templat.find(x=>x.id===SC.tpl);if(!t)return;
+  const ks=srAtKeys();if(!ks.some(x=>x[0]===SC.afk))SC.afk='nama';
+  const ce=srCfgOver(t.cfg,SC.at),f=srAtF(ce,SC.afk)||{x:50,y:50,size:3};
+  el.innerHTML=`<p class="sr-hint" style="margin-top:8px">Pilih bagian teks, lalu <b>klik di pratinjau</b> untuk memindahkannya atau ubah angkanya. Hanya ukuran dan posisi; jenis huruf, tebal, dan miring diatur admin. Berlaku untuk sertifikat yang dibuat sekarang.</p>
+  <div class="sr-chips">${ks.map(([k,n])=>`<button type="button" class="sr-chip${k===SC.afk?' on':''}${SC.at[k]?' add':''}" onclick="SC.afk='${esc(k)}';srAtur();srPrev()">${esc(n)}${SC.at[k]?' *':''}</button>`).join('')}</div>
+  <div class="sr-pg"><label>X %<input id="at_x" type="number" min="0" max="100" step="0.5" value="${f.x}" oninput="srAtCtl()"></label><label>Y %<input id="at_y" type="number" min="0" max="100" step="0.5" value="${f.y}" oninput="srAtCtl()"></label><label>Ukuran<input id="at_s" type="number" min="0.5" max="20" step="0.1" value="${f.size}" oninput="srAtCtl()"></label></div>
+  <div class="sr-act" style="margin-top:8px"><button type="button" class="btn ghost sm" onclick="srAtReset(false)">Kembalikan bagian ini</button><button type="button" class="btn ghost sm" onclick="srAtReset(true)">Kembalikan semua</button></div>`}
+function srAtCtl(){const n=(id,d)=>{const v=parseFloat($('#'+id).value);return isFinite(v)?v:d};
+  SC.at[SC.afk]={x:Math.min(100,Math.max(0,n('at_x',50))),y:Math.min(100,Math.max(0,n('at_y',50))),size:Math.min(20,Math.max(0.5,n('at_s',3)))};srPrev()}
+function srAtReset(all){if(all)SC.at={};else delete SC.at[SC.afk];srAtur();srPrev()}
+function srBuatKlik(e){if(!SC.atOpen)return;const t=MEM.sert.templat.find(x=>x.id===SC.tpl);if(!t)return;
+  const r=e.currentTarget.getBoundingClientRect(),f=srAtF(srCfgOver(t.cfg,SC.at),SC.afk);if(!f)return;
+  SC.at[SC.afk]={x:Math.round((e.clientX-r.left)/r.width*1000)/10,y:Math.round((e.clientY-r.top)/r.height*1000)/10,size:f.size};srAtur();srPrev()}
 function srNarCnt(){const e=$('#sr_cnt'),n=$('#sr_narasi');if(e&&n)e.textContent=n.value.length+' / 1500 karakter'}
-function srToggle(k,on){SC.v.sh[k]=!on;const e=$('#sr_'+k);if(e)e.disabled=!on;srPrev()}
+function srToggle(k,on){SC.v.sh[k]=!on;const e=$('#sr_'+k);if(e)e.disabled=!on;srAtur();srPrev()}
 function srPrevVals(){const t=MEM.sert.templat.find(x=>x.id===SC.tpl),v=SC.v,on=k=>t&&t.cfg[k]&&t.cfg[k].aktif&&!v.sh[k];
   const nm=($('#sr_n').value.split(/\n/).map(x=>x.trim()).filter(Boolean)[0])||'Nama Penerima',smp=k=>SR_FIELDS.find(f=>f[0]===k)[2];
   const o={nama:nm,prestasi:on('prestasi')?(v.prestasi||smp('prestasi')):'',kegiatan:on('kegiatan')?(v.kegiatan||smp('kegiatan')):'',
     narasi:on('narasi')?(v.narasi||smp('narasi')).replace(/\{nama\}/gi,nm):'',tanggal:on('tanggal')?(v.tanggal?srTgl(v.tanggal):smp('tanggal')):'',nomor:on('nomor')?smp('nomor'):''};
   ((t&&t.cfg.extra)||[]).forEach(e=>{o[e.id]=e.aktif&&!v.sh[e.id]?((v.kus||{})[e.id]||e.contoh):''});return o}
 async function srPrev(){const cv=$('#sr_c');if(!cv)return;const nc=$('#sr_nc'),nn=$('#sr_n');if(nc&&nn){const n=nn.value.split(/\n/).filter(x=>x.trim()).length;nc.textContent=n+' penerima'+(n>100?' (melebihi batas 100)':'')}const t=MEM.sert.templat.find(x=>x.id===SC.tpl);if(!t)return;
-  try{const im=await srLoadImg(t.id);await srFontsFor(t.cfg);if(!$('#sr_c'))return;srDraw(cv,im,t.cfg,srPrevVals(),1100)}
-  catch(e){if($('#sr_c'))toast(e.message,1)}}
+  const pl=$('#sr_pl'),baru=!SC.img[t.id]&&typeof rxAnim==='function';if(baru&&pl){pl.innerHTML=rxAnim('muat','Memuat template','Gambar latar sertifikat');cv.style.display='none'}
+  try{const im=await srLoadImg(t.id);await srFontsFor(t.cfg);if(!$('#sr_c'))return;if(pl)pl.innerHTML='';cv.style.display='';const ce=srCfgOver(t.cfg,SC.at);srDraw(cv,im,ce,srPrevVals(),1100);
+    if(SC.atOpen){const f=srAtF(ce,SC.afk);if(f){const c=cv.getContext('2d');c.beginPath();c.arc(f.x/100*cv.width,f.y/100*cv.height,7,0,6.2832);c.fillStyle='rgba(220,30,30,.85)';c.fill();c.lineWidth=2;c.strokeStyle='#fff';c.stroke()}}}
+  catch(e){if($('#sr_c')){const pl=$('#sr_pl');if(pl)pl.innerHTML='';cv.style.display='';toast(e.message,1)}}}
 async function srCreate(fmt){fmt=fmt==='docx'?'docx':'pdf';const b=$('#sr_go'),w=$('#sr_gw'),t0=b.textContent,t1=w.textContent;b.disabled=w.disabled=true;(fmt==='docx'?w:b).textContent='Membuat...';
   const pulih=()=>{b.disabled=w.disabled=false;b.textContent=t0;w.textContent=t1};
+  const nPen=$('#sr_n').value.split(/\n/).filter(x=>x.trim()).length;if(typeof rxBusyMulai==='function')rxBusyMulai('simpan','Membuat sertifikat',nPen+' penerima');
   try{const t=MEM.sert.templat.find(x=>x.id===SC.tpl),v=SC.v,on=k=>t&&t.cfg[k]&&t.cfg[k].aktif,sem=SR_IN.map(x=>x[0]).filter(k=>!on(k)||v.sh[k]).concat((t.cfg.extra||[]).map(e=>e.id).filter(id=>{const e=t.cfg.extra.find(z=>z.id===id);return !e.aktif||v.sh[id]}));
-    const r=await api('sert.buat',{Template_ID:SC.tpl,Nama_Prestasi:v.prestasi,Nama_Kegiatan:v.kegiatan,Narasi:v.narasi,Tanggal:v.tanggal,Kustom:v.kus||{},Sembunyi:sem,Penerima:$('#sr_n').value});
+    const r=await api('sert.buat',{Template_ID:SC.tpl,Nama_Prestasi:v.prestasi,Nama_Kegiatan:v.kegiatan,Narasi:v.narasi,Tanggal:v.tanggal,Kustom:v.kus||{},Atur:SC.at,Sembunyi:sem,Penerima:$('#sr_n').value});
     MEM.sert.sertifikat=r.slice().reverse().concat(MEM.sert.sertifikat);
     if(t)t.dipakai+=r.length;
     toast(r.length+' sertifikat dibuat. Mengunduh '+(fmt==='docx'?'Word':'PDF')+'...');
+    srProg('Menyiapkan '+(fmt==='docx'?'file Word':'PDF'),r.length+' sertifikat',null);if(typeof rxBusyUbah==='function')rxBusyUbah('Menyiapkan '+(fmt==='docx'?'file Word':'PDF'),r.length+' sertifikat',null,'muat');
     try{await srExport(r,fmt)}catch(e){toast('Sertifikat tersimpan, tetapi file gagal dibuat: '+e.message+'. Unduh dari Riwayat.',1)}
-    SC.v={prestasi:'',kegiatan:'',narasi:'',tanggal:'',sh:{},kus:{}};SC.tab='riwayat';srTab(true)}
-  catch(e){fail(e);pulih()}}
+    SC.v=srV0();SC.nm='';SC.tab='riwayat';srTab(true)}
+  catch(e){fail(e);pulih()}
+  finally{if(typeof rxBusySelesai==='function')rxBusySelesai()}}
+
+/* ---------- Ubah / buat lagi dari Riwayat ---------- */
+function srValDari(r){const sh={};(r.sembunyi||[]).forEach(k=>sh[k]=true);return{prestasi:r.prestasi||'',kegiatan:r.kegiatan||'',narasi:r.narasi||'',tanggal:r.tgl||'',sh:sh,kus:Object.assign({},r.kus||{})}}
+function srEdit(id){const r=MEM.sert.sertifikat.find(x=>x.id===id);if(!r)return;SC.edit=id;SC.tpl=r.tpl;SC.v=srValDari(r);SC.at=JSON.parse(JSON.stringify(r.atur||{}));SC.nm=r.nama;SC.tab='buat';srTab(true);window.scrollTo(0,0)}
+function srUlang(id){const r=MEM.sert.sertifikat.find(x=>x.id===id);if(!r)return;
+  const t=MEM.sert.templat.find(x=>x.id===r.tpl);if(!t||!t.aktif){toast('Template sertifikat ini sudah nonaktif atau dihapus, jadi tidak bisa dipakai lagi.',1);return}
+  SC.edit='';SC.tpl=r.tpl;SC.v=srValDari(r);SC.at=JSON.parse(JSON.stringify(r.atur||{}));SC.nm='';SC.tab='buat';srTab(true);window.scrollTo(0,0);toast('Isi dari sertifikat '+r.nomor+' dimuat. Tinggal isi nama penerima baru.')}
+function srBatalUbah(){SC.edit='';SC.nm='';SC.v=srV0();SC.tab='riwayat';srTab(true)}
+async function srUbah(fmt){const bs=[...document.querySelectorAll('.sr-act button')];bs.forEach(b=>b.disabled=true);
+  try{const t=MEM.sert.templat.find(x=>x.id===SC.tpl),v=SC.v,on=k=>t&&t.cfg[k]&&t.cfg[k].aktif,ex=t.cfg.extra||[];
+    const sem=SR_IN.map(x=>x[0]).filter(k=>!on(k)||v.sh[k]).concat(ex.filter(e=>!e.aktif||v.sh[e.id]).map(e=>e.id));
+    const r=await srApi('simpan','Menyimpan perubahan','','sert.ubah',{id:SC.edit,Nama_Penerima:$('#sr_n').value,Nama_Prestasi:v.prestasi,Nama_Kegiatan:v.kegiatan,Narasi:v.narasi,Tanggal:v.tanggal,Kustom:v.kus||{},Atur:SC.at,Sembunyi:sem});
+    const l=MEM.sert.sertifikat,i=l.findIndex(x=>x.id===r.id);if(i>=0)l[i]=r;
+    toast('Perubahan disimpan');
+    if(fmt){try{await srBusy('muat','Menyiapkan '+(fmt==='docx'?'file Word':'PDF'),r.nama,()=>srExport([r],fmt))}catch(e){toast('Perubahan tersimpan, tetapi file gagal dibuat: '+e.message,1)}}
+    SC.edit='';SC.nm='';SC.v=srV0();SC.tab='riwayat';srTab(true)}
+  catch(e){fail(e);bs.forEach(b=>b.disabled=false)}}
 
 /* ---------- Riwayat ---------- */
 function srRiwayat(){const d=MEM.sert;
@@ -6847,18 +6903,18 @@ function srRiwayat(){const d=MEM.sert;
   srRiwayatRows()}
 function srRiwayatRows(){const d=MEM.sert,el=$('#sr_rows');if(!el)return;const q=SC.q.toLowerCase();
   const l=d.sertifikat.filter(x=>!q||(x.nama+' '+x.nomor+' '+x.kegiatan+' '+x.prestasi+' '+Object.values(x.kus||{}).join(' ')).toLowerCase().includes(q)),n=l.length,sh=l.slice(0,200);
-  el.innerHTML=n?`<div class="tw"><table><tr><th>Nomor</th><th>Penerima</th><th>Prestasi / Kegiatan</th><th>Tanggal</th>${d.admin?'<th>Pembuat</th>':''}<th></th></tr>`+sh.map(x=>`<tr><td>${esc(x.nomor)}</td><td>${esc(x.nama)}</td><td>${x.prestasi?'<b>'+esc(x.prestasi)+'</b><br>':''}${esc(x.kegiatan)}${srKusTxt(x)}<br><small>${esc(x.tplNama)}</small></td><td>${esc(srTgl(x.tgl))}</td>${d.admin?`<td>${esc(x.oleh)}</td>`:''}<td class="row"><button class="btn sm" onclick="srUnduh('${esc(x.id)}',this,'pdf')">PDF</button><button class="btn sm ghost" onclick="srUnduh('${esc(x.id)}',this,'docx')">Word</button><button class="btn bad sm" onclick="srDel('${esc(x.id)}')">Hapus</button></td></tr>`).join('')+'</table></div>'+(n>200?'<p><small>Menampilkan 200 dari '+n+'. Gunakan pencarian.</small></p>':''):'<div class="empty">Belum ada sertifikat.</div>'}
+  el.innerHTML=n?`<div class="tw"><table><tr><th>Nomor</th><th>Penerima</th><th>Prestasi / Kegiatan</th><th>Tanggal</th>${d.admin?'<th>Pembuat</th>':''}<th></th></tr>`+sh.map(x=>`<tr><td>${esc(x.nomor)}</td><td>${esc(x.nama)}</td><td>${x.prestasi?'<b>'+esc(x.prestasi)+'</b><br>':''}${esc(x.kegiatan)}${srKusTxt(x)}<br><small>${esc(x.tplNama)}</small></td><td>${esc(srTgl(x.tgl))}</td>${d.admin?`<td>${esc(x.oleh)}</td>`:''}<td class="row"><button class="btn sm" onclick="srUnduh('${esc(x.id)}',this,'pdf')">PDF</button><button class="btn sm ghost" onclick="srUnduh('${esc(x.id)}',this,'docx')">Word</button><button class="btn sm ghost" onclick="srEdit('${esc(x.id)}')">Ubah</button><button class="btn sm ghost" onclick="srUlang('${esc(x.id)}')">Buat lagi</button><button class="btn bad sm" onclick="srDel('${esc(x.id)}')">Hapus</button></td></tr>`).join('')+'</table></div>'+(n>200?'<p><small>Menampilkan 200 dari '+n+'. Gunakan pencarian.</small></p>':''):'<div class="empty">Belum ada sertifikat.</div>'}
 function srKusTxt(x){const t=MEM.sert.templat.find(z=>z.id===x.tpl),ex=(t&&t.cfg.extra)||[];
   const l=ex.filter(e=>x.kus&&x.kus[e.id]&&(x.sembunyi||[]).indexOf(e.id)<0).map(e=>esc(e.label)+': '+esc(x.kus[e.id]));return l.length?'<br><small>'+l.join(' &middot; ')+'</small>':''}
 async function srArsipMigrasi(b){if(!await ask('Masukkan '+MEM.sert.arsipBelum+' sertifikat lama ke arsip?'))return;
   b.disabled=true;b.textContent='Memproses...';
-  try{const r=await api('sert.arsip.migrasi',{});toast(r.dibuat+' sertifikat dicatat di arsip'+(r.bentrok?'; '+r.bentrok+' bentrok ID':'')+(r.dilewati?'; '+r.dilewati+' dilewati':''),r.bentrok||r.dilewati?1:0);delete MEM.sert;vSert()}
+  try{const r=await srApi('simpan','Memasukkan ke arsip',MEM.sert.arsipBelum+' sertifikat','sert.arsip.migrasi',{});toast(r.dibuat+' sertifikat dicatat di arsip'+(r.bentrok?'; '+r.bentrok+' bentrok ID':'')+(r.dilewati?'; '+r.dilewati+' dilewati':''),r.bentrok||r.dilewati?1:0);delete MEM.sert;vSert()}
   catch(e){fail(e);b.disabled=false;b.textContent='Masukkan ke arsip'}}
 async function srUnduh(id,b,fmt){const r=MEM.sert.sertifikat.find(x=>x.id===id);if(!r)return;const t=b.textContent;b.disabled=true;b.textContent='...';
-  try{await srExport([r],fmt||'pdf')}catch(e){fail(e)}b.disabled=false;b.textContent=t}
+  try{await srBusy('muat','Menyiapkan '+(fmt==='docx'?'file Word':'PDF'),r.nama,()=>srExport([r],fmt||'pdf'))}catch(e){fail(e)}b.disabled=false;b.textContent=t}
 async function srDel(id){const r=MEM.sert.sertifikat.find(x=>x.id===id);
   if(!await ask('Hapus sertifikat '+(r?r.nomor+' ('+r.nama+')':'')+'? Nomornya tidak akan dipakai ulang.'+(r&&r.verif?' QR pada kertasnya akan menyatakan "dicabut".':'')))return;
-  try{await api('sert.hapus',{id});MEM.sert.sertifikat=MEM.sert.sertifikat.filter(x=>x.id!==id);toast('Sertifikat dihapus');srRiwayatRows()}catch(e){fail(e)}}
+  try{await srApi('simpan','Menghapus sertifikat','','sert.hapus',{id});MEM.sert.sertifikat=MEM.sert.sertifikat.filter(x=>x.id!==id);toast('Sertifikat dihapus');srRiwayatRows()}catch(e){fail(e)}}
 
 /* ---------- Admin: kategori ---------- */
 function srKatList(){const d=MEM.sert;
@@ -6868,24 +6924,24 @@ function srKatForm(id){const k=id?MEM.sert.kategori.find(x=>x.id===id):null;if(i
   <label for="ks">Status</label><select id="ks"><option value="1" ${!k||k.aktif?'selected':''}>Aktif</option><option value="0" ${k&&!k.aktif?'selected':''}>Nonaktif</option></select>
   <p class="row"><button class="btn" id="ksv" onclick="srKatSave('${k?esc(k.id):''}')">Simpan</button><button class="btn ghost" onclick="SC.tab='kategori';vSert()">Batal</button></p></div>`)}
 async function srKatSave(id){const b=$('#ksv');b.disabled=true;b.textContent='Menyimpan...';
-  try{const r=await api('kat.save',{id:id||'',Nama_Kategori:$('#kn').value,Status:$('#ks').value==='1'});
+  try{const r=await srApi('simpan','Menyimpan kategori','','kat.save',{id:id||'',Nama_Kategori:$('#kn').value,Status:$('#ks').value==='1'});
     const l=MEM.sert.kategori,i=l.findIndex(x=>x.id===r.id);if(i>=0)l[i]=r;else l.push(r);
     MEM.sert.templat.forEach(t=>{if(t.kat===r.id)t.katNama=r.nama});
     SC.tab='kategori';toast('Kategori tersimpan');vSert()}
   catch(e){fail(e);b.disabled=false;b.textContent='Simpan'}}
 async function srKatDel(id){const k=MEM.sert.kategori.find(x=>x.id===id);if(!await ask('Hapus kategori "'+(k?k.nama:id)+'"?'))return;
-  try{await api('kat.delete',{id});MEM.sert.kategori=MEM.sert.kategori.filter(x=>x.id!==id);toast('Kategori dihapus');srKatList()}catch(e){fail(e)}}
+  try{await srApi('simpan','Menghapus kategori','','kat.delete',{id});MEM.sert.kategori=MEM.sert.kategori.filter(x=>x.id!==id);toast('Kategori dihapus');srKatList()}catch(e){fail(e)}}
 
 /* ---------- Admin: template ---------- */
 function srTplList(){const d=MEM.sert;
   $('#srb').innerHTML=`<p><button class="btn" onclick="srTplForm('')">Tambah template</button></p>`+(d.templat.length?`<div class="tw"><table><tr><th>Template</th><th>Kategori</th><th>Dipakai</th><th>Aktif</th><th></th></tr>`+d.templat.map(t=>`<tr><td>${esc(t.nama)}</td><td>${esc(t.katNama)}</td><td>${t.dipakai}</td><td>${t.aktif?'Ya':'Tidak'}</td><td class="row"><button class="btn sm" onclick="srTplForm('${esc(t.id)}')">Ubah &amp; atur posisi</button><button class="btn bad sm" onclick="srTplDel('${esc(t.id)}')">Hapus</button></td></tr>`).join('')+'</table></div>':'<div class="empty">Belum ada template. Siapkan gambar latar sertifikat (tanpa nama), lalu klik "Tambah template".</div>')}
 async function srTplDel(id){const t=MEM.sert.templat.find(x=>x.id===id);if(!await ask('Hapus template "'+(t?t.nama:id)+'"?'))return;
-  try{await api('tpl.delete',{id});MEM.sert.templat=MEM.sert.templat.filter(x=>x.id!==id);delete SC.img[id];toast('Template dihapus');srTplList()}catch(e){fail(e)}}
+  try{await srApi('simpan','Menghapus template','','tpl.delete',{id});MEM.sert.templat=MEM.sert.templat.filter(x=>x.id!==id);delete SC.img[id];toast('Template dihapus');srTplList()}catch(e){fail(e)}}
 async function srTplForm(id){const d=MEM.sert;
   if(!d.kategori.length){toast('Buat kategori dulu di tab Kategori.',1);return}
   const t=id?d.templat.find(x=>x.id===id):null;if(id&&!t)return;
   SC.ed={id:id||'',cfg:JSON.parse(JSON.stringify(t?t.cfg:SR_DEF())),img:null,newImg:null,fk:'nama'};if(!SC.ed.cfg.extra)SC.ed.cfg.extra=[];
-  if(id){M('<div class="skel"></div>');try{SC.ed.img=await srLoadImg(id)}catch(e){fail(e)}}
+  if(id){M(srAnim('muat','Memuat template','Mengambil gambar latar'));try{SC.ed.img=await srLoadImg(id)}catch(e){fail(e)}}
   const ed=SC.ed;
   M(`<h2>${t?'Ubah':'Tambah'} template</h2><div class="sr-grid ed">
   <div class="sr-sticky"><div class="sr-card"><h3>Pratinjau &amp; posisi</h3>
@@ -6903,7 +6959,7 @@ async function srTplForm(id){const d=MEM.sert;
     <div class="sr-chips" id="te_fk"></div><div id="te_note"></div><div id="te_xbox"></div>
     <label class="sr-sw" style="margin-top:12px"><input id="tf_aktif" type="checkbox" onchange="srCtl()"> Tampilkan di template ini</label>
     <div class="sr-pg"><label>X %<input id="tf_x" type="number" min="0" max="100" step="0.5" oninput="srCtl()"></label><label>Y %<input id="tf_y" type="number" min="0" max="100" step="0.5" oninput="srCtl()"></label><label>Ukuran<input id="tf_size" type="number" min="0.5" max="20" step="0.1" oninput="srCtl()"></label><label class="tf_t">Lebar maks %<input id="tf_lebar" type="number" min="10" max="100" step="1" oninput="srCtl()"></label></div>
-    <div class="sr-pg tf_t"><label>Rata<select id="tf_align" onchange="srCtl()"><option value="left">Kiri</option><option value="center">Tengah</option><option value="right">Kanan</option></select></label><label>Huruf<select id="tf_font" onchange="srCtl()">${SR_FONT_LBL.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label><label>Warna<input id="tf_color" type="color" style="padding:2px;height:38px" oninput="srCtl()"></label></div>
+    <div class="sr-pg tf_t"><label>Rata<select id="tf_align" onchange="srCtl()"><option value="left">Kiri</option><option value="center">Tengah</option><option value="right">Kanan</option></select></label><label>Huruf<select id="tf_font" onchange="srCtl()"><optgroup label="Huruf biasa">${SR_FONT_LBL.filter(x=>SR_HAND.indexOf(x[0])<0).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</optgroup><optgroup label="Tulisan tangan dan kaligrafi">${SR_FONT_LBL.filter(x=>SR_HAND.indexOf(x[0])>=0).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</optgroup></select></label><label>Warna<input id="tf_color" type="color" style="padding:2px;height:38px" oninput="srCtl()"></label></div>
     <div class="sr-st tf_t"><label class="sr-sw"><input id="tf_bold" type="checkbox" onchange="srCtl()"> <b>Tebal</b></label><label class="sr-sw"><input id="tf_italic" type="checkbox" onchange="srCtl()"> <i>Miring</i></label></div></div>
    ${t&&t.dipakai?'<p class="sr-hint">Template ini sudah dipakai '+t.dipakai+' sertifikat. Mengubah gambar atau posisi juga mengubah hasil cetak ulang sertifikat lama.</p>':''}
    <div class="sr-act"><button class="btn" id="te_sv" onclick="srTplSave()">Simpan</button><button class="btn ghost" onclick="SC.tab='templat';vSert()">Batal</button></div>
@@ -6947,7 +7003,7 @@ async function srTplSave(){const ed=SC.ed,b=$('#te_sv');
   if(lb.some((x,i)=>lb.indexOf(x)!==i)){toast('Nama inputan tambahan tidak boleh kembar',1);return}
   b.disabled=true;b.textContent='Menyimpan...';
   try{const p={id:ed.id,Kategori_ID:$('#te_k').value,Nama_Template:$('#te_n').value,Status:$('#te_s').value==='1',cfg:ed.cfg};if(ed.newImg)p.img=ed.newImg;
-    const r=await api('tpl.save',p),l=MEM.sert.templat,i=l.findIndex(x=>x.id===r.id);if(i>=0)l[i]=r;else l.push(r);
+    const r=await srApi('simpan','Menyimpan template',ed.newImg?'Mengunggah gambar latar':'','tpl.save',p),l=MEM.sert.templat,i=l.findIndex(x=>x.id===r.id);if(i>=0)l[i]=r;else l.push(r);
     if(ed.newImg&&ed.img)SC.img[r.id]=ed.img;
     SC.tab='templat';toast('Template tersimpan');vSert()}
   catch(e){fail(e);b.disabled=false;b.textContent='Simpan'}}
