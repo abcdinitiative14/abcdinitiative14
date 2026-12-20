@@ -15414,16 +15414,16 @@ function hlFavDaftar(){const G=document.getElementById('listGrid');if(!G)return;
 /* hero lama (banner/jemuran) disembunyikan; yang tersisa hanya peta dan bagian #kampus */
 #v-kampus>*:not(#pk_hero):not(#kampus){display:none!important}
 
-.pk-hero{position:relative;overflow:hidden;color:#fff;padding:76px 0 70px;background:radial-gradient(circle at 10% 0,#ffffff1c 0 170px,transparent 171px),radial-gradient(circle at 92% 100%,#ffffff12 0 260px,transparent 261px),var(--grad)}
-.pk-hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:30px;background:var(--paper);clip-path:ellipse(72% 100% at 50% 100%);pointer-events:none}
+.pk-hero{position:relative;overflow:hidden;color:#fff;padding:76px 0 130px;background:linear-gradient(180deg,rgba(251,254,254,0) 0,rgba(251,254,254,0) 58%,var(--paper) 100%),radial-gradient(circle at 10% 0,#ffffff1c 0 170px,transparent 171px),radial-gradient(circle at 92% 100%,#ffffff12 0 260px,transparent 261px),var(--grad)}
+#v-kampus #kampus{margin-top:-34px;position:relative;z-index:1}
 .pk-hero .eyebrow{color:var(--sun)}.pk-hero .eyebrow::before{background:var(--sun)}
 .pk-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;margin-bottom:16px}
 .pk-head h1{color:#fff;margin:.1em 0 .15em;font-size:clamp(26px,4.4vw,40px)}
 .pk-head p{margin:0;color:#e0f2f2;max-width:42em}
 .pk-hint{font-size:14px;opacity:.92}
 
-.pk-stage{position:relative;height:clamp(360px,52vh,500px);border-radius:20px!important;background:rgba(3,44,50,.32);border:1px solid rgba(255,255,255,.2);overflow:hidden;box-shadow:inset 0 1px 0 #ffffff26}
-.pk-svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pk-stage{position:relative;height:clamp(360px,52vh,500px);border:0;background:none;box-shadow:none;border-radius:0!important}
+.pk-svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent),linear-gradient(180deg,transparent,#000 7%,#000 93%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent),linear-gradient(180deg,transparent,#000 7%,#000 93%,transparent);mask-composite:intersect}
 .pk-ocean{fill:transparent}
 .pk-zg{transform:translate(0px,0px) scale(1);transition:transform .9s cubic-bezier(.65,0,.35,1)}
 
@@ -15502,16 +15502,25 @@ function hlFavDaftar(){const G=document.getElementById('listGrid');if(!G)return;
 #negBox .pk-r{min-width:0;position:sticky;top:84px}
 #negBox .pk-rh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 #negBox .pk-rh span{color:#62787c;font-size:14px}
-#negBox .trk{flex-direction:column;overflow-x:hidden;overflow-y:auto;max-height:min(68vh,620px);scroll-snap-type:none;gap:12px;padding:6px 6px 8px 2px;scrollbar-width:thin}
-#negBox .uc{flex:none;display:grid;grid-template-columns:132px minmax(0,1fr)}
-#negBox .uc .ub{height:100%;min-height:108px;font-size:20px;padding:0 8px;text-align:center}
-#negBox .uc .cb{padding:12px 14px;min-width:0}
-#negBox .uc .cb h3{font-size:16px;margin:2px 0 4px}
+#negBox .trk{display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;max-height:min(70vh,640px);scroll-snap-type:none;gap:16px;padding:10px 10px 14px;scrollbar-width:thin}
+#negBox .pk-kc{position:relative;display:block;flex:none;aspect-ratio:16/10;border-radius:14px!important;overflow:hidden;background:var(--grad);color:#fff;text-decoration:none;cursor:pointer;transition:transform .45s cubic-bezier(.22,1,.36,1),box-shadow .45s;outline:none}
+#negBox .pk-kc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s cubic-bezier(.22,1,.36,1)}
+#negBox .pk-kb{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:800;opacity:.9}
+#negBox .pk-kv{position:absolute;inset:0;opacity:0;transition:opacity .4s;background:radial-gradient(ellipse at 50% 45%,rgba(2,30,35,0) 35%,rgba(2,30,35,.6) 100%),linear-gradient(0deg,rgba(2,30,35,.92) 0,rgba(2,30,35,.35) 48%,rgba(2,30,35,0) 75%)}
+#negBox .pk-ki{position:absolute;left:0;right:0;bottom:0;padding:16px 18px;transform:translateY(105%);opacity:0;transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .4s}
+#negBox .pk-ki b{display:block;font-size:18px;line-height:1.25;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+#negBox .pk-ki small{display:block;margin-top:2px;color:#d5eded;font-size:13px}
+#negBox .pk-ki em{display:inline-block;margin-top:6px;font-style:normal;font-weight:700;font-size:13px;color:#c9f3ee}
+#negBox .pk-kc:hover,#negBox .pk-kc:focus-visible{transform:translateY(-6px) scale(1.03);box-shadow:0 22px 34px -16px rgba(4,50,56,.75);z-index:2}
+#negBox .pk-kc:hover img,#negBox .pk-kc:focus-visible img{transform:scale(1.08)}
+#negBox .pk-kc:hover .pk-kv,#negBox .pk-kc:focus-visible .pk-kv{opacity:1}
+#negBox .pk-kc:hover .pk-ki,#negBox .pk-kc:focus-visible .pk-ki{transform:none;opacity:1}
+@media(hover:none){#negBox .pk-kv{opacity:1}#negBox .pk-ki{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#negBox .pk-kc,#negBox .pk-kc img,#negBox .pk-ki,#negBox .pk-kv{transition:none}}
 @media(max-width:860px){
  #negBox .pk-split{grid-template-columns:1fr;gap:18px}
  #negBox .pk-r{position:static}
  #negBox .trk{max-height:440px}
- #negBox .uc{grid-template-columns:104px minmax(0,1fr)}
 }
 </style>
 <script>
@@ -15750,6 +15759,9 @@ function split(){const b=document.getElementById('negBox');if(!b||b.querySelecto
   const L=document.createElement('div'),R=document.createElement('div'),S=document.createElement('div'),h=b.querySelector('h3');
   L.className='pk-l';R.className='pk-r';S.className='pk-split';
   [].slice.call(b.children).forEach(c=>{if(c!==trk)L.appendChild(c)});
+  const N=(typeof NEG!=='undefined'&&NEG[NG])||null;
+  if(N&&N.u){trk.innerHTML=N.u.map((u,i)=>{const link=okImg(u[4]),img=okImg(u[5]),tag=link?'a':'div';
+    return '<'+tag+' class="pk-kc"'+(link?' href="'+esc(u[4])+'" target="_blank" rel="noopener"':' tabindex="0"')+'>'+(img?'<img src="'+esc(u[5])+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span class="pk-kb">'+esc(String(u[3]||u[0]).slice(0,6))+'</span><span class="pk-kv"></span><span class="pk-ki"><b>'+esc(u[0])+'</b>'+(u[1]||u[2]?'<small>'+esc([u[1],u[2]].filter(Boolean).join(' \u00b7 '))+'</small>':'')+(link?'<em>Situs resmi &rarr;</em>':'')+'</span></'+tag+'>'}).join('')}
   const n=trk.children.length;
   R.innerHTML='<div class="pk-rh"><b>Daftar kampus</b><span>'+n+' kampus</span></div>';R.appendChild(trk);
   S.appendChild(L);S.appendChild(R);b.appendChild(S)}
@@ -16064,6 +16076,38 @@ aktif();
   render();
 })();
 </script>
+<style id="bl-css">
+/* ===== BLEND ANTAR SECTION (beranda): jumbotron -> kampus & negara -> beasiswa tanpa batas tegas.
+   Hapus include_('BlendSectionUI') di Index.html untuk mengembalikan tampilan sebelumnya.
+   Letakkan SETELAH KabarBannerUI / KampusJemuranUI / BeasiswaKalenderUI agar menimpa gaya mereka. ===== */
+
+/* 1) Jumbotron: tanpa sudut membulat, bagian bawah memudar ke warna body */
+#v-home #hero,#v-home #hero .sl{border-radius:0!important;clip-path:none!important}
+#v-home #hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:110px;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,rgba(251,254,254,0) 0,rgba(251,254,254,.2) 30%,rgba(251,254,254,.55) 60%,rgba(251,254,254,.88) 85%,var(--paper) 100%)}
+
+/* 2) Kampus & negara tujuan: melebar penuh, tanpa sudut, atas dan bawah memudar ke body.
+      Mask hanya dikenakan pada latar (foto + overlay), isi/teks/kartu tetap tajam. */
+#v-home #homeKampusSec{padding:0;margin-top:0}
+#v-home #kjHome.kj{max-width:none;margin:0;border-radius:0;background:transparent;box-shadow:none;padding:96px 0 96px}
+#v-home #kjHome.kj .kj-bg,#v-home #kjHome.kj .kj-ov{
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.18) 22px,rgba(0,0,0,.55) 54px,#000 100px,#000 calc(100% - 100px),rgba(0,0,0,.55) calc(100% - 54px),rgba(0,0,0,.18) calc(100% - 22px),transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.18) 22px,rgba(0,0,0,.55) 54px,#000 100px,#000 calc(100% - 100px),rgba(0,0,0,.55) calc(100% - 54px),rgba(0,0,0,.18) calc(100% - 22px),transparent 100%)}
+/* tali jemuran tetap di atas latar yang memudar */
+#v-home #kjHome.kj .kj-st{margin-top:6px}
+
+/* 3) Beasiswa: menyambung langsung dari area yang memudar */
+#v-home #homeBeasiswa.sec{padding-top:8px}
+
+@media(max-width:720px){
+  #v-home #hero::after{height:80px}
+  #v-home #homeKampusSec{padding:0}
+  #v-home #kjHome.kj{padding:80px 0 80px}
+  #v-home #kjHome.kj .kj-bg,#v-home #kjHome.kj .kj-ov{
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.2) 18px,rgba(0,0,0,.6) 44px,#000 80px,#000 calc(100% - 80px),rgba(0,0,0,.6) calc(100% - 44px),rgba(0,0,0,.2) calc(100% - 18px),transparent 100%);
+    mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.2) 18px,rgba(0,0,0,.6) 44px,#000 80px,#000 calc(100% - 80px),rgba(0,0,0,.6) calc(100% - 44px),rgba(0,0,0,.2) calc(100% - 18px),transparent 100%)}
+}
+</style>
 <style id="nd-css">
 /* ===== MENU ATAS: beberapa tautan digabung jadi satu dropdown "Kampus" ===== */
 .nav .nd{position:relative;display:inline-flex}
@@ -22333,5 +22377,118 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
   (window.LOGOUT_HOOKS = window.LOGOUT_HOOKS || []).push(() => { dimuat = false; ketikan = ''; log.textContent = ''; tampil(); });
 })();
 </script>
+<script>
+/* ===== Menu gabungan Rapor (Admin): Impor Nilai, Pusat Pengaturan Rapor, Pemantauan Rapor (RaporHubUI.html) =====
+   Pasang PALING AKHIR di Index.html (setelah FiturBaruUI). Tidak mengubah tampilan lama: tiap menu lama tetap berjalan sebagai tab di dalam menu gabungan.
+   Menu lama disembunyikan dari rel, tetapi alamat lamanya (mis. #/dashboard/a-rkokur) tetap bisa dibuka dan diarahkan ke tab yang sesuai. */
+(function () {
+  if (typeof dsGroups !== 'function' || typeof rlMenu !== 'function' || typeof VIEWS !== 'object') return;
+  const HUB = [
+    { id: 'w-hub-impor', l: 'Impor Nilai', ik: 'filein', role: 'Wali Kelas', setelah: 'w-status', grup: 'binaan', tab: [
+      ['w-impor', 'Nilai Mapel Lain'], ['w-presensi', 'Presensi'], ['w-ekskul', 'Ekskul'], ['g-impor', 'Form Nilai Mapel Saya'], ['w-bersih', 'Bersihkan Nilai Mapel']] },
+    { id: 'a-hub-impor', l: 'Impor Nilai', ik: 'filein', role: 'Admin', setelah: 'pengampu', tab: [
+      ['a-impor', 'Nilai Mapel (pilih kelas)'], ['a-rekskul', 'Ekskul (file banyak kelas)'], ['a-ekskul', 'Ekskul (pilih kelas)'], ['a-rkokur', 'Kokurikuler']] },
+    { id: 'a-hub-atur', l: 'Pusat Pengaturan Rapor', ik: 'fbatur', role: 'Admin', setelah: 'a-hub-impor', tab: [
+      ['a-nilai', 'KKTP dan Rumus Nilai'], ['a-pilbawaan', 'Pilihan Mapel Bawaan'], ['a-rl', 'Pengaturan Rapor Lanjutan'], ['a-profil', 'Profil Penilaian'],
+      ['a-rkelompok', 'Kelompok Mapel Rapor'], ['a-hapus', 'Hapus Massal Data Rapor'], ['a-erakun', 'Akun dan Kelas e-Rapor'], ['sa-rapor', 'Pengaturan Super Admin']] },
+    { id: 'a-hub-pantau', l: 'Pemantauan Rapor', ik: 'chart', role: 'Admin', setelah: 'a-hub-atur', tab: [
+      ['a-data', 'Data Rapor Murid'], ['a-status', 'Pemantauan Nilai'], ['a-tp', 'Daftar TP'], ['a-kesiapan', 'Kesiapan Semua Kelas'], ['a-pengingat', 'Pengingat Nilai']] }];
+  // urutan di rel: Impor, Pengaturan, Pemantauan (rlMenu menyisipkan setelah menu acuan, jadi didaftarkan berurutan)
+  const URUT = ['a-hub-impor', 'a-hub-atur', 'a-hub-pantau', 'w-hub-impor'];
+  const S_ = { cur: {} }, ALIAS = {}, HUBID = new Set(HUB.map(h => h.id));
+  HUB.forEach(h => h.tab.forEach(t => { ALIAS[h.role + '|' + t[0]] = h.id; }));
+  const peran = () => (typeof S === 'object' && S && S.user && S.user.role) || '';
+  window.HUBS = S_;
+
+  if (typeof DS_K === 'object') HUB.forEach(h => { DS_K[h.id] = h.ik; });
+  // menu impor admin dari RaporImporWaliUI hanya disisipkan sekali saat dimuat dan hilang bila MENU.Admin dibuat ulang (SuperUI): daftarkan lewat rlMenu
+  rlMenu('Admin', 'a-impor', 'Impor Nilai Mapel', 'pengampu');
+  rlMenu('Admin', 'a-ekskul', 'Impor Nilai Ekskul', 'a-impor');
+  URUT.forEach(id => { const h = HUB.find(x => x.id === id); rlMenu(h.role, h.id, h.l, h.setelah); });
+
+  if (!document.getElementById('hubcss')) {
+    const st = document.createElement('style'); st.id = 'hubcss';
+    st.textContent = `#hubtab{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;padding:14px 24px 12px;border-bottom:1px solid var(--line,#d3eaea);-webkit-overflow-scrolling:touch}
+#hubtab::-webkit-scrollbar{display:none}
+#hubtab .chip{flex:none;white-space:nowrap;padding:8px 16px;font-size:14px;line-height:1.2}
+@media(max-width:760px){#hubtab{padding:10px 14px}}`;
+    document.head.appendChild(st);
+  }
+
+  const ada = id => (MENU[peran()] || []).some(x => x[0] === id) && typeof VIEWS[id] === 'function';
+  const hapusBar = () => { const e = document.getElementById('hubtab'); if (e) e.remove(); };
+
+  function gambarBar(h) {
+    const d = document.getElementById('dmain'); if (!d || !d.parentNode) return;
+    let b = document.getElementById('hubtab');
+    if (!b) { b = document.createElement('div'); b.id = 'hubtab'; b.setAttribute('role', 'tablist'); d.parentNode.insertBefore(b, d); }
+    b.dataset.hub = h.id;
+    const cur = S_.cur[h.id];
+    b.innerHTML = h.tab.filter(t => ada(t[0])).map(t => `<button type="button" role="tab" aria-selected="${t[0] === cur}" class="chip${t[0] === cur ? ' on' : ''}" onclick="hubBuka('${h.id}','${t[0]}')">${esc(t[1])}</button>`).join('');
+    try { const on = b.querySelector('.on'); if (on && b.scrollWidth > b.clientWidth) b.scrollLeft = Math.max(0, on.offsetLeft - (b.clientWidth - on.offsetWidth) / 2); } catch (e) { }
+  }
+  function jalankan(id) {
+    const d = document.getElementById('dmain');
+    try { const r = VIEWS[id](); if (r && typeof r.catch === 'function') r.catch(e => { try { if (typeof dsGagal === 'function') dsGagal('#dmain', () => jalankan(id), e); else fail(e); } catch (x) { } }); }
+    catch (e) { if (typeof dsGagal === 'function') dsGagal('#dmain', () => jalankan(id), e); else if (d) { console.error(e); fail(e); } }
+  }
+  window.hubBuka = function (hubId, tabId) {
+    const h = HUB.find(x => x.id === hubId); if (!h || !ada(tabId)) return;
+    S_.cur[hubId] = tabId; gambarBar(h);
+    if (typeof exStop === 'function') { try { exStop(true); } catch (e) { } }
+    jalankan(tabId);
+  };
+  function hubView(h) {
+    const ok = h.tab.filter(t => ada(t[0]));
+    const d = document.getElementById('dmain');
+    if (!ok.length) { if (d) d.innerHTML = '<div class="empty">Belum ada menu di bagian ini.</div>'; return; }
+    if (!ok.some(t => t[0] === S_.cur[h.id])) S_.cur[h.id] = ok[0][0];
+    window.hubBuka(h.id, S_.cur[h.id]);
+  }
+  HUB.forEach(h => { VIEWS[h.id] = () => hubView(h); });
+
+  // alamat menu lama diarahkan ke tab di menu gabungan; bar tab dibuang bila pindah ke menu lain
+  const bukaAsli = openDash;
+  openDash = function (m) {
+    let a = m;
+    if (a && ALIAS[peran() + '|' + a]) { const hb = ALIAS[peran() + '|' + a]; S_.cur[hb] = a; a = hb; }
+    if (!HUBID.has(a)) hapusBar();
+    return bukaAsli.call(this, a);
+  };
+
+  // sembunyikan menu lama dari rel dan taruh menu gabungan di kelompok Rapor
+  const asli = dsGroups;
+  dsGroups = function (role, menus) {
+    const g = asli.apply(this, arguments);
+    const hubs = HUB.filter(h => h.role === role);
+    if (!hubs.length) return g;
+    try {
+      const tersembunyi = new Set(), ids = new Set(hubs.map(h => h.id));
+      hubs.forEach(h => h.tab.forEach(t => tersembunyi.add(t[0])));
+      const hub = [];
+      g.forEach(x => {
+        x.items = x.items.filter(y => {
+          if (ids.has(y[0])) { hub.push(y); return false; }
+          return !(tersembunyi.has(y[0]) && ada(y[0]));
+        });
+      });
+      hub.sort((p, q) => URUT.indexOf(p[0]) - URUT.indexOf(q[0]));
+      hub.forEach(y => {
+        const h = hubs.find(z => z.id === y[0]);
+        let r = g.find(x => x.id === (h.grup || 'rapor'));
+        if (!r) r = g.find(x => x.items.some(z => z[0] === h.setelah)) || g.find(x => x.id === 'rapor');
+        if (!r) { r = { id: 'rapor', l: 'Rapor', i: 'file', items: [] }; g.push(r); }
+        let k = r.items.findIndex(z => z[0] === h.setelah);
+        if (k < 0 && h.grup == null) k = r.items.findIndex(z => z[0] === 'pengampu');
+        r.items.splice(k < 0 ? r.items.length : k + 1, 0, y);
+      });
+      return g.filter(x => x.items.length);
+    } catch (e) { console.warn(e); return g; }
+  };
+  (window.LOGOUT_HOOKS = window.LOGOUT_HOOKS || []).push(() => { S_.cur = {}; hapusBar(); });
+  try { if (typeof mnuRedash === 'function') mnuRedash(); } catch (e) { }
+})();
+</script>
+
 </body>
 </html>
