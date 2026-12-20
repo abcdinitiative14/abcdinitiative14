@@ -152,21 +152,21 @@ body{background:var(--paper)}
 .eyebrow{display:inline-block;font-size:13px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.08em}
 .lead{color:#52696d;max-width:46em}
 /* jumbotron */
-#hero{position:relative;height:clamp(460px,76vh,640px);background:var(--ink);overflow:hidden;color:#fff}
+#hero{position:relative;height:clamp(380px,54vh,480px);background:var(--ink);overflow:hidden;color:#fff}
 .sl{position:absolute;inset:0;display:flex;align-items:center;background:var(--g);opacity:0;visibility:hidden;transition:opacity .9s ease,visibility .9s}
 .sl.on{opacity:1;visibility:visible}
 .sl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.07);transition:transform 8s ease-out}
 .sl.on img{transform:scale(1)}
-.sl::after{content:"";position:absolute;inset:0;background:rgba(4,48,54,.55)}
-.sc{position:relative;z-index:2;padding-bottom:36px}.sc>*{max-width:640px}
-.sc h1{font-size:clamp(28px,5vw,50px);margin:.35em 0}
-.sc p{color:#e6f6f6;margin:0 0 1.3em}
+.sl::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,38,46,.9) 0,rgba(4,38,46,.74) 48%,rgba(4,38,46,.4) 100%)}
+.sc{position:relative;z-index:2;width:100%;padding-bottom:52px}.sc>*{max-width:620px}
+.sc h1{font-size:clamp(26px,3.8vw,42px);line-height:1.18;margin:.3em 0 .4em}
+.sc p{color:#e6f6f6;margin:0 0 1.1em}
 .pill{display:inline-block;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);font-size:13px;font-weight:600}
 .sl.on .sc>*{animation:up .8s both}.sl.on .sc>:nth-child(2){animation-delay:.1s}.sl.on .sc>:nth-child(3){animation-delay:.2s}.sl.on .sc>:nth-child(n+4){animation-delay:.3s}
 @keyframes up{from{opacity:0;transform:translateY(20px)}}
 .hc{position:absolute;z-index:3;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(6,66,72,.4);color:#fff;font-size:24px;line-height:1;cursor:pointer}
 .hc:hover{background:rgba(255,255,255,.25)}.hc.p{left:14px}.hc.n{right:14px}
-.dots{position:absolute;z-index:3;bottom:18px;left:0;right:0;display:flex;justify-content:center;gap:8px}
+.dots{position:absolute;z-index:3;bottom:56px;left:0;right:0;display:flex;justify-content:center;gap:8px}
 .dots button{width:9px;height:9px;border-radius:99px;border:0;background:rgba(255,255,255,.45);padding:0;cursor:pointer;transition:width .3s,background .3s}
 .dots button.on{width:28px;background:#fff}
 @media(max-width:720px){.hc{display:none}}
@@ -290,7 +290,7 @@ td,li,textarea,input:not([type]),input[type=text]{unicode-bidi:plaintext}
 </section>
 
 <section class="view" id="v-kampus">
-  <div class="hmph"><div class="wrap"><span class="eyebrow">Kuliah di luar negeri</span><h1>Kampus &amp; negara tujuan</h1><p>Pilih negara untuk melihat gambaran singkat, beasiswa populer, dan kampus yang bisa dijelajahi.</p></div></div>
+  <div class="hmph" id="kjHero"><div class="wrap"><span class="eyebrow">Kuliah di luar negeri</span><h1>Kampus &amp; negara tujuan</h1><p>Pilih negara untuk melihat gambaran singkat, beasiswa populer, dan kampus yang bisa dijelajahi.</p></div></div>
   <div class="sec wrap" id="kampus" style="padding-top:12px">
     <p class="lead">Pilih negara untuk melihat gambaran singkat, beasiswa populer, dan kampus yang bisa kamu jelajahi.</p>
     <div class="chips" id="negChips"></div>
@@ -550,7 +550,7 @@ function homeRails(){catSections();
   const sb=$('#statBox');if(sb){const kk=NEG.reduce((s,n)=>s+(n.u||[]).length,0),P={g:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',c:'<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/>',n:'<path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/>'},
     L=[[P.g,NEG.length,'Negara tujuan'],[P.c,kk,'Kampus pilihan'],[P.n,BOOT.articles.length,'Artikel &amp; kabar']].filter(x=>x[1]>0);
     sb.parentNode.style.display=L.length?'':'none';
-    sb.innerHTML=L.map(x=>`<div class="hmstat"><i>${_svg(x[0])}</i><div><b>${x[1]}</b><small>${x[2]}</small></div></div>`).join('')+'<div class="hmstat" style="justify-content:flex-end"><a class="btn" href="#/login">Buka LMS</a></div>'}
+    sb.innerHTML=L.map(x=>`<div class="hmstat"><i>${_svg(x[0])}</i><div><b>${x[1]}</b><small>${x[2]}</small></div></div>`).join('')}
   const al=$('#aboutLogo'),lg=$('#logo');if(al&&lg)al.src=lg.src;
   const ng=$('#homeGrid');if(ng)ng.innerHTML=BOOT.articles.length?BOOT.articles.slice(0,8).map(a=>psSlide({img:a.Gambar_URL,ph:a.Kategori,tag:a.Kategori,h:a.Judul,p:a.Ringkas||'',f:[fmt(a.Tanggal_Publikasi)].filter(Boolean),href:'#/berita/'+esc(a.Slug),btn:'Baca selengkapnya'})).join(''):'<div class="empty">Belum ada artikel. Admin dapat menulisnya dari dashboard.</div>'}
 function listAll(){$('#listT').textContent='Kabar terbaru';
@@ -770,15 +770,15 @@ let NEG=[],NG=0,KJ='';
 function negPick(i){NG=i;negRender()}
 function negRender(){const c=$('#negChips'),b=$('#negBox');if(!c||!b)return;const has=NEG.length>0;
   document.querySelectorAll('#nav a[href="#/kampus"]').forEach(a=>a.style.display='');
-  if(!has){c.innerHTML='';b.innerHTML='<div class="empty">Data kampus tujuan belum tersedia.</div>';return}if(NG>=NEG.length)NG=0;const n=NEG[NG],okU=x=>/^https?:\/\//i.test(x||'');
+  if(!has){c.innerHTML='';b.innerHTML='<div class="empty">Data kampus tujuan belum tersedia.</div>';window.kjSync&&kjSync();return}if(NG>=NEG.length)NG=0;const n=NEG[NG],okU=x=>/^https?:\/\//i.test(x||'');
   c.innerHTML=NEG.map((x,i)=>`<button class="chip${i===NG?' on':''}" aria-pressed="${i===NG}" onclick="negPick(${i})">${esc(x.n)}</button>`).join('');
   b.innerHTML=`<h3>${esc(n.n)}</h3>${n.t?(typeof rtBersih_==='function'&&n.t.indexOf('<')>=0?`<div class="rich">${rtBersih_(n.t)}</div>`:`<p class="lead">${esc(polos(n.t))}</p>`):''}
   <div class="ninfo">${[['Beasiswa populer',n.b],['Bahasa pengantar',n.l],['Bidang unggulan',n.f]].filter(x=>x[1]).map(x=>`<div class="nf"><small>${x[0]}</small>${esc(x[1])}</div>`).join('')}</div>
   <div class="trk" id="trk">${n.u.map((u,i)=>{const link=okU(u[4]);return `<${link?`a href="${esc(u[4])}" target="_blank" rel="noopener"`:'div'} class="uc"><div class="ub" style="--h:${205-(i%3)*18}">${esc(u[3]||u[0].slice(0,6))}${okU(u[5])?`<img src="${esc(u[5])}" alt="" loading="lazy" onerror="this.remove()">`:''}</div><div class="cb"><h3>${esc(u[0])}</h3>${u[1]?`<p>${esc(u[1])}</p>`:''}${u[2]?`<p>${esc(u[2])}</p>`:''}${link?'<span class="go">Situs resmi &rarr;</span>':''}</div></${link?'a':'div'}>`}).join('')}</div>
   <div class="carnav"><button aria-label="Geser kiri" onclick="railGo('trk',-1)">&#8249;</button><button aria-label="Geser kanan" onclick="railGo('trk',1)">&#8250;</button></div>
-  <p class="note">Gambaran awal saja. Biaya, syarat, dan jadwal beasiswa dapat berubah, selalu cek situs resmi.</p>`}
+  <p class="note">Gambaran awal saja. Biaya, syarat, dan jadwal beasiswa dapat berubah, selalu cek situs resmi.</p>`;window.kjSync&&kjSync()}
 // terapkan data kampus (dari cache, server, atau setelah admin mengubah)
-function kampusApply(l){l=Array.isArray(l)?l:[];BOOT.kampus=l;const j=JSON.stringify(l);if(j===KJ)return;KJ=j;NEG=l;NG=0;HS.sig='';negRender();homeRails();homeInit();
+function kampusApply(l){l=Array.isArray(l)?l:[];BOOT.kampus=l;const j=JSON.stringify(l);if(j===KJ)return;KJ=j;const nm=NEG[NG]&&NEG[NG].n;NEG=l;NG=Math.max(0,l.findIndex(x=>x.n===nm));HS.sig='';negRender();homeRails();homeInit();
   try{localStorage.setItem('kmp',j)}catch(e){}}
 function kampusLoad(){let c=null;try{c=JSON.parse(localStorage.getItem('kmp'))}catch(e){}if(c)kampusApply(c);
   api('public.kampus').then(kampusApply).catch(()=>{})}
@@ -14438,6 +14438,144 @@ ol.mmal b{display:block;color:var(--teal)}
 })();
 </script>
 
+<style id="kj-css">
+/* ===== KAMPUS TUJUAN: JEMURAN NEGARA (hero). Hapus include_('KampusJemuranUI') di Index.html untuk mengembalikan header lama. ===== */
+#kampus{scroll-margin-top:72px}
+#kjHero.kj{position:relative;overflow:hidden;isolation:isolate;padding:26px 0 0;background:var(--deep)}
+.kj .kj-bg{position:absolute;inset:0;z-index:-2;background:var(--grad)}
+.kj .kj-bg i{position:absolute;inset:-48px;background:center/cover no-repeat;filter:blur(26px) saturate(1.15);transform:scale(1.06);opacity:0;transition:opacity 1.1s ease}
+.kj .kj-bg i.on{opacity:1}
+.kj .kj-ov{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(4,42,47,.74) 0,rgba(8,92,100,.5) 50%,rgba(4,42,47,.82) 100%)}
+.kj .kj-top{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;max-width:780px;margin:0 auto}
+.kj .kj-top.sw{animation:kjup .7s cubic-bezier(.22,1,.36,1) both}
+@keyframes kjup{from{opacity:0;transform:translateY(12px)}}
+.kj h1{margin:0;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.35);font-size:clamp(28px,4.4vw,44px);line-height:1.1}
+#kjHero .ak{color:var(--lg)}
+.kj .kj-d{margin:0;color:#f0fafa;text-shadow:0 1px 8px rgba(0,0,0,.4);max-width:42em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.kj .kj-meta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.kj .kj-meta span{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);border-radius:99px;padding:3px 12px;font-size:13px;color:#eefafa;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#kjHero .kj-go{background:#fff linear-gradient(180deg,#fff,#e4f4f4);color:var(--deep);margin-top:4px;cursor:pointer}
+/* jemuran */
+.kj .kj-st{position:relative;height:var(--kj-h,300px);margin-top:10px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.kj .kj-line{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.kj .kj-line path{fill:none;stroke:rgba(255,255,255,.6);stroke-width:1.5}
+.kj .kj-c{position:absolute;left:50%;top:0;width:var(--kj-w,170px);margin-left:calc(var(--kj-w,170px) / -2);transform-origin:50% 0;background:#fff;color:var(--ink);border-radius:18px;padding:8px 8px 10px;box-shadow:0 18px 30px -16px rgba(0,0,0,.6);cursor:pointer;will-change:transform;transition:transform .9s cubic-bezier(.22,.61,.36,1),opacity .6s;outline-offset:3px}
+.kj .kj-pin{position:absolute;left:50%;top:-13px;width:14px;height:26px;margin-left:-7px;border-radius:5px;background:var(--lg);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18),0 2px 4px rgba(0,0,0,.25)}
+.kj .kj-pin::after{content:"";position:absolute;left:50%;top:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:rgba(255,255,255,.85)}
+.kj .kj-im{position:relative;aspect-ratio:1/1.02;border-radius:12px;overflow:hidden;background:var(--grad);display:grid;place-items:center;color:#fff;font-weight:800;font-size:22px;padding:6px;text-align:center}
+.kj .kj-im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kj .kj-c b{display:block;margin-top:8px;font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kj .kj-c small{color:#62787c;font-size:12px}
+.kj .kj-ar{position:absolute;top:34%;z-index:40;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(4,42,47,.5);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.kj .kj-ar:hover{background:#fff;color:var(--deep)}.kj .kj-ar.p{left:14px}.kj .kj-ar.n{right:14px}
+@media(max-width:720px){.kj .kj-ar{display:none}#kjHero.kj{padding-top:18px}}
+@media(min-width:721px){body.tp-hd #kjHero.kj{border-top:0;padding-top:calc(var(--tp-tinggi,64px) + 22px)}}
+@media(prefers-reduced-motion:reduce){.kj .kj-c,.kj .kj-bg i{transition:none}.kj .kj-top.sw{animation:none}}
+</style>
+<script id="kj-js">
+(function(){
+  const K={i:0,ng:-1,sig:'',tm:0,hold:0,sw:0,orig:null,d:0,rest:0};
+  const okU=x=>/^https?:\/\//i.test(x||'');
+  const E=s=>typeof esc==='function'?esc(s):String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const P=s=>typeof polos==='function'?polos(s):String(s==null?'':s).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+  const L=()=>(typeof NEG!=='undefined'&&Array.isArray(NEG))?NEG:[];
+  const fotoU=n=>{const u=(n.u||[]).find(x=>okU(x[5]));return u?u[5]:''};
+  const foto=n=>{const u=fotoU(n);return u?(typeof gbrKartu==='function'?gbrKartu(u,800,1000):u):''};
+  const H=()=>document.getElementById('kjHero');
+  const ST=()=>document.querySelector('#kjHero .kj-st');
+
+  function build(h,list){
+    if(K.orig===null)K.orig=h.innerHTML;
+    h.classList.add('kj');
+    h.innerHTML=`<div class="kj-bg"><i></i><i></i></div><div class="kj-ov"></div>
+      <div class="wrap"><div class="kj-top" id="kjTop"></div></div>
+      <div class="kj-st" role="region" aria-roledescription="carousel" aria-label="Negara tujuan">
+        <svg class="kj-line" aria-hidden="true"><path d=""/></svg>
+        ${list.map((n,i)=>{const f=foto(n);return `<div class="kj-c" data-i="${i}" role="button" tabindex="-1" aria-label="${E(n.n)}"><span class="kj-pin"></span><div class="kj-im">${E(n.n)}${f?`<img src="${E(f)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div><b>${E(n.n)}</b><small>${(n.u||[]).length} kampus</small></div>`}).join('')}
+        <button class="kj-ar p" aria-label="Negara sebelumnya" data-d="-1">&#8249;</button><button class="kj-ar n" aria-label="Negara berikutnya" data-d="1">&#8250;</button>
+      </div>`;
+    K.d=0;
+    const st=ST();
+    st.addEventListener('click',e=>{
+      if(K.sw){K.sw=0;return}
+      const a=e.target.closest('.kj-ar');if(a){go(K.i+(+a.dataset.d));return}
+      const c=e.target.closest('.kj-c');if(!c)return;
+      const i=+c.dataset.i;if(i===K.i)window.kjBuka();else go(i)});
+    st.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const c=e.target.closest('.kj-c');if(c){e.preventDefault();c.click()}}else if(e.key==='ArrowRight')go(K.i+1);else if(e.key==='ArrowLeft')go(K.i-1)});
+    let x0=null;
+    st.addEventListener('pointerdown',e=>{x0=e.clientX;K.hold=1});
+    st.addEventListener('pointerup',e=>{if(x0!=null&&Math.abs(e.clientX-x0)>50){K.sw=1;setTimeout(()=>{K.sw=0},60);go(K.i+(e.clientX<x0?1:-1))}x0=null;K.hold=0});
+    st.addEventListener('pointercancel',()=>{x0=null;K.hold=0});
+    st.addEventListener('mouseenter',()=>{K.hold=1});st.addEventListener('mouseleave',()=>{K.hold=0});
+    st.addEventListener('focusin',()=>{K.hold=1});st.addEventListener('focusout',()=>{K.hold=0});
+    if(window.ResizeObserver)new ResizeObserver(()=>layout()).observe(st);
+    K.i=Math.min(K.i,list.length-1);
+    go(K.i,true,true);
+    if(!K.tm)K.tm=setInterval(()=>{
+      const v=document.getElementById('v-kampus');
+      if(document.hidden||K.hold||Date.now()<K.rest||!v||!v.classList.contains('on')||L().length<2)return;
+      if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+      go(K.i+1,false,true)},5000);
+  }
+
+  function layout(instant){
+    const st=ST(),list=L();if(!st||!list.length)return;
+    const W=st.clientWidth;if(!W)return;
+    const cols=W<560?2.5:W<900?3.7:5.2,step=Math.max(118,Math.min(215,W/cols)),cw=Math.round(Math.min(190,step*.88));
+    const sag=Math.round(Math.min(64,W*.055)),cardH=cw*1.02+68;
+    st.style.setProperty('--kj-w',cw+'px');st.style.setProperty('--kj-h',Math.round(sag+cardH+30)+'px');
+    st.querySelector('.kj-line path').setAttribute('d',`M-40 ${(-sag*(Math.pow((W/2+40)/(W/2),2)-1)).toFixed(1)} Q${W/2} ${2*sag} ${W+40} ${(-sag*(Math.pow((W/2+40)/(W/2),2)-1)).toFixed(1)}`);
+    const N=list.length,cs=st.querySelectorAll('.kj-c');
+    cs.forEach((c,i)=>{
+      let d=((i-K.i)%N+N)%N;if(d>N/2)d-=N;
+      const x=d*step,y=sag*(1-Math.pow(x/(W/2),2)),r=Math.max(-16,Math.min(16,d*5)),s=d===0?1.06:.9,ab=Math.abs(d);
+      const jump=c._d!=null&&Math.abs(d-c._d)>4;
+      if(jump||instant)c.style.transition='none';
+      c.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${r}deg) scale(${s})`;
+      c.style.opacity=ab>3?0:(ab>2?.7:1);
+      c.style.zIndex=String(20-Math.round(ab*3));
+      c.style.pointerEvents=ab>3?'none':'';
+      c.tabIndex=ab===0?0:-1;
+      if(jump||instant){c.offsetWidth;c.style.transition=''}
+      c._d=d});
+  }
+
+  function texto(n){
+    const t=document.getElementById('kjTop');if(!t)return;
+    const u=(n.u||[]).length,d=P(n.t)||('Kenali kampus dan beasiswa populer di '+n.n+'.');
+    const meta=[u+' kampus',n.b&&'Beasiswa: '+n.b,n.l&&'Bahasa: '+n.l].filter(Boolean);
+    t.innerHTML=`<span class="eyebrow">Kampus &amp; negara tujuan</span><h1>Kuliah di <span class="ak">${E(n.n)}</span></h1><p class="kj-d">${E(d)}</p><div class="kj-meta">${meta.map(m=>`<span>${E(m)}</span>`).join('')}</div><button class="btn kj-go" type="button" onclick="kjBuka()">Kunjungi ${E(n.n)} &rarr;</button>`;
+    t.classList.remove('sw');t.offsetWidth;t.classList.add('sw');
+  }
+  function latar(n){
+    const b=document.querySelectorAll('#kjHero .kj-bg i');if(b.length<2)return;
+    const f=foto(n),on=b[0].classList.contains('on')?0:1,nx=b[on],ol=b[1-on];
+    nx.style.backgroundImage=f?`url("${f.replace(/"/g,'%22')}")`:'none';
+    nx.classList.add('on');ol.classList.remove('on');
+  }
+  function go(i,instant,auto){
+    const list=L(),N=list.length;if(!N)return;
+    if(!auto)K.rest=Date.now()+9000;   // aksi pengguna menjeda putaran otomatis sebentar
+    K.i=((i%N)+N)%N;
+    layout(instant);texto(list[K.i]);latar(list[K.i]);
+  }
+
+  // dipanggil dari negRender() setiap data atau pilihan negara berubah
+  window.kjSync=function(){
+    const h=H();if(!h)return;const list=L();
+    if(!list.length){if(K.orig!==null){h.classList.remove('kj');h.innerHTML=K.orig;K.orig=null;K.sig=''}return}
+    const sig=list.map(n=>n.n+'|'+fotoU(n)+'|'+(n.u||[]).length).join('~');
+    if(sig!==K.sig){K.sig=sig;K.ng=-1;build(h,list)}
+    if(typeof NG!=='undefined'&&NG!==K.ng){K.ng=NG;if(NG!==K.i||!ST().querySelector('.kj-c'))go(NG)}
+  };
+  // tombol "Kunjungi": buka rincian negara yang sedang di tengah
+  window.kjBuka=function(){
+    if(typeof NG!=='undefined'){NG=K.i;K.ng=NG}
+    if(typeof negRender==='function')negRender();
+    const b=document.getElementById('kampus');if(b)b.scrollIntoView({behavior:'smooth',block:'start'});
+  };
+})();
+</script>
 <style id="tp-css">
 /* ===== TEMA PUBLIK: judul bergaya serif + footer berkolom yang bisa diatur dari menu Footer (Dashboard Admin). Teal + putih. ===== */
 .tp-serif h1,.tp-serif h2,.tp-serif h3{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.01em}
@@ -20976,5 +21114,537 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
 })();
 </script>
 
+<style>
+/* Warna diambil dari variabel tema LMS (--teal, --lg, --sun, --mist, --line, --ink, --paper, --grad) */
+#bt-btn,#bt-box{--a:var(--teal,#0b7c84);--a2:var(--lg,#5fd0cf);--tx:var(--ink,#17343b);--bg:var(--paper,#fbfefe);--soft:var(--mist,#eaf7f7);--ln:var(--line,#d3eaea);--gr:var(--grad,linear-gradient(135deg,var(--a),var(--a2)));font-family:inherit}
+#bt-btn{position:fixed;right:11px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:900;width:56px;height:56px;border:0;border-radius:50%;background:var(--gr);color:#fff;font-size:24px;box-shadow:0 8px 20px rgba(0,0,0,.22);cursor:pointer;display:none}
+#bt-box{position:fixed;right:16px;bottom:calc(140px + env(safe-area-inset-bottom,0px));z-index:901;width:min(350px,calc(100vw - 32px));height:min(540px,calc(100vh - 160px));display:none;flex-direction:column;color:var(--tx);background:radial-gradient(120% 60% at 100% 0,var(--sun,#c9f3ee),transparent 70%),linear-gradient(180deg,var(--soft),var(--bg) 60%);border:1px solid var(--ln);border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.2);overflow:hidden}
+#bt-head{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;padding:12px;text-align:center}
+#bt-head button{width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.7);color:var(--tx);font-size:20px;cursor:pointer}
+#bt-log{flex:1;overflow-y:auto;padding:4px 14px 12px;display:flex;flex-direction:column;gap:10px}
+.bt-orb{flex:none;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff 0,transparent 35%),radial-gradient(circle at 70% 65%,var(--a) 0,transparent 65%),var(--a2)}
+.bt-halo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;margin:auto 0}
+.bt-halo .bt-orb{width:128px;height:128px;margin-bottom:14px;box-shadow:0 14px 34px rgba(0,0,0,.12)}
+.bt-halo span{font-size:18px;opacity:.6}.bt-halo b{font-size:20px}
+.bt-kartu{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:18px}
+.bt-kartu button{text-align:left;border:1px solid var(--ln);background:rgba(255,255,255,.8);border-radius:18px;padding:12px;color:inherit;font:inherit;cursor:pointer}
+.bt-kartu i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--soft);font-style:normal;margin-bottom:10px}
+.bt-kartu b{display:block;font-size:13px}.bt-kartu small{display:block;font-size:11px;opacity:.65;line-height:1.4;margin-top:2px}
+.bt-row{display:flex;gap:8px;align-items:flex-end}.bt-row .bt-orb{width:30px;height:30px}
+.bt-msg{max-width:82%;padding:10px 13px;border-radius:16px;font-size:13.5px;line-height:1.55;white-space:pre-line}
+.bt-bot{background:#fff;border:1px solid var(--ln)}
+.bt-me{align-self:flex-end;background:var(--gr);color:#fff;border-bottom-right-radius:5px}
+.bt-opsi{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding-left:38px}
+.bt-opsi button,.bt-opsi a{text-align:left;border:1px solid var(--ln);background:rgba(255,255,255,.85);color:var(--a);border-radius:14px;padding:8px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer;text-decoration:none}
+.bt-kartu button:hover,.bt-opsi button:hover{border-color:var(--a)}
+#bt-form{margin:0 10px 10px;padding:10px;background:rgba(255,255,255,.9);border:1px solid var(--ln);border-radius:22px}
+#bt-in{width:100%;border:0;background:transparent;margin:0;padding:4px 6px 10px;box-shadow:none;font-size:14px;color:var(--tx)}
+#bt-in:focus{outline:0}#bt-form:focus-within{border-color:var(--a)}
+.bt-bar{display:flex;justify-content:space-between;align-items:center}
+.bt-bar button{border:0;cursor:pointer;font-family:inherit}
+#bt-adm{background:var(--soft);color:var(--a);border-radius:999px;padding:8px 12px;font-size:12px;font-weight:600}
+#bt-go{width:40px;height:40px;border-radius:50%;background:var(--gr);color:#fff;font-size:17px}
+.bt-halo .bt-orb{width:88px;height:88px;margin-bottom:8px}
+@media (max-height:560px){.bt-halo .bt-orb{display:none}}
+/* jawaban terstruktur dan beranda rapat */
+.bt-bot{white-space:normal;max-width:calc(100% - 38px)}.bt-bot h4{margin:8px 0 3px;font-size:12px;color:var(--a)}.bt-bot h4:first-child{margin-top:0}
+.bt-bot p{margin:0}.bt-bot ul,.bt-bot ol{margin:0;padding-left:18px}.bt-bot li{margin:1px 0}
+.bt-halo .bt-orb{width:52px;height:52px;margin-bottom:4px}.bt-kartu{gap:8px;margin-top:10px}.bt-kartu button{padding:9px 10px;border-radius:14px}
+.bt-kartu i{display:none}.bt-kartu button:last-child:nth-child(odd){grid-column:1/-1}.bt-halo{margin:0}
+/* maskot: animasi WebP transparan (terbang masuk, melambai, berpikir, jempol, terbang pergi), berulang otomatis */
+.bt-pentas{width:128px;height:146px;flex:none}
+#bt-langit{position:absolute;left:0;right:0;top:64px;bottom:0;overflow:hidden;pointer-events:none;z-index:0}
+#bt-head,#bt-log,#bt-saran,#bt-form{position:relative;z-index:1}
+.bt-maskot{position:absolute;left:calc(50% - 159px);width:302px;height:170px;margin-top:-13px}
+.bt-maskot img{display:block;width:100%;height:100%}
+.bt-halo .bt-pentas{margin:-4px 0 0}@media (max-height:560px){.bt-pentas,#bt-langit{display:none}}
+.bt-ajar{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:10px;font-size:12px}
+.bt-ajar input,.bt-ajar textarea,.bt-ajar select{width:100%;margin:0;padding:6px 8px;border:1px solid var(--ln);border-radius:8px;font:inherit;box-sizing:border-box}
+.bt-ajar div{display:flex;gap:6px}.bt-ajar button{border:1px solid var(--ln);border-radius:999px;padding:6px 12px;background:var(--soft);color:var(--a);font:600 12px inherit;cursor:pointer}
+#bt-saran{display:flex;flex-direction:column;gap:4px;margin:0 10px 6px}#bt-saran:empty{display:none}
+#bt-saran button{text-align:left;border:1px solid var(--ln);background:#fff;color:var(--a);border-radius:10px;padding:5px 10px;font:600 12px inherit;font-family:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-arah{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:38px;padding:10px;background:var(--soft);border:1px solid var(--ln);border-radius:14px;font-size:12px}
+.bt-arah span{flex:1 1 100%;line-height:1.45}
+.bt-arah button{border:1px solid var(--a);border-radius:999px;padding:7px 12px;background:#fff;color:var(--a);font:600 12px inherit;font-family:inherit;cursor:pointer}
+.bt-arah button:first-of-type{background:var(--gr);color:#fff;border-color:transparent}
+</style>
+
+<script>
+/* ===== Bantuan Guru: chatbot kata kunci (tanpa AI, tanpa panggilan server) =====
+   Hanya menjelaskan alur dan fitur. Masalah data atau file tidak terbaca diarahkan ke admin.
+   Menambah pertanyaan: tambah satu baris ke BT_FAQ: [topik, pertanyaan, 'kata kunci dipisah koma', jawaban, 'wali' bila khusus wali kelas] */
+(function(){
+  const BT_ADMIN_WA = '';   // isi nomor admin, format 62812xxxxxxx. Kosong = tanpa tombol WhatsApp
+
+  const BT_FAQ = [
+    /* ---------- MENGAJAR, FITUR LAIN, KENDALA ---------- */
+    ['ajar','Bagaimana memakai Bank Materi?','bank materi,arsip materi,gudang materi,simpan materi','## Fungsi\nGudang materi milik Anda per mapel yang diampu.\n## Alur\n1. Buka Bank Materi.\n2. Isi bab, judul, lalu isi, tautan, atau berkas.\n3. Atur status Draft, Aktif, atau Arsip.\n## Perhatikan\n- Satu tautan dan satu berkas (maksimal 8 MB).\n- Isi teks maksimal 10.000 huruf.\n- Materi terhapus masuk Sampah.'],
+    ['rapor','Menerima atau mengembalikan nilai (wali kelas)','terima nilai,kembalikan nilai,menerima nilai,verifikasi nilai','## Alur\n1. Buka Terima Nilai.\n2. Periksa nilai tiap mapel.\n3. Terima, atau Kembalikan dengan catatan.\n## Perhatikan\n- Nilai Diterima terkunci. Kembalikan bila guru perlu memperbaiki.','wali'],
+    ['rapor','Apa arti merah dan kuning di Kesiapan Rapor?','kesiapan rapor,merah,kuning,indikator,belum siap','## Alur\n1. Buka Kesiapan Rapor.\n2. Klik Buka pada kekurangan untuk menuju menunya.\n3. Cek ulang, lalu cetak.\n## Perhatikan\n- Merah: harus beres dulu.\n- Kuning: boleh dicetak, sebaiknya dilihat.','wali'],
+    ['rapor','Mengimpor presensi dan nilai ekskul','presensi,kehadiran,absen,ekskul,ekstrakurikuler,nisn','## Alur\n1. Buka Impor Presensi atau Impor Nilai Ekskul.\n2. Unggah berkas Excel.\n3. Periksa pratinjau, lalu simpan.\n## Jika bermasalah\n- Siswa tidak cocok: samakan NISN (presensi) atau nama dengan data LMS.','wali'],
+    ['rapor','Menghapus nilai mapel yang salah impor','bersihkan nilai,hapus nilai,salah impor,kosongkan nilai','## Alur\n1. Unduh cadangan CSV.\n2. Buka Bersihkan Nilai Mapel.\n3. Pilih mapel, periksa, lalu hapus.\n## Perhatikan\n- Semua nilai mapel terpilih terhapus, termasuk isian guru.\n- Mapel Dikirim atau Diterima harus dikembalikan dulu.','wali'],
+    ['rapor','Mengatur mapel rapor dan capaian otomatis','capaian otomatis,deskripsi,pilihan mapel,mapel rapor','## Fitur\n- Pilihan Mapel Rapor: menentukan mapel yang tampil.\n- Capaian Otomatis: menyusun deskripsi dari tanda TP.\n## Jika bermasalah\n- Deskripsi kosong: pastikan TP sudah diisi dan ditandai.','wali'],
+    ['rapor','Mengisi cepat dengan Tempel dari Excel atau Salin Semester','tempel,salin semester,catatan sekaligus,copy paste','## Fitur\n- Tempel dari Excel: mengisi catatan banyak siswa sekaligus.\n- Salin dari Semester Lain: memakai ulang pengaturan kelas.\n## Perhatikan\n- Periksa pratinjau dan semester aktif sebelum menyimpan.','wali'],
+    ['rapor','Mengingatkan guru yang belum mengirim nilai','pantau,pengingat,whatsapp,belum kirim,tenggat','## Alur\n1. Buka Pantau Kirim Nilai.\n2. Lihat guru yang belum mengirim.\n3. Salin pesan WhatsApp, lalu kirim sendiri.\n## Perhatikan\n- Pesan tidak terkirim otomatis.','wali'],
+    ['rapor','Mengisi e-Rapor','erapor,e rapor,template e rapor','## Alur\n1. Buka Bantuan e-Rapor.\n2. Unggah template Excel e-Rapor.\n3. Periksa hasil isiannya, lalu unduh.','wali'],
+    ['kendala','Isian saya hilang atau belum tersimpan','isian hilang,belum tersimpan,data hilang,lupa simpan','## Alur\n1. Cek semester, kelas, dan mapel yang dipilih.\n2. Muat ulang halaman, lalu lihat lagi.\n3. Isi ulang dan tekan Simpan sampai muncul pesan tersimpan.\n## Perhatikan\n- Isian yang belum disimpan hilang saat muat ulang atau sesi habis.\n- Data tersimpan yang hilang: hubungi admin, sertakan kelas, mapel, dan waktu kejadian.'],
+    ['kendala','Mengganti foto profil atau password','foto profil,ganti foto,ganti password,ubah password','## Alur\n1. Foto: tekan ikon Foto profil.\n2. Password: buka menu profil. Bila lupa, minta admin mereset.\n## Perhatikan\n- Password minimal 8 karakter.'],
+    ['lms','Apa saja fitur LMS ini?','fitur lms,semua fitur,peta fitur,fungsi lms,apa saja,menu lms','## Fitur\n- Belajar: materi, tugas, bank materi, bank soal, ujian CBT.\n- Penilaian: TP, nilai, rapor mid dan semester, Tahfidz, ICP.\n- Sekolah: labkom, sertifikat, surat, artikel.\n- Kampus: kampus tujuan, Mix and Match, peluang karier, alumni.\n- Admin: akun, penugasan, cabang, cadangan data.'],
+    ['lms','Bagaimana alur LMS dari awal sampai rapor?','alur lms,alur keseluruhan,dari awal,awal semester,urutan kerja','## Alur\n1. Admin menyiapkan akun, kelas, mapel, dan pengampu.\n2. Guru mengisi TP, materi, tugas, dan ujian.\n3. Guru mengisi nilai, lalu Kirim Nilai.\n4. Wali kelas menerima nilai dan melengkapi data rapor.\n5. Cek Kesiapan Rapor, lalu cetak.'],
+    ['lms','Apa yang bisa dilakukan murid?','murid bisa apa,akun murid,tampilan murid,sisi murid','## Fitur\n- Kartu per mata pelajaran: materi dan tugas.\n- Mengumpulkan tugas dan mengerjakan ujian.\n- Mix and Match kampus.\n## Jika bermasalah\n- Tidak terlihat: cek kelas murid, status Aktif, lalu muat ulang.'],
+    ['lms','Apa saja yang diurus admin?','tugas admin,fitur admin,daftar akun,pengampu,penugasan,akun massal','## Fitur\n- Tambah, hapus, dan reset password akun; impor akun dari CSV.\n- Kelas, mata pelajaran, dan penugasan pengampu.\n- Buka atau tutup pendaftaran mandiri.\n- Pantau input nilai, atur tenggat, cadangan data.\n## Perhatikan\n- Guru tidak bisa mengubah hal ini sendiri; hubungi admin.'],
+    ['lms','Bagaimana memindahkan murid ke kelas lain?','pindah kelas,mutasi,salah kelas,ganti kelas','## Alur\n1. Sampaikan ke admin: nama murid, kelas asal, dan kelas tujuan.\n2. Admin atau pemilik memindahkan beserta datanya.\n3. Cek murid di kelas tujuan.\n## Perhatikan\n- Jangan membuat akun baru; data lama bisa terpisah.'],
+    ['lms','Apa itu cabang sekolah di LMS?','cabang,multi cabang,pilih cabang','## Fungsi\nTiap cabang punya data sendiri.\n## Alur\n1. Pilih cabang di formulir masuk.\n2. Masuk dengan akun cabang itu.\n## Jika bermasalah\n- Data tidak ada: pastikan cabang yang dipilih benar.'],
+    ['lms','Bagaimana cadangan dan pemulihan data?','cadangan,backup,pulihkan data,restore','## Fitur\n- Admin membuat cadangan manual atau terjadwal.\n- Salinan pengaman dibuat sebelum pemulihan atau migrasi.\n## Jika bermasalah\n- Data penting hilang: segera lapor admin dengan waktu kejadian.'],
+    ['lms','Murid keluar dari halaman saat ujian','keluar tab,pindah tab,meninggalkan halaman,curang,kecurangan','## Fitur\n- LMS mencatat berapa kali dan berapa lama murid meninggalkan halaman ujian.\n## Perhatikan\n- Catatan ini bahan pertimbangan, bukan bukti pasti kecurangan.\n- Untuk pengawasan lebih ketat, gunakan Safe Exam Browser.'],
+    ['lms','Mencetak lembar soal ujian','cetak soal,lembar soal,soal pdf,print soal','## Alur\n1. Buat soal ujiannya.\n2. Pilih cetak soal pada ujian itu.\n3. Cetak atau unduh PDF.'],
+    ['lms','Apa beda rapor mid dan rapor semester?','rapor mid,mid semester,uts,sts,rapor semester','## Fungsi\n- Rapor mid: hasil tengah semester, berformat Excel. UTS dan STS nilai yang sama.\n- Rapor semester: hasil akhir, diunduh PDF atau DOCX.\n## Perhatikan\n- Pastikan semester yang dipilih benar.'],
+    ['lms','Bagaimana mengisi kokurikuler?','kokurikuler,p5,projek','## Alur\n1. Siapkan berkas e-Rapor.\n2. Admin mengimpornya; murid dicocokkan lewat NISN, cadangannya nama.\n3. Wali kelas mengecek hasilnya di rapor.'],
+    ['lms','Bagaimana alur Rapor Tahfidz dari admin sampai cetak?','alur tahfidz,templat tahfidz,cetak tahfidz,guru kelompok','## Alur\n1. Admin menyiapkan templat dan menempatkan murid.\n2. Guru kelompok mengisi rapor.\n3. Admin memantau kelengkapan.\n4. Guru atau admin mencetak.'],
+    ['lms','Bagaimana fitur surat dan verifikasi QR?','surat,admin surat,kop,qr,verifikasi surat,surat masuk','## Fitur\n- Surat keluar dengan kop, logo, tanda tangan, dan cap.\n- Surat masuk: pencatatan, status, dan berkas.\n- QR surat menampilkan SAH, DICABUT, atau TIDAK SAH.\n## Perhatikan\n- Dikelola admin. Halaman verifikasi tidak menampilkan isi surat.'],
+    ['lms','Apa itu Mix and Match kampus?','mix and match,kampus luar negeri,ielts,jurusan,kuliah','## Alur\n1. Murid mengisi jurusan, data, dan checklist.\n2. Sistem menghitung kecocokan program.\n## Fitur\n- Hasil tinggi (75% ke atas), sedang (50-74%), dan kategori di bawahnya.\n## Perhatikan\n- Skor adalah panduan, bukan jaminan diterima.'],
+    ['lms','Kampus tujuan, peluang karier, alumni, dan beranda','kampus tujuan,negara tujuan,career,karier,alumni,jumbotron,beranda','## Fitur\n- Kampus dan negara tujuan di halaman depan.\n- Peluang karier untuk publik.\n- Kartu alumni per negara; kontaknya tidak ditampilkan terbuka.\n- Banner beranda, maksimal 5 konten.\n## Perhatikan\n- Semuanya dikelola admin.'],
+    ['murid','Bagaimana cara mengerjakan ujian?','ujian,cara ujian,mulai ujian,kerjakan ujian','## Langkah\n1. Buka mata pelajarannya.\n2. Tekan Mulai ujian.\n3. Jawab soal. Tekan Berikutnya untuk soal lain.\n4. Di soal terakhir, tekan Kumpulkan.\n## Ingat\n- Waktu langsung berjalan dan tidak bisa dihentikan.\n- Jangan pindah ke aplikasi atau tab lain. Itu dicatat dan bisa dilihat guru.','murid'],
+    ['murid','Kenapa saya tidak bisa mulai ujian?','tidak bisa ujian,tombol mulai,ujian tidak ada,ujian tidak muncul','## Langkah\n1. Cek jam ujian. Mungkin belum dibuka atau sudah lewat.\n2. Muat ulang halaman.\n3. Cek internet.\n4. Masih tidak bisa: beri tahu guru.\n## Ingat\n- Sebagian ujian wajib memakai Safe Exam Browser. Ikuti petunjuk guru.','murid'],
+    ['murid','Bagaimana cara mengumpulkan tugas?','tugas,kumpul tugas,kirim tugas,mengumpulkan','## Langkah\n1. Buka mata pelajarannya.\n2. Pilih tugas.\n3. Tulis jawaban, atau tempel tautan dokumen atau video.\n4. Tekan tombol kumpulkan.\n5. Pastikan muncul pesan berhasil.\n## Ingat\n- Perhatikan tenggatnya.\n- Tautan Google Drive harus bisa dibuka guru.','murid'],
+    ['murid','Bagaimana cara melihat materi?','materi,pelajaran,bahan ajar,materi tidak ada','## Langkah\n1. Buka menu Kelas.\n2. Tekan kartu mata pelajaran.\n3. Pilih materi.\n## Kalau materi tidak ada\n- Muat ulang halaman.\n- Tanyakan ke guru apakah sudah dibagikan.','murid'],
+    ['murid','Saya tidak bisa masuk atau lupa password','password,lupa password,tidak bisa login,tidak bisa masuk,akun,keluar sendiri,daftar','## Langkah\n1. Cek username dan password. Perhatikan huruf besar dan kecil.\n2. Lupa password: minta guru atau admin mereset.\n3. Sesudah direset, ganti dengan password baru.\n## Ingat\n- Akun baru bisa dipakai setelah diaktifkan admin.\n- Salah berkali-kali: tunggu beberapa menit.\n- Jangan beri tahu password ke teman.','murid'],
+    ['murid','Layar macet, putih, atau tidak berubah','macet,lemot,lambat,blank,putih,muat ulang,refresh,loading,error,tidak berubah','## Langkah\n1. Cek internet.\n2. Di HP: tutup tab, lalu buka lagi alamat LMS.\n3. Di laptop: tekan Ctrl+F5.\n4. Masuk lagi bila diminta.\n## Ingat\n- Saat sedang ujian, jangan tutup halaman sebelum bertanya ke guru atau pengawas.','murid'],
+    ['murid','Bagaimana melihat nilai saya?','nilai,skor,hasil ujian','## Langkah\n1. Buka mata pelajarannya.\n2. Lihat tugas atau ujian yang sudah dinilai.\n## Ingat\n- Soal uraian dinilai guru dulu, jadi skor bisa belum muncul.','murid'],
+    ['murid','Bisakah saya mengulang ujian?','ulang,remedial,salah kumpul,tidak sengaja kumpul','- Ujian hanya satu kali.\n- Kalau ada masalah atau nilai belum cukup, bicarakan dengan guru. Guru yang memutuskan remedial.','murid'],
+    ['murid','Bagaimana mengirim foto jawaban saat ujian?','foto,upload foto,jawaban foto,gambar jawaban','## Langkah\n1. Pada soal yang meminta foto, tekan tombol unggah foto.\n2. Ambil foto yang terang dan jelas.\n3. Tunggu sampai gambarnya tampil.','murid'],
+    ['ajar','Alur dan fitur Mata Pelajaran (materi dan tugas)','mapel,mata pelajaran,materi,mengajar','## Alur\n1. Buka Mata Pelajaran.\n2. Pilih kelas, lalu klik kartu mapel.\n3. Buat materi atau tugas, lalu Aktifkan.\n## Fitur\n- Materi: teks, tautan Google Drive/YouTube, atau berkas.\n- Tugas: tenggat, periksa jawaban, nilai 0-100, umpan balik.\n- Bank Soal dan Ujian CBT.\n## Perhatikan\n- Draft hanya terlihat oleh Anda.\n- Berkas: maksimal 5, 8 MB per berkas, 20 MB sekali simpan.\n- Atur akses tautan Drive agar murid bisa membuka.\n## Jika bermasalah\n- Mapel atau kelas tidak ada: minta admin membuat penugasan pengampu.\n- Murid tidak melihat: pastikan sudah Aktif, lalu minta murid muat ulang halaman.'],
+    ['ajar','Bagaimana alur tugas sampai dinilai?','tugas,tenggat,pengumpulan,kumpul tugas,umpan balik','## Alur\n1. Buat tugas dan isi tenggat.\n2. Aktifkan.\n3. Periksa jawaban murid.\n4. Beri nilai dan umpan balik.\n5. Rata-rata tugas bisa ditarik ke Input Nilai.\n## Perhatikan\n- Sesudah ada pengumpulan, tugas tidak bisa kembali ke draft; kelas dan mapelnya terkunci.'],
+    ['fitur','Booking Labkom','labkom,lab komputer,booking,pid,pesan lab','## Alur\n1. Buka Booking Labkom.\n2. Pesan jadwal.\n3. Tunggu persetujuan admin.\n## Fitur\n- Pemesanan lab dan pencatatan pemakaian PID.\n## Perhatikan\n- Maksimal 6 bulan ke depan.'],
+    ['fitur','Membuat Sertifikat','sertifikat,piagam','## Alur\n1. Pilih template.\n2. Tulis satu nama per baris.\n3. Cek pratinjau.\n4. Buat PDF.\n## Fitur\n- Banyak nama sekaligus dari satu template.'],
+    ['fitur','Generator Prompt','prompt,rpp,media ajar,presentasi,generator','## Fitur\n- Menyusun prompt untuk media ajar, RPP, atau presentasi.\n## Perhatikan\n- Jangan masukkan nama siswa, nilai, atau data pribadi.'],
+    ['fitur','Menulis Artikel','artikel,berita,beasiswa,jalur kampus,publikasi','## Fitur\n- Menulis Berita, Beasiswa, atau Jalur Kampus.\n## Perhatikan\n- Artikel yang dipublikasikan tampil di halaman umum.'],
+    ['fitur','Rapor Tahfidz','tahfidz,tahfiz,quran,jilid,kelompok','## Alur\n1. Admin menempatkan murid ke guru kelompok dan jilid.\n2. Buka Rapor Tahfidz.\n3. Isi rapor tiap murid.\n## Fitur\n- Satu rapor per murid per semester.\n## Perhatikan\n- Untuk pengampu Al-Qur’an atau Tahfidz.\n## Jika bermasalah\n- Menu atau murid tidak muncul: muat ulang halaman, lalu hubungi admin.'],
+    ['fitur','Komentar ICP dan Rapor ICP','icp,komentar icp,teacher comment','## Fitur\n- Komentar ICP: pengampu Math, Science, atau English di kelas ICP.\n- Rapor ICP: wali kelas ICP.\n## Perhatikan\n- SMA tidak punya ICP.'],
+    ['fitur','Alur dan fitur wali kelas','wali kelas,kelas binaan,ringkasan kelas,ekskul,e rapor,erapor','## Alur\n1. Pantau Ringkasan Kelas.\n2. Terima atau Kembalikan nilai.\n3. Lengkapi presensi, catatan, dan ekskul.\n4. Cek Kesiapan Rapor.\n5. Cetak PDF atau DOCX.\n## Fitur\n- Kelas Binaan, Impor Presensi dan Ekskul, Pilihan Mapel, Capaian Otomatis.\n- Tempel dari Excel, Salin Semester, Pengingat, Bantuan e-Rapor.','wali'],
+    ['kendala','Tampilan belum berubah atau data lama masih muncul (muat ulang)','muat ulang,refresh,reload,cache,chace,tampilan lama,belum berubah,belum update,perubahan,tidak muncul,blank,putih,macet,loading','## Alur\n1. Simpan pekerjaan dulu; isian yang belum disimpan hilang saat muat ulang.\n2. Laptop: tekan Ctrl+F5 (Mac: Cmd+Shift+R).\n3. HP: tutup tab, lalu buka lagi alamat LMS.\n4. Masih sama: keluar, lalu masuk lagi.\n5. Coba jendela penyamaran (incognito) atau bersihkan cache peramban.\n## Perhatikan\n- Lakukan juga setelah admin memberi tahu ada pembaruan aplikasi atau mengubah peran/penugasan Anda.\n## Jika bermasalah\n- Bila data diubah langsung di Google Sheets, minta admin menyegarkan cache server.\n- Masih sama: hubungi admin dengan tangkapan layar.'],
+    ['kendala','Saya tiba-tiba keluar atau tidak bisa masuk','keluar sendiri,tiba tiba keluar,logout,sesi,login,password,lupa,akun','## Alur\n1. Masuk lagi.\n2. Lupa password: minta admin mereset.\n3. Setelah direset, ganti password dulu.\n## Perhatikan\n- Sesi berakhir paling lama 6 jam setelah masuk.\n- Sesi juga berakhir bila password direset atau peran diubah.\n- Salah password berkali-kali: tunggu beberapa menit.'],
+    ['kendala','Berkas gagal diunggah','gagal unggah,gagal diunggah,gagal upload,berkas,file,ukuran,mb','## Alur\n1. Cek jenis: PDF, gambar, Word, Excel, PowerPoint.\n2. Cek ukuran: materi 8 MB per berkas (20 MB sekali simpan), audio soal 8 MB, gambar soal 4 MB.\n3. Muat ulang halaman, lalu coba lagi.'],
+    ['kendala','Server sibuk, gagal simpan, atau database belum dimigrasi','server sibuk,server sedang,gagal simpan,tidak tersimpan,migrasi,kolom belum,error,eror','## Alur\n1. Server sibuk: tunggu sebentar, coba lagi.\n2. Muat ulang halaman, lalu cek apakah data sudah tersimpan sebelum mengisi ulang.\n3. Berulang: kirim kode pesannya ke admin.\n## Perhatikan\n- "Database belum dimigrasi" atau "Kolom belum ada" hanya bisa diperbaiki admin.'],
+
+    /* ---------- UJIAN ---------- */
+    ['ujian','Bagaimana cara membuat ujian?','buat,membuat,bikin,baru,ujian baru,cbt','Buka Mata Pelajaran, pilih kelas dan mapel, lalu tab Ujian CBT.\n1. Buat ujian (status Draft).\n2. Tambah atau impor soal.\n3. Atur jadwal, durasi, dan pengacakan.\n4. Tekan Aktifkan agar terlihat murid.'],
+    ['ujian','Bagaimana cara mengimpor soal?','impor,import,excel,template,upload,unggah,soal','Di layar soal ujian, pilih Impor soal. Unduh templatenya, isi satu soal per baris, lalu pilih berkas .xlsx atau .csv (maksimal 200 soal). Periksa dulu; belum tersimpan sebelum Anda menekan Simpan.'],
+    ['ujian','Bagaimana memakai Bank Soal?','bank,bank soal,bagikan,ambil soal,arsip','Status soal: Draft (disusun), Aktif (siap dipakai), Arsip (referensi). Di layar soal ujian pilih Ambil soal dari Bank. Soal Aktif yang dibagikan bisa disalin guru lain.'],
+    ['ujian','Murid tidak melihat atau tidak bisa memulai ujian','mulai,tidak bisa mulai,tidak bisa masuk,tidak muncul,tidak melihat,akses,masuk ujian','Periksa berurutan:\n1. Ujian sudah Aktif, bukan Draft.\n2. Waktu sekarang ada di antara jadwal mulai dan selesai.\n3. Kelas ujiannya benar.\n4. Bila wajib Safe Exam Browser, murid harus membukanya di SEB.\nJika semua sudah benar, hubungi admin.'],
+    ['ujian','Murid ingin mengerjakan ulang','ulang,ulangi,mengulang,reset,keluar,kesempatan','Ujian hanya satu kali percobaan. Buka Hasil, lalu izinkan ulang murid tersebut. Baca konfirmasinya: hasil dan jawaban sebelumnya akan dihapus.'],
+    ['ujian','Bagaimana alur remedial?','remedial,remidi,kkm,kktp,pengayaan','Isi KKM di pengaturan ujian, atau kosongkan agar mengikuti KKTP mapel. Di layar Hasil, pilih Izinkan remedial. Murid mengerjakan soal yang sama dan nilai awalnya dicatat.'],
+    ['ujian','Kunci jawaban salah, bagaimana?','kunci,jawaban salah,koreksi','Gunakan Koreksi kunci pada soal tersebut. Pilih kunci yang benar, tekan Lihat dampak, lalu Terapkan koreksi. Skor lama disimpan sebagai cadangan.'],
+    ['ujian','Mengapa soal atau pengaturan tidak bisa diubah?','ubah,edit,terkunci,ganti,tidak bisa diubah','Setelah ada murid yang mulai, soal, kelas, mapel, durasi, dan pengacakan terkunci. Untuk kunci yang salah, gunakan Koreksi kunci.'],
+    ['ujian','Bagaimana menilai soal uraian?','uraian,esai,essay,menilai,koreksi manual','Soal uraian dinilai guru. Buka Hasil ujian, buka jawaban murid, lalu beri poinnya.'],
+    ['ujian','Waktu ujian dan murid yang lupa mengumpulkan','waktu,durasi,habis,lupa,kumpul,jadwal,timer','Waktu dihitung server sejak murid menekan Mulai dan tidak melewati jadwal selesai. Jawaban murid yang lupa mengumpulkan dinilai otomatis dari jawaban tersimpan saat daftar ujian dibuka.'],
+    ['ujian','Apa itu Wajib Safe Exam Browser?','seb,safe exam,browser,curang,hp,chromebook','Bila diaktifkan, murid hanya bisa memulai dari Safe Exam Browser. Peramban biasa, HP, atau Chromebook tidak bisa. Pastikan SEB sudah terpasang sebelum hari ujian.'],
+    ['ujian','Hasil ujian mode Supabase belum tampil','sinkron,supabase,hasil belum,belum tampil','Buka layar Hasil, lalu tekan Sinkron sekarang. Bila tetap belum tampil, hubungi admin.'],
+
+    ['ujian','Ujian untuk banyak siswa sekaligus (lebih dari 100)','100,lebih dari,banyak siswa,banyak murid,serentak,bersamaan,barengan,ratusan,lemot,lambat,supabase,mode ujian','Pakai mode Supabase, yang dibuat untuk banyak murid serentak.\n1. Sehari sebelumnya, tekan Cek Supabase.\n2. Buat ujian (Draft) dan selesaikan soalnya.\n3. Di Mode ujian, pilih Supabase.\n4. Tekan Terbitkan, lalu Aktifkan.\n5. Setelah ujian, buka Sinkron & lihat hasil.\n\nPerhatikan: soal diubah berarti harus Terbitkan ulang. Ujian bersesi belum didukung. Mode tidak bisa diganti setelah ada murid yang mulai. Bila Supabase tidak bisa dipakai, hubungi admin.'],
+    ['ujian','Memasukkan hasil ujian ke daftar nilai','salin nilai,masukkan nilai,pindahkan,hasil ujian,ke nilai,daftar nilai','1. Buka Hasil pada ujian tersebut.\n2. Pilih semester dan komponen nilai.\n3. Tekan Salin skor.\n4. Cek di Input Nilai.\nMode Supabase: hasil disinkronkan dulu.'],
+    ['ujian','Mengunduh hasil, statistik, atau mencetak soal','unduh,download,hasil,statistik,cetak soal,print soal,pdf soal,analisis','Hasil: buka Hasil, lalu Unduh Excel.\nAnalisis butir: Statistik soal.\nSoal: Cetak soal / PDF, lalu pilih Simpan sebagai PDF di jendela cetak.'],
+
+    /* ---------- NILAI DAN RAPOR ---------- */
+    ['rapor','Bagaimana alur nilai sampai menjadi rapor?','alur,urutan,rapor,raport,langkah','1. Guru mengisi TP.\n2. Guru mengisi nilai.\n3. Guru menekan Kirim Nilai.\n4. Wali kelas Terima atau Kembalikan.\n5. Wali kelas cek Kesiapan Rapor, lalu cetak.'],
+    ['rapor','Bagaimana mengisi nilai?','isi nilai,input nilai,nilai,simpan,kolom','Buka Input Nilai. Isi 0-100, kosongkan bila belum ada nilai, lalu tekan Simpan semua. Nilai juga bisa diambil dari rata-rata tugas atau diimpor.'],
+    ['rapor','Bagaimana mengimpor form nilai?','impor,import,form,excel,upload,unggah,nilai','Buka Impor Form Nilai, unggah .xlsx atau .csv, tekan Periksa, lalu Impor. Siswa dicocokkan lewat nama.'],
+    ['rapor','Bagaimana mengirim nilai ke wali kelas?','kirim,mengirim,kirim nilai,setor,wali','Buka Kirim Nilai, pilih kelas dan mapel, lalu Kirim. Setelah dikirim, nilai terkunci.'],
+    ['rapor','Mengapa nilai tidak bisa diubah?','terkunci,kunci nilai,ubah,edit,tarik,tidak bisa diubah,dikirim,diterima','Nilai berstatus Dikirim atau Diterima terkunci.\nDikirim: Anda bisa Tarik kembali.\nDiterima: minta wali kelas mengembalikan.'],
+    ['rapor','Nilai saya dikembalikan wali kelas','dikembalikan,kembalikan,ditolak,revisi,catatan','Baca catatan wali kelas, perbaiki nilainya, simpan, lalu Kirim lagi.'],
+    ['rapor','Bagaimana mengisi Tujuan Pembelajaran (TP)?','tp,tujuan pembelajaran,capaian','Buka Tujuan Pembelajaran untuk menambah, menyalin, atau mengimpor TP. TP dipakai bersama semua guru mapel yang sama di tingkat itu.'],
+    ['rapor','Bagaimana menerima nilai dari guru?','terima,menerima,periksa nilai,guru mapel','Buka Terima Nilai. Periksa tiap mapel, lalu Terima, atau Kembalikan dengan catatan.','wali'],
+    ['rapor','Bagaimana mencetak rapor?','cetak,print,pdf,docx,unduh,download,rapor,raport','Cek Kesiapan Rapor dulu. Indikator merah harus beres sebelum tombol cetak seluruh kelas muncul. Untuk satu siswa, pakai Cetak Rapor.','wali'],
+    ['rapor','Bagaimana Nilai Akhir rapor semester dihitung?','nilai akhir,hitung,rata,bobot,rumus','Di tab Pengaturan Rapor, centang kolom nilai yang dihitung. Nilai Akhir adalah rata-rata kolom yang dicentang dan terisi, lalu dibulatkan. Bila angkanya tidak sesuai, hubungi admin.','wali'],
+    ['rapor','Bagaimana mengisi catatan wali kelas dan kehadiran?','catatan,kehadiran,presensi,absen,sakit,izin,tempel','Bisa diketik langsung, ditempel lewat Tempel dari Excel, atau diimpor. Periksa pratinjau, lalu Simpan.','wali'],
+    ['rapor','Guru mapel belum mengirim nilai','belum mengirim,belum kirim,belum isi,pengingat,tenggat','Buka Pengingat untuk melihat guru yang belum mengirim. Salin pesan WhatsApp lalu kirim sendiri.','wali'],
+    ['rapor','Salah impor nilai mapel lain','salah impor,bersihkan,hapus nilai','Buka Bersihkan Nilai Mapel. Unduh cadangan CSV dulu: semua nilai mapel yang dipilih ikut terhapus, termasuk isian guru. Mapel Dikirim atau Diterima harus dikembalikan dulu.','wali']
+  ];
+
+  /* kata yang menandakan masalah data atau sistem -> langsung ke admin */
+  const BT_MASALAH = ['tidak terbaca','tidak kebaca','gak kebaca','error','eror','rusak','data salah','salah data','data hilang','nilai hilang','hilang','tidak sesuai','tidak cocok','nama salah','nisn','server sibuk','server sedang','migrasi','kolom belum','tidak tersimpan','gagal'];
+  /* kata sehari-hari disamakan */
+  const BT_SAMA = [[/\b(gak|ga|nggak|enggak|ngga|tdk|tak)\b/g,'tidak'],[/\bgmn|gimana\b/g,'bagaimana'],[/\bbs\b/g,'bisa'],[/\bulangan\b/g,'ujian'],[/\b(ph|pts|pas|uh|kuis|quiz)\b/g,'ujian'],[/\braport\b/g,'rapor'],[/\b(sandi|kata sandi|pasword|pw)\b/g,'password'],[/\b(siswa|santri|anak)\b/g,'murid'],[/\b(donlot|unduhan)\b/g,'unduh'],[/\b(aplot|uplod|uplot)\b/g,'upload'],[/\bkalo\b/g,'kalau'],[/\b(udah|udh|sdh)\b/g,'sudah'],[/\b(blm|blum)\b/g,'belum']];
+  /* kamus pesan error server: [potongan pesan, arti dan solusi] */
+  const BT_GALAT = [
+    ['bukan pengampu mapel','Penugasan Anda untuk mapel dan kelas itu belum ada. Minta admin menambahkannya.'],
+    ['profil guru anda belum dibuat','Akun belum terhubung ke data guru. Minta admin mengatur ulang role akun.'],
+    ['berstatus nonaktif','Akun guru dinonaktifkan. Hubungi admin.'],
+    ['ujian belum memiliki soal','Tambah atau impor soal, lalu minta murid mencoba lagi.'],
+    ['ujian belum dibuka','Waktu mulai belum tiba. Cek jadwal ujian.'],
+    ['waktu ujian sudah lewat','Jadwal selesai sudah lewat. Cek jadwal ujian.'],
+    ['belum aktif atau sudah ditutup','Aktifkan ujian bila memang sudah boleh dikerjakan.'],
+    ['sudah menyelesaikan ujian','Ujian satu kali percobaan. Izinkan ulang dari Hasil bila perlu; jawaban lama terhapus.'],
+    ['safe exam browser','Ujian ini wajib SEB. Murid membuka berkas .seb dari guru, lalu masuk lagi.'],
+    ['dikerjakan lewat supabase','Minta murid muat ulang halaman, lalu mulai lagi.'],
+    ['menunggu wali kelas','Nilai sudah dikirim. Tarik kembali bila perlu diperbaiki.'],
+    ['masih berstatus dikirim','Nilai yang sudah Diterima hanya bisa dikembalikan wali kelas.'],
+    ['sesi habis','Masuk lagi. Sesi berakhir paling lama 6 jam.'],
+    ['tidak berwenang','Peran akun Anda tidak punya akses ini. Bila peran baru diubah, keluar lalu masuk lagi.']
+  ];
+  const rapi = t => BT_SAMA.reduce((a,[r,g]) => a.replace(r,g), String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim());
+  const ada = (teks, kata) => kata.length > 3 ? teks.indexOf(kata) >= 0 : (' '+teks+' ').indexOf(' '+kata+' ') >= 0;
+
+  /* salah ketik: kata >= 5 huruf yang beda satu huruf dari kosakata FAQ disamakan */
+  const KOSA = new Set(BT_FAQ.flatMap(f => rapi(f[1] + ' ' + f[2]).split(' ')));
+  const mirip = (a,b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++;
+    if (a.length === b.length) return a.slice(i+1) === b.slice(i+1) || (a[i] === b[i+1] && a[i+1] === b[i] && a.slice(i+2) === b.slice(i+2));
+    return a.length > b.length ? a.slice(i+1) === b.slice(i) : a.slice(i) === b.slice(i+1); };
+  const betul = t => t.split(' ').map(w => w.length < 6 || KOSA.has(w) ? w : [...KOSA].find(k => k.length >= 5 && mirip(w,k)) || w).join(' ');
+
+  /* kemiripan: akar kata (imbuhan dibuang), kata umum diabaikan, plus potongan 3 huruf untuk kalimat yang nyaris sama */
+  const UMUM = new Set('bagaimana cara saya kami yang apa apakah kenapa mengapa bisa tidak di ke dari dan atau untuk dengan ini itu nya sudah belum mau ingin tolong mohon kalau ada pada agar supaya gimana dong ya pak bu min'.split(' '));
+  const akar = w => { let x = w.replace(/(nya|lah|kah)$/,''); const p = x.replace(/^(meng|meny|men|mem|me|peng|peny|pen|pem|ber|ter|di)(?=.{4})/,''); return p.replace(/(kan|an|i)$/, m => p.length - m.length >= 4 ? '' : m); };
+  const kata = t => [...new Set(t.split(' ').filter(w => w && !UMUM.has(w)).map(akar))];
+  const tiga = t => { const o = new Set(); for (let i = 0; i < t.length - 2; i++) o.add(t.slice(i, i+3)); return o; };
+  const dice = (a,b) => { const B = new Set(b), A = [...a]; return A.length && B.size ? 2 * A.filter(x => B.has(x)).length / (A.length + B.size) : 0; };
+
+  function cari(tanya, wali, lalu, murid){
+    const boleh = f => murid ? f[4] === 'murid' : f[4] !== 'murid' && (wali || f[4] !== 'wali');
+    const t = betul(rapi(tanya)), kt = kata(t), tg = tiga(t);
+    const masalah = BT_MASALAH.some(k => ada(t,k));
+    const topik = /ujian|soal|cbt/.test(t) ? 'ujian' : /rapor|nilai/.test(t) ? 'rapor' : /materi|tugas|mapel/.test(t) ? 'ajar' : (lalu || '');
+    const semua = BT_FAQ.filter(boleh).map(f => {
+      const judul = rapi(f[1]), kunci = f[2].split(',').map(k => rapi(k));
+      const sama = dice(tg, tiga(judul));
+      let skor = kunci.reduce((n,k) => n + (k && ada(t,k) ? k.split(' ').length * 2 : 0), 0);
+      skor += dice(kt, kata(judul)) * 6 + dice(kt, kata(kunci.join(' '))) * 4 + (sama > 0.3 ? sama * 4 : 0);
+      if (skor && f[0] === topik) skor += 1;
+      if (skor && masalah && f[0] === 'kendala') skor += 2;
+      return { f, skor, sama };
+    }).sort((a,b) => b.skor - a.skor);
+    const cocok = semua.filter(x => x.skor >= 2);
+    const hasil = cocok.filter(x => x.skor >= cocok[0].skor * 0.4).slice(0,4).map(x => x.f);
+    const persis = !!cocok[0] && cocok[0].sama >= 0.85;
+    const lemah = !hasil.length;
+    return { admin: masalah && !hasil.some(f => f[0] === 'kendala' || f[0] === 'admin'), topik, persis, lemah,
+      hasil: lemah ? BT_FAQ.filter(f => f[0] === topik && boleh(f)).slice(0,4) : hasil };
+  }
+  const BT_MENU = {
+    'g-bank': ['Bank Soal','Gudang soal untuk dipakai di ujian.','Guru pengampu.','Sudah ada penugasan.','Tambah soal, jadikan Aktif, ambil dari form ujian.','Soal guru lain di Bank Bersama hanya bisa disalin.','Terhapus: pulihkan dari Sampah.','ujian'],
+    'g-bmateri': ['Bank Materi','Gudang materi per mapel.','Guru pengampu.','Sudah ada penugasan.','Tambah materi, atur Draft, Aktif, atau Arsip.','','Terhapus: pulihkan dari Sampah.','ajar'],
+    'g-icp': ['Komentar ICP','Komentar untuk rapor ICP.','Pengampu Math, Science, English di kelas ICP.','Ada kelas ICP yang diampu.','Pilih kelas, isi komentar, simpan.','','Menu tidak muncul: hubungi admin.','fitur'],
+    'w-status': ['Terima Nilai','Menerima atau mengembalikan nilai.','Wali kelas.','Guru sudah Kirim Nilai.','Periksa, lalu Terima atau Kembalikan.','Nilai Diterima terkunci.','Belum ada: cek Pantau Kirim Nilai.','rapor'],
+    'w-impor': ['Impor Nilai Mapel Lain','Mengunggah form nilai guru mapel.','Wali kelas.','Form nilai dari guru.','Unggah, periksa, impor.','','Guru tetap harus menekan Kirim Nilai.','rapor'],
+    'w-kesiapan': ['Kesiapan Rapor','Cek kekurangan sebelum cetak.','Wali kelas.','','Buka, lengkapi yang merah, cek ulang.','','Kuning boleh dicetak.','rapor'],
+    'w-presensi': ['Impor Presensi','Mengisi kehadiran dari Excel.','Wali kelas.','NISN siswa terisi.','Unggah, periksa, simpan.','','Tidak cocok: cek NISN.','rapor'],
+    'w-ekskul': ['Impor Nilai Ekskul','Mengisi ekskul dari Excel.','Wali kelas.','Berkas ekskul.','Unggah, periksa, simpan.','','Tidak cocok: cek nama.','rapor'],
+    'g-mapel': ['Mata Pelajaran','Materi, tugas, bank soal, dan ujian.','Guru dan wali kelas pengampu.','Sudah ada penugasan pengampu.','Pilih kelas, klik kartu mapel, pilih tab.','Tugas berpengumpulan tidak bisa kembali ke draft; ujian terkunci setelah ada murid mulai.','Mapel tidak ada: hubungi admin.','ajar'],
+    'g-tp': ['Tujuan Pembelajaran','Tambah, salin, atau impor TP.','Guru mapel.','Sudah ada penugasan pengampu.','Pilih mapel, isi TP, simpan.','TP dipakai bersama guru mapel yang sama di tingkat itu, jadi perubahan memengaruhi mereka.','','rapor'],
+    'g-status': ['Kirim Nilai','Menyerahkan nilai ke wali kelas.','Guru mapel.','Nilai sudah diisi.','Pilih kelas dan mapel, lalu Kirim.','Nilai berstatus Dikirim atau Diterima terkunci.','Masih salah: Tarik kembali, atau minta wali mengembalikan.','rapor'],
+    'g-impor': ['Impor Form Nilai','Mengisi nilai dari .xlsx atau .csv.','Guru mapel.','Form nilai sudah diisi.','Unggah, tekan Periksa, lalu Impor.','Nilai yang sudah dikirim terkunci.','Siswa tidak cocok: samakan nama dengan data LMS.','rapor'],
+    'g-tahfidz': ['Rapor Tahfidz','Satu rapor per murid per semester.','Pengampu Al-Qur\u2019an atau Tahfidz.','Admin sudah menempatkan murid ke kelompok dan jilid.','Pilih murid, isi rapor, simpan.','','Murid tidak muncul: hubungi admin.','fitur'],
+    'g-lab': ['Booking Labkom','Memesan lab dan mencatat pemakaian PID.','Guru dan wali kelas.','Jadwal maksimal 6 bulan ke depan.','Pesan jadwal, lalu tunggu persetujuan.','Booking berlaku setelah disetujui admin.','','fitur'],
+    'g-sert': ['Sertifikat','Membuat PDF dari template.','Guru dan wali kelas.','Daftar nama, satu per baris.','Pilih template, isi nama, cek pratinjau, buat PDF.','','','fitur'],
+    'g-prompt': ['Generator Prompt','Menyusun prompt media ajar, RPP, atau presentasi.','Guru dan wali kelas.','','Isi kebutuhan, lalu salin prompt.','','Jangan masukkan nama siswa atau nilai.','fitur'],
+    'artikel': ['Artikel','Menulis Berita, Beasiswa, atau Jalur Kampus.','Guru dan wali kelas.','','Tulis, lalu publikasikan.','','Publikasi tampil di halaman umum.','fitur'],
+    'w-ringkasan': ['Ringkasan Kelas','Kelengkapan nilai dan siswa yang perlu perhatian.','Wali kelas.','Sudah ditunjuk sebagai wali.','Buka, lalu tindaklanjuti yang belum lengkap.','','','rapor'],
+    'w-binaan': ['Kelas Binaan','Daftar siswa, nilai semua mapel, dan cetak rapor.','Wali kelas.','Sudah ditunjuk sebagai wali.','Pilih siswa atau tab yang diperlukan.','','','rapor'],
+    'w-cetak': ['Cetak Rapor','Unduh rapor PDF atau DOCX.','Wali kelas.','Nilai Diterima dan indikator merah Kesiapan Rapor beres.','Cek Kesiapan, pilih siswa atau kelas, cetak.','','Data kurang: cek Kesiapan Rapor.','rapor']
+  };
+  const BT_LABEL = ['Fungsi','Siapa','Syarat','Alur','Yang mengunci','Jika bermasalah'];
+  const teksMenu = m => BT_LABEL.map((l,i) => m[i+1] ? '## ' + l + '\n' + m[i+1] : '').filter(Boolean).join('\n');
+  /* [animasi, gambar diam untuk perangkat yang mematikan animasi] */
+  const BT_IMG = [
+    'https://abcdinitiative14.github.io/abcdinitiative14/maskot.webp',
+    'https://abcdinitiative14.github.io/abcdinitiative14/maskot-diam.webp'
+  ];
+  const BT_SEGAR = BT_FAQ.find(f => f[0] === 'kendala');
+  if (typeof module !== 'undefined') { module.exports = { cari }; return; }
+
+  const el = (tag, cls, teks) => { const e = document.createElement(tag); if (cls) e.className = cls; if (teks) e.textContent = teks; return e; };
+  const btn = el('button', '', '\u2726'); btn.id = 'bt-btn'; btn.type = 'button'; btn.title = 'Bantuan'; btn.setAttribute('aria-label','Bantuan');
+  const box = el('div'); box.id = 'bt-box';
+  box.innerHTML = '<div id="bt-head"><button type="button" id="bt-back" aria-label="Kembali ke awal">&#8249;</button><b>Bantuan Guru</b><button type="button" id="bt-x" aria-label="Tutup">&times;</button></div><div id="bt-log" aria-live="polite"></div><div id="bt-saran"></div><form id="bt-form"><input id="bt-in" maxlength="200" autocomplete="off" placeholder="Tanyakan alur, fitur, atau kendala..."><div class="bt-bar"><button type="button" id="bt-adm">Hubungi admin</button><button id="bt-go" aria-label="Kirim">&#10148;</button></div></form>';
+  document.body.append(btn, box);
+  const log = box.querySelector('#bt-log'), inp = box.querySelector('#bt-in');
+  const peran = () => (typeof S !== 'undefined' && S.user && S.user.role) || '';
+  const isAdmin = () => peran() === 'Admin';
+  const isMurid = () => peran() === 'Murid';
+  const ujianJalan = () => typeof EX !== 'undefined' && !!EX.u && !EX.done;   // tombol bantuan disembunyikan selama ujian
+  const BT_KARTU_MURID = [['📝','Cara ujian','Bagaimana cara mengerjakan ujian?'],['❓','Tidak bisa ujian','Kenapa saya tidak bisa mulai ujian?'],['📤','Kumpul tugas','Bagaimana cara mengumpulkan tugas?'],['📖','Lihat materi','Bagaimana cara melihat materi?'],['🔑','Tidak bisa masuk','Saya tidak bisa masuk atau lupa password'],['🔄','Layar macet','Layar macet, putih, atau tidak berubah']];
+  const isWali = () => peran() === 'Wali Kelas';
+  const gulir = () => { log.scrollTop = log.scrollHeight; };
+  const pesan = (teks, saya) => {
+    const h = log.querySelector('.bt-halo'); if (h) h.remove();
+    const m = el('div', 'bt-msg ' + (saya ? 'bt-me' : 'bt-bot'), teks);
+    if (!saya) susun(m, teks);
+    if (saya) log.appendChild(m); else { const r = el('div','bt-row'); r.append(el('span','bt-orb'), m); log.appendChild(r); }
+    if (saya) gulir(); else log.scrollTop += m.getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
+  };
+  function susun(m, teks){
+    m.textContent = ''; let daftar = null;
+    teks.split('\n').forEach(b => {
+      const x = b.match(/^(\d+\.|-)\s+(.*)/);
+      if (x) { const tag = x[1] === '-' ? 'UL' : 'OL'; if (!daftar || daftar.tagName !== tag) { daftar = el(tag); if (tag === 'OL') daftar.start = parseInt(x[1], 10); m.appendChild(daftar); } daftar.appendChild(el('li','',x[2])); return; }
+      daftar = null; if (b) m.appendChild(b.startsWith('## ') ? el('h4','',b.slice(3)) : el('p','',b));
+    });
+  }
+  function opsi(daftar){
+    const w = el('div','bt-opsi');
+    daftar.forEach(([label, aksi]) => { const b = el('button','',label); b.type = 'button'; b.onclick = aksi; w.appendChild(b); });
+    log.appendChild(w);
+  }
+  async function panggil(aksi, data, lanjut){
+    pesan('Memeriksa...'); const tunggu = log.lastChild;
+    try { const d = await api(aksi, data); if (!tunggu.isConnected) return; tunggu.remove(); lanjut(d); }
+    catch (e) { if (!tunggu.isConnected) return; tunggu.remove(); pesan('Belum bisa diperiksa: ' + e.message + (/tidak dikenal/i.test(e.message) ? '. Berkas Bantuan.gs atau rutenya belum terpasang di server.' : '')); opsi([['Tanya hal lain', menu], ['Hubungi admin', keAdmin]]); }
+  }
+  function cekUjian(){
+    panggil('b.ujianDaftar', {}, l => {
+      if (!l.length) { pesan('Belum ada ujian milik Anda.'); return opsi([['Tanya hal lain', menu]]); }
+      pesan('Ujian yang mana?');
+      opsi(l.map(u => [u.judul + ' (' + u.mapel + ')', () => panggil('b.ujianCek', { id: u.id }, d => { pesan(d.teks + '\n## Selanjutnya\nBila semua sudah benar, pastikan murid ada di kelas ujian ini, lalu minta muat ulang halaman.'); opsi([['Periksa ujian lain', cekUjian], ['Tanya hal lain', menu]]); })])); gulir();
+    });
+  }
+  function cekNilai(){
+    pesan('Semester yang mana?');
+    opsi(['Ganjil','Genap'].map(x => [x, () => panggil('b.nilaiCek', { Semester: x }, d => { pesan(d.teks); opsi([['Tanya hal lain', menu]]); })])); gulir();
+  }
+  /* ===== arahkan ke menu yang dibahas =====
+     Kiri: judul pertanyaan di BT_FAQ (atau nama di BT_MENU). Kanan: [nama yang ditampilkan, kode halaman #/dashboard/<kode>, tab (opsional)].
+     Tombol hanya muncul bila menu itu ada di sidebar pengguna. Mematikan pindah otomatis (tombol tetap ada): BT_JEDA = 0 */
+  const BT_JEDA = 3;
+  const MAPEL = ['Mata Pelajaran','g-mapel'];
+  const BT_ARAH = {
+    'Bagaimana memakai Bank Materi?': ['Bank Materi','g-bmateri'],
+    'Menerima atau mengembalikan nilai (wali kelas)': ['Terima Nilai','w-status'],
+    'Apa arti merah dan kuning di Kesiapan Rapor?': ['Kesiapan Rapor','w-kesiapan'],
+    'Mengimpor presensi dan nilai ekskul': ['Impor Presensi','w-presensi'],
+    'Menghapus nilai mapel yang salah impor': ['Bersihkan Nilai Mapel','w-bersih'],
+    'Mengatur mapel rapor dan capaian otomatis': ['Capaian Otomatis','w-capaian'],
+    'Mengisi cepat dengan Tempel dari Excel atau Salin Semester': ['Tempel dari Excel','w-tempel'],
+    'Mengingatkan guru yang belum mengirim nilai': ['Pantau Kirim Nilai','w-pengingat'],
+    'Mengisi e-Rapor': ['Bantuan e-Rapor','w-erapor'],
+    'Alur dan fitur Mata Pelajaran (materi dan tugas)': MAPEL,
+    'Bagaimana alur tugas sampai dinilai?': MAPEL,
+    'Booking Labkom': ['Booking Labkom','g-lab'],
+    'Membuat Sertifikat': ['Sertifikat','g-sert'],
+    'Generator Prompt': ['Generator Prompt','g-prompt'],
+    'Menulis Artikel': ['Artikel','artikel'],
+    'Rapor Tahfidz': ['Rapor Tahfidz','g-tahfidz'],
+    'Komentar ICP dan Rapor ICP': ['Komentar ICP','g-icp'],
+    'Alur dan fitur wali kelas': ['Ringkasan Kelas','w-ringkasan'],
+    'Bagaimana cara membuat ujian?': MAPEL,
+    'Bagaimana cara mengimpor soal?': MAPEL,
+    'Bagaimana memakai Bank Soal?': ['Bank Soal','g-bank'],
+    'Murid ingin mengerjakan ulang': MAPEL,
+    'Bagaimana alur remedial?': MAPEL,
+    'Kunci jawaban salah, bagaimana?': MAPEL,
+    'Bagaimana menilai soal uraian?': MAPEL,
+    'Ujian untuk banyak siswa sekaligus (lebih dari 100)': MAPEL,
+    'Memasukkan hasil ujian ke daftar nilai': MAPEL,
+    'Mengunduh hasil, statistik, atau mencetak soal': MAPEL,
+    'Bagaimana mengisi nilai?': ['Input Nilai','g-nilai'],
+    'Bagaimana mengimpor form nilai?': ['Impor Form Nilai','g-impor'],
+    'Bagaimana mengirim nilai ke wali kelas?': ['Kirim Nilai','g-status'],
+    'Mengapa nilai tidak bisa diubah?': ['Kirim Nilai','g-status'],
+    'Nilai saya dikembalikan wali kelas': ['Input Nilai','g-nilai'],
+    'Bagaimana mengisi Tujuan Pembelajaran (TP)?': ['Tujuan Pembelajaran','g-tp'],
+    'Bagaimana menerima nilai dari guru?': ['Terima Nilai','w-status'],
+    'Bagaimana mencetak rapor?': ['Cetak Rapor','w-cetak'],
+    'Bagaimana Nilai Akhir rapor semester dihitung?': ['Pengaturan Rapor','w-binaan','set'],
+    'Bagaimana mengisi catatan wali kelas dan kehadiran?': ['Catatan Wali Kelas','w-binaan','cat'],
+    'Guru mapel belum mengirim nilai': ['Pantau Kirim Nilai','w-pengingat'],
+    'Salah impor nilai mapel lain': ['Bersihkan Nilai Mapel','w-bersih']
+  };
+  Object.keys(BT_MENU).forEach(k => { BT_ARAH[BT_MENU[k][0]] = [BT_MENU[k][0], k]; });
+  /* boleh dibuka = ada di sidebar pengguna (dsGroups sudah menyaring Tahfidz, ICP, dan menu per peran) */
+  function bolehBuka(kode){
+    if (typeof go !== 'function' || typeof MENU !== 'object' || !MENU[peran()]) return false;
+    let ada = MENU[peran()];
+    try { if (typeof dsGroups === 'function') ada = dsGroups(peran(), ada).flatMap(g => g.items); } catch (e) {}
+    const k = kode === 'g-nilai' ? 'g-mapel' : kode;
+    return ada.some(x => x[0] === k);
+  }
+  function bukaMenu(kode, tab){
+    if (!tab) return go('#/dashboard/' + kode);
+    go('#/dashboard/w-binaan/rapor');
+    if (typeof wrTab === 'function') wrTab(tab);
+  }
+  let batalPindah = () => {};
+  function arahkan(judul){
+    batalPindah();
+    const a = BT_ARAH[judul]; if (!a || isAdmin()) return null;
+    const [nama, kode, tab] = a;
+    if (!bolehBuka(kode)) return null;
+    if (!tab && String(typeof CUR === 'undefined' ? '' : CUR) === '#/dashboard/' + kode) return null;
+    const w = el('div','bt-arah'), info = el('span'), ya = el('button','','Buka sekarang'), tidak = el('button','','Batal');
+    ya.type = tidak.type = 'button';
+    let sisa = BT_JEDA, t = 0;
+    const henti = () => { clearInterval(t); t = 0; tidak.remove(); info.textContent = 'Menu terkait: ' + nama; ya.textContent = 'Buka ' + nama; };
+    const pergi = () => {
+      henti();
+      try { bukaMenu(kode, tab); }
+      catch (e) { console.warn(e); info.textContent = 'Menu ' + nama + ' belum bisa dibuka. Silakan buka dari menu samping.'; return; }
+      if (innerWidth <= 520) tutup();
+    };
+    ya.onclick = pergi; tidak.onclick = henti;
+    w.append(info, ya, tidak);
+    batalPindah = () => { if (t) henti(); };
+    if (BT_JEDA > 0) {
+      const tulis = () => { info.textContent = 'Membuka ' + nama + ' dalam ' + sisa + ' detik. Simpan dulu isian yang belum disimpan.'; };
+      tulis();
+      t = setInterval(() => {
+        if (!w.isConnected || box.style.display !== 'flex') return henti();
+        if (--sisa <= 0) return pergi();
+        tulis();
+      }, 1000);
+    } else henti();
+    return w;
+  }
+  function jawab(f, diketik){ if (f[4] === 'murid') { if (!diketik) pesan(f[1], true); pesan(f[3]); const m = log.lastChild; opsi([['Tanya yang lain', awal], ['Masih belum bisa', keAdmin]]); log.scrollTop += m.getBoundingClientRect().top - log.getBoundingClientRect().top - 8; return; } if (f[0] !== 'kendala') topikAkhir = f[0]; if (!diketik) pesan(f[1], true); pesan(f[3]); const m = log.lastChild, ar = arahkan(f[1]); if (ar) log.appendChild(ar); opsi((f[0] === 'ujian' ? [['Periksa ujian saya', cekUjian]] : f[0] === 'rapor' ? [['Cek status nilai saya', cekNilai]] : []).concat(f === BT_SEGAR ? [] : [['Sudah dicoba, belum sesuai', () => { catat(); jawab(BT_SEGAR); }]]).concat([['Tanya hal lain', menu], ['Hubungi admin', keAdmin]])); log.scrollTop += m.getBoundingClientRect().top - log.getBoundingClientRect().top - 8; }
+  function keAdmin(){
+    catat();
+    if (isMurid()) { pesan('Tanyakan ke guru atau wali kelasmu. Tunjukkan layar yang bermasalah.'); return opsi([['Tanya yang lain', menu]]); }
+    pesan('Untuk kendala ini, silakan hubungi admin sekolah. Sertakan kelas, mapel, langkah yang dilakukan, dan tangkapan layar pesan yang muncul.');
+    if (BT_ADMIN_WA) { const w = el('div','bt-opsi'), a = el('a','','Hubungi admin lewat WhatsApp'); a.href = 'https://wa.me/' + BT_ADMIN_WA; a.target = '_blank'; a.rel = 'noopener'; w.appendChild(a); log.appendChild(w); }
+    opsi([['Tanya hal lain', menu]]);
+  }
+  const daftarTopik = t => BT_FAQ.filter(f => f[0] === t && (isWali() || f[4] !== 'wali')).map(f => [f[1], () => jawab(f)]);
+  function menu(){ if (isMurid()) return awal(); 
+    pesan('Pilih topik, atau ketik pertanyaan Anda.');
+    opsi([['Periksa ujian saya', cekUjian], ['Cek status nilai saya', cekNilai]].concat(BT_TOPIK.map(x => [x[1], () => topik(x[3], x[1])]).concat([['Ada kesalahan data', keAdmin]]))); gulir();
+  }
+  function topik(kode, label){ pesan(label, true); pesan('Pilih pertanyaan:'); opsi(daftarTopik(kode)); gulir(); }
+  const BT_TOPIK = [['\u{1F5FA}','Peta fitur LMS','Alur, murid, admin, kampus','lms'], ['\u{1F4DA}','Materi dan Tugas','Alur mapel dan penilaian','ajar'], ['\u{1F4DD}','Ujian','Soal, remedial, koreksi','ujian'], ['\u{1F4CA}','Nilai dan Rapor','Kirim, status, cetak','rapor'], ['\u{1F9E9}','Fitur lain','Tahfidz, ICP, Labkom','fitur'], ['\u{1F504}','Kendala','Muat ulang, login, berkas','kendala']];
+  let topikAkhir = '';
+  const halaman = () => { const k = String(typeof CUR === 'undefined' ? '' : CUR).replace(/^#?\/?/,'').split('/')[1] || ''; return BT_MENU[k] && (isWali() || k.indexOf('w-') !== 0) ? BT_MENU[k] : null; };
+  function tentang(m){ topikAkhir = m[7]; pesan('Tentang ' + m[0], true); pesan(teksMenu(m)); const b = log.lastChild, ar = arahkan(m[0]); if (ar) log.appendChild(ar);
+    opsi((m[7] === 'rapor' ? [['Cek status nilai saya', cekNilai]] : m[0] === 'Mata Pelajaran' ? [['Periksa ujian saya', cekUjian]] : []).concat([['Pertanyaan terkait', () => topik(m[7], m[0])], ['Semua menu', daftarMenu], ['Tanya hal lain', menu]]));
+    log.scrollTop += b.getBoundingClientRect().top - log.getBoundingClientRect().top - 8; }
+  function daftarMenu(){ pesan('Pilih menu:'); opsi(Object.keys(BT_MENU).filter(k => isWali() || k.indexOf('w-') !== 0).map(k => [BT_MENU[k][0], () => tentang(BT_MENU[k])])); gulir(); }
+  /* maskot ada di lapisan sendiri agar bisa terbang melintasi kotak tanpa menambah gulir; posisinya mengikuti "pentas" */
+  /* gambar maskot diunduh saat chat pertama kali dibuka, lalu disimpan untuk dibuka berikutnya */
+  const unduhan = {};
+  const ambil = alamat => unduhan[alamat] || (unduhan[alamat] = fetch(alamat)
+    .then(r => { if (!r.ok) throw new Error('maskot ' + r.status); return r.blob(); })
+    .catch(e => { delete unduhan[alamat]; throw e; }));
+  let hentiMaskot = () => {};
+  function pentas(){
+    hentiMaskot();
+    const p = el('div','bt-pentas'), langit = el('div'), m = el('div','bt-maskot'); langit.id = 'bt-langit';
+    const g = el('img'); g.alt = 'Maskot ABCD initiative';
+    m.appendChild(g); langit.appendChild(m); box.appendChild(langit);
+    let hidup = true, pernah = false, raf = 0, url = '';
+    const henti = () => { hidup = false; cancelAnimationFrame(raf); g.removeAttribute('src'); langit.remove(); if (url) URL.revokeObjectURL(url); url = ''; };
+    hentiMaskot = henti;
+    g.onerror = henti;
+    const alamat = BT_IMG[matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 0];
+    // alamat blob baru setiap kali dibuka, supaya animasi mulai dari awal
+    g.src = BT_IMG[1];   // gambar diam kecil tampil dulu selagi animasi diunduh
+    ambil(alamat).then(blob => { if (!hidup) return; url = URL.createObjectURL(blob); g.src = url; })
+      .catch(() => { if (hidup) g.src = alamat; });
+    const ikuti = () => {
+      if (!hidup) return;
+      if (p.isConnected) pernah = true; else if (pernah) return henti();
+      if (p.isConnected) m.style.top = (p.getBoundingClientRect().top - langit.getBoundingClientRect().top) + 'px';
+      raf = requestAnimationFrame(ikuti);
+    };
+    raf = requestAnimationFrame(ikuti);
+    return p;
+  }
+  /* pertanyaan yang belum terjawab dicatat; jawaban dari admin dimuat sebagai pengetahuan baru */
+  let ketikan = '', dimuat = false;
+  function catat(){
+    const q = ketikan; ketikan = ''; if (!q) return;
+    api('b.catat', { tanya: q }).then(ok => { if (ok) { log.appendChild(el('small','','Pertanyaan diteruskan ke admin (tanpa nama Anda).')); } }).catch(() => {});
+  }
+  function muatPelajaran(){
+    if (dimuat || isAdmin()) return; dimuat = true;
+    api('b.pelajaran', {}).then(l => { for (let i = BT_FAQ.length - 1; i >= 0; i--) if (BT_FAQ[i][0] === 'admin') BT_FAQ.splice(i,1); BT_FAQ.push(...l); }).catch(() => { dimuat = false; });
+  }
+  function antrian(){
+    log.textContent = '';
+    panggil('b.antrian', {}, l => {
+      const baru = l.filter(x => x.status === 'Baru'), sudah = l.filter(x => x.status !== 'Baru');
+      pesan(baru.length ? baru.length + ' pertanyaan belum terjawab.' : 'Tidak ada pertanyaan yang menunggu.');
+      opsi(baru.slice(0,20).map(x => [x.tanya + ' (' + x.jumlah + 'x)', () => ajari(x)]).concat(sudah.map(x => ['✓ ' + x.judul, () => ajari(x)]), [['Muat ulang daftar', antrian]]));
+      log.scrollTop = 0;
+    });
+  }
+  function ajari(x){
+    log.textContent = ''; pesan(x.tanya, true);
+    const f = el('div','bt-ajar'), isi = (label, tag, nilai) => { const e = el(tag); e.value = nilai; const w = el('label','',label); w.appendChild(e); f.appendChild(w); return e; };
+    const j = isi('Judul pertanyaan','input', x.judul || x.tanya), k = isi('Kata kunci (pisahkan dengan koma)','input', x.kata), w = isi('Jawaban','textarea', x.jawaban);
+    w.rows = 7; w.placeholder = '## Alur\n1. ...\n## Jika bermasalah\n- ...';
+    const s = el('select'); [['','Guru dan wali kelas'],['wali','Wali kelas saja'], ['murid','Siswa']].forEach(v => { const o = el('option','',v[1]); o.value = v[0]; s.appendChild(o); }); s.value = x.tanya.indexOf('[siswa]') === 0 && !x.untuk ? 'murid' : x.untuk; f.appendChild(s);
+    const bar = el('div'), info = el('small');
+    [['Simpan sebagai pelajaran','b.ajarkan'], [x.status === 'Baru' ? 'Abaikan' : 'Hapus pelajaran','b.abaikan']].forEach(v => {
+      const b = el('button','',v[0]); b.type = 'button';
+      b.onclick = () => { info.textContent = 'Menyimpan...'; api(v[1], { id: x.id, judul: j.value, kata: k.value, jawaban: w.value, untuk: s.value }).then(antrian).catch(e => { info.textContent = e.message; }); };
+      bar.appendChild(b);
+    });
+    f.append(bar, info); log.appendChild(f); opsi([['Kembali', antrian]]); log.scrollTop = 0;
+  }
+  function berandaMurid(){
+    const nama = String((S.user && S.user.name) || '').split(' ')[0];
+    const h = el('div','bt-halo'), k = el('div','bt-kartu');
+    h.append(pentas(), el('span','', 'Halo, ' + nama), el('b','','Mau dibantu apa?'));
+    BT_KARTU_MURID.forEach(x => { const b = el('button'); b.type = 'button'; b.append(el('b','', x[0] + ' ' + x[1])); b.onclick = () => jawab(BT_FAQ.find(f => f[1] === x[2])); k.appendChild(b); });
+    h.appendChild(k); log.appendChild(h); log.scrollTop = 0;
+  }
+  function awal(){
+    topikAkhir = '';
+    log.textContent = '';
+    if (isAdmin()) return antrian();
+    muatPelajaran();
+    if (isMurid()) return berandaMurid();
+    const nama = String((typeof S !== 'undefined' && S.user && S.user.name) || '').split(' ')[0];
+    const h = el('div','bt-halo');
+    h.append(pentas(), el('span','', nama ? 'Halo, ' + nama : 'Halo'), el('b','','Ada yang bisa dibantu?'));
+    const k = el('div','bt-kartu');
+    BT_TOPIK.forEach(x => {
+      const b = el('button'); b.type = 'button'; b.append(el('i','',x[0]), el('b','',x[1]), el('small','',x[2])); b.onclick = () => topik(x[3], x[1]); k.appendChild(b);
+    });
+    [['\u{1F50D}','Periksa ujian','Kenapa murid tidak bisa mulai', cekUjian], ['\u{1F512}','Status nilai','Terkunci atau belum dikirim', cekNilai]].forEach(x => {
+      const b = el('button'); b.type = 'button'; b.append(el('b','',x[1]), el('small','',x[2])); b.onclick = x[3]; k.prepend(b);
+    });
+    const m = halaman();
+    const tb = el('button'); tb.type = 'button'; tb.append(el('b','', m ? 'Halaman ini: ' + m[0] : 'Panduan per menu'), el('small','', m ? 'Fungsi, alur, dan yang mengunci' : 'Fungsi, syarat, dan alur')); tb.onclick = m ? () => tentang(m) : daftarMenu; k.prepend(tb);
+    h.appendChild(k); log.appendChild(h); log.scrollTop = 0;
+  }
+  box.querySelector('#bt-form').onsubmit = e => {
+    e.preventDefault(); batalPindah();
+    const q = inp.value.trim(); if (!q || isAdmin()) return; inp.value = ''; pesan(q, true); ketikan = q;
+    const g = BT_GALAT.find(x => rapi(q).indexOf(rapi(x[0])) >= 0);
+    if (g) { pesan('## Artinya\n' + g[1]); return opsi([['Tanya hal lain', menu], ['Hubungi admin', keAdmin]]); }
+    if (/(tidak|belum).*(mulai|masuk|muncul|lihat).*ujian|ujian.*(tidak|belum).*(mulai|masuk|muncul|lihat)/.test(rapi(q))) { pesan('Saya bisa memeriksa ujiannya langsung.'); return opsi([['Periksa ujian saya', cekUjian]].concat(cari(q, isWali(), '', isMurid()).hasil.slice(0,3).map(f => [f[1], () => jawab(f)]), [['Tanya hal lain', menu]])); }
+    const r = cari(q, isWali(), topikAkhir, isMurid());
+    if (r.topik) topikAkhir = r.topik;
+    const pilihan = () => r.hasil.map(f => [f[1], () => jawab(f)]);
+    if (r.persis && !r.admin) return jawab(r.hasil[0], true);
+    if (isMurid() && r.admin && !r.lemah) return jawab(r.hasil[0], true);
+    if (isMurid() && (r.admin || !r.hasil.length)) { catat(); return keAdmin(); }
+    if (r.admin) { pesan(BT_SEGAR[3]); if (!r.lemah && r.hasil.length) { pesan('Pertanyaan yang mirip:'); opsi(pilihan()); } return keAdmin(); }
+    if (r.lemah) catat();
+    if (!r.hasil.length) { pesan('Saya belum menemukan yang mirip. Coba tulis dengan kata lain, atau pilih topik.'); return opsi([['Lihat daftar topik', menu], ['Hubungi admin', keAdmin]]); }
+    pesan(r.lemah ? 'Belum ada yang pas. Pertanyaan lain di topik ini:' : 'Mungkin maksud Anda:');
+    opsi(pilihan().concat([['Bukan ini', () => { ketikan = ketikan || (r.lemah ? '' : q); catat(); menu(); }]]));
+  };
+  const saran = box.querySelector('#bt-saran');
+  const bersih = () => { saran.textContent = ''; };
+  inp.addEventListener('input', () => {
+    batalPindah(); bersih(); const q = inp.value.trim(); if (q.length < 4) return;
+    const r = cari(q, isWali(), topikAkhir, isMurid()); if (r.lemah) return;
+    r.hasil.slice(0,3).forEach(f => { const b = el('button','',f[1]); b.type = 'button'; b.onclick = () => { inp.value = ''; bersih(); ketikan = ''; jawab(f); }; saran.appendChild(b); });
+  });
+  box.querySelector('#bt-form').addEventListener('submit', bersih);
+  const tutup = () => { batalPindah(); hentiMaskot(); box.style.display = 'none'; };
+  box.addEventListener('click', e => { if (!e.target.closest('.bt-arah')) batalPindah(); }, true);
+  btn.onclick = () => { const buka = box.style.display !== 'flex'; if (!buka) return tutup(); box.style.display = 'flex'; { if (!log.children.length || log.querySelector('.bt-halo')) awal(); if (innerWidth > 520) inp.focus(); } };
+  box.querySelector('#bt-x').onclick = tutup;
+  box.querySelector('#bt-back').onclick = awal;
+  box.querySelector('#bt-adm').onclick = keAdmin;
+  box.querySelector('#bt-back').title = 'Beranda bantuan';
+  let peranLalu = '';
+  const tampil = () => { const ya = peran() === 'Guru' || isWali() || isAdmin() || (isMurid() && !ujianJalan());
+    if (peran() !== peranLalu) { peranLalu = peran(); dimuat = false; ketikan = ''; log.textContent = ''; }
+    box.querySelector('#bt-form').style.display = box.querySelector('#bt-adm').style.display = isAdmin() ? 'none' : '';
+    box.querySelector('#bt-adm').style.visibility = isMurid() ? 'hidden' : ''; box.querySelector('#bt-head b').textContent = isMurid() ? 'Bantuan Siswa' : 'Bantuan Guru'; box.querySelector('#bt-in').placeholder = isMurid() ? 'Tulis pertanyaanmu...' : 'Tanyakan alur, fitur, atau kendala...'; btn.style.display = ya ? 'block' : 'none'; if (!ya) { tutup(); log.textContent = ''; } };
+  tampil(); setInterval(tampil, 1000);
+  (window.LOGOUT_HOOKS = window.LOGOUT_HOOKS || []).push(() => { dimuat = false; ketikan = ''; log.textContent = ''; tampil(); });
+})();
+</script>
 </body>
 </html>
