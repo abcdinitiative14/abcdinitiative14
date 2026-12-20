@@ -15752,6 +15752,17 @@ function buka(i){negPick(i);
 function pinHi(i){document.querySelectorAll('#pk_svg .pk-pn.hi').forEach(p=>p.classList.remove('hi'));
   if(i!=null)document.querySelectorAll('#pk_svg .pk-pn[data-i="'+i+'"]').forEach(p=>p.classList.add('hi'))}
 
+/* ---------- info lengkap kampus: memakai halaman #/kampus/<id> dari EditorTeksUI (data lewat api kampus.detail) ---------- */
+/* public.kampus (Rich.gs) menambah u[6]=Kampus_ID dan u[7]=1 bila ada info lengkap */
+const punyaInfo=u=>!!(u&&u[6]&&u[7]);
+/* halaman info lengkap memakai section sendiri, karena #v-kampus sekarang berisi peta */
+function kdView(){let v=document.getElementById('v-kdet');if(!v){v=document.createElement('section');v.className='view';v.id='v-kdet';v.innerHTML='<div class="sec wrap kdet" id="kdBox"></div>';
+  const ref=document.getElementById('v-article');(ref&&ref.parentNode?ref.parentNode:document.querySelector('main')||document.body).insertBefore(v,ref?ref.nextSibling:null)}return v}
+if(typeof kdDraw==='function'&&typeof KD==='object'){window.kdBuka=async function(id){kdView();show('v-kdet');const box=document.getElementById('kdBox');
+  if(KD[id]){kdDraw(KD[id])}else box.innerHTML=typeof rxAnim==='function'?rxAnim('muat','Memuat data'):'Memuat...';
+  try{const d=await api('kampus.detail',{id});KD[id]=d;if(document.getElementById('v-kdet').classList.contains('on'))kdDraw(d)}
+  catch(e){if(!KD[id])box.innerHTML='<p><a class="btn ghost sm" href="#/kampus">&larr; Kembali ke kampus tujuan</a></p><div class="empty">'+esc(e.message)+'</div>'}}}
+
 /* ---------- negara terpilih dibagi dua: teks kiri, kampus kanan ---------- */
 function split(){const b=document.getElementById('negBox');if(!b||b.querySelector(':scope>.pk-split'))return;
   const trk=b.querySelector(':scope>.trk');if(!trk)return;
@@ -15760,8 +15771,8 @@ function split(){const b=document.getElementById('negBox');if(!b||b.querySelecto
   L.className='pk-l';R.className='pk-r';S.className='pk-split';
   [].slice.call(b.children).forEach(c=>{if(c!==trk)L.appendChild(c)});
   const N=(typeof NEG!=='undefined'&&NEG[NG])||null;
-  if(N&&N.u){trk.innerHTML=N.u.map((u,i)=>{const link=okImg(u[4]),img=okImg(u[5]),tag=link?'a':'div';
-    return '<'+tag+' class="pk-kc"'+(link?' href="'+esc(u[4])+'" target="_blank" rel="noopener"':' tabindex="0"')+'>'+(img?'<img src="'+esc(u[5])+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span class="pk-kb">'+esc(String(u[3]||u[0]).slice(0,6))+'</span><span class="pk-kv"></span><span class="pk-ki"><b>'+esc(u[0])+'</b>'+(u[1]||u[2]?'<small>'+esc([u[1],u[2]].filter(Boolean).join(' \u00b7 '))+'</small>':'')+(link?'<em>Situs resmi &rarr;</em>':'')+'</span></'+tag+'>'}).join('')}
+  if(N&&N.u){trk.innerHTML=N.u.map((u,i)=>{const link=okImg(u[4]),img=okImg(u[5]),det=punyaInfo(u),tag=(det||link)?'a':'div';
+    return '<'+tag+' class="pk-kc"'+(det?' href="#/kampus/'+encodeURIComponent(u[6])+'"':link?' href="'+esc(u[4])+'" target="_blank" rel="noopener"':' tabindex="0"')+'>'+(img?'<img src="'+esc(u[5])+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<span class="pk-kb">'+esc(String(u[3]||u[0]).slice(0,6))+'</span><span class="pk-kv"></span><span class="pk-ki"><b>'+esc(u[0])+'</b>'+(u[1]||u[2]?'<small>'+esc([u[1],u[2]].filter(Boolean).join(' \u00b7 '))+'</small>':'')+(det?'<em>Lihat info lengkap &rarr;</em>':link?'<em>Situs resmi &rarr;</em>':'')+'</span></'+tag+'>'}).join('')}
   const n=trk.children.length;
   R.innerHTML='<div class="pk-rh"><b>Daftar kampus</b><span>'+n+' kampus</span></div>';R.appendChild(trk);
   S.appendChild(L);S.appendChild(R);b.appendChild(S)}
@@ -16077,35 +16088,41 @@ aktif();
 })();
 </script>
 <style id="bl-css">
-/* ===== BLEND ANTAR SECTION (beranda): jumbotron -> kampus & negara -> beasiswa tanpa batas tegas.
+/* ===== BLEND ANTAR SECTION (beranda): jumbotron -> kampus & negara menyatu dalam satu area GELAP,
+   bar info negara (putih) berada di atasnya sehingga kontras; bagian bawah kampus memudar ke body -> beasiswa.
    Hapus include_('BlendSectionUI') di Index.html untuk mengembalikan tampilan sebelumnya.
    Letakkan SETELAH KabarBannerUI / KampusJemuranUI / BeasiswaKalenderUI agar menimpa gaya mereka. ===== */
+#v-home{--bl-dark:#052a30;overflow-x:clip}
 
-/* 1) Jumbotron: tanpa sudut membulat, bagian bawah memudar ke warna body */
+/* 1) Jumbotron: tanpa sudut membulat, bagian bawah memudar ke warna gelap (bukan putih) */
 #v-home #hero,#v-home #hero .sl{border-radius:0!important;clip-path:none!important}
-#v-home #hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:110px;z-index:2;pointer-events:none;
-  background:linear-gradient(180deg,rgba(251,254,254,0) 0,rgba(251,254,254,.2) 30%,rgba(251,254,254,.55) 60%,rgba(251,254,254,.88) 85%,var(--paper) 100%)}
+#v-home #hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,42,48,0) 0,rgba(5,42,48,.25) 30%,rgba(5,42,48,.6) 60%,rgba(5,42,48,.9) 85%,var(--bl-dark) 100%)}
 
-/* 2) Kampus & negara tujuan: melebar penuh, tanpa sudut, atas dan bawah memudar ke body.
-      Mask hanya dikenakan pada latar (foto + overlay), isi/teks/kartu tetap tajam. */
+/* 2) Latar gelap di belakang bar info negara, selebar layar, menyambung hero ke kampus */
+#v-home .hmstats::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;margin-left:-50vw;top:42px;bottom:0;background:var(--bl-dark)}
+
+/* 3) Kampus & negara tujuan: melebar penuh, tanpa sudut; atas menyatu dengan area gelap,
+      bawah memudar ke body. Mask hanya pada latar, jadi teks dan kartu tetap tajam. */
 #v-home #homeKampusSec{padding:0;margin-top:0}
-#v-home #kjHome.kj{max-width:none;margin:0;border-radius:0;background:transparent;box-shadow:none;padding:96px 0 96px}
+#v-home #kjHome.kj{max-width:none;margin:0;border-radius:0;background:transparent;box-shadow:none;padding:44px 0 96px}
+#v-home #kjHome.kj::before{content:"";position:absolute;left:0;right:0;top:0;height:150px;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,var(--bl-dark) 0,rgba(5,42,48,.75) 35%,rgba(5,42,48,.3) 70%,rgba(5,42,48,0) 100%)}
 #v-home #kjHome.kj .kj-bg,#v-home #kjHome.kj .kj-ov{
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.18) 22px,rgba(0,0,0,.55) 54px,#000 100px,#000 calc(100% - 100px),rgba(0,0,0,.55) calc(100% - 54px),rgba(0,0,0,.18) calc(100% - 22px),transparent 100%);
-  mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.18) 22px,rgba(0,0,0,.55) 54px,#000 100px,#000 calc(100% - 100px),rgba(0,0,0,.55) calc(100% - 54px),rgba(0,0,0,.18) calc(100% - 22px),transparent 100%)}
-/* tali jemuran tetap di atas latar yang memudar */
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 100px),rgba(0,0,0,.55) calc(100% - 54px),rgba(0,0,0,.18) calc(100% - 22px),transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 100px),rgba(0,0,0,.55) calc(100% - 54px),rgba(0,0,0,.18) calc(100% - 22px),transparent 100%)}
 #v-home #kjHome.kj .kj-st{margin-top:6px}
 
-/* 3) Beasiswa: menyambung langsung dari area yang memudar */
+/* 4) Beasiswa: menyambung dari area yang memudar */
 #v-home #homeBeasiswa.sec{padding-top:8px}
 
 @media(max-width:720px){
-  #v-home #hero::after{height:80px}
+  #v-home #hero::after{height:90px}
   #v-home #homeKampusSec{padding:0}
-  #v-home #kjHome.kj{padding:80px 0 80px}
+  #v-home #kjHome.kj{padding:36px 0 80px}
   #v-home #kjHome.kj .kj-bg,#v-home #kjHome.kj .kj-ov{
-    -webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.2) 18px,rgba(0,0,0,.6) 44px,#000 80px,#000 calc(100% - 80px),rgba(0,0,0,.6) calc(100% - 44px),rgba(0,0,0,.2) calc(100% - 18px),transparent 100%);
-    mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.2) 18px,rgba(0,0,0,.6) 44px,#000 80px,#000 calc(100% - 80px),rgba(0,0,0,.6) calc(100% - 44px),rgba(0,0,0,.2) calc(100% - 18px),transparent 100%)}
+    -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 80px),rgba(0,0,0,.6) calc(100% - 44px),rgba(0,0,0,.2) calc(100% - 18px),transparent 100%);
+    mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 80px),rgba(0,0,0,.6) calc(100% - 44px),rgba(0,0,0,.2) calc(100% - 18px),transparent 100%)}
 }
 </style>
 <style id="nd-css">
@@ -22408,10 +22425,11 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
 
   if (!document.getElementById('hubcss')) {
     const st = document.createElement('style'); st.id = 'hubcss';
-    st.textContent = `#hubtab{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;padding:14px 24px 12px;border-bottom:1px solid var(--line,#d3eaea);-webkit-overflow-scrolling:touch}
-#hubtab::-webkit-scrollbar{display:none}
-#hubtab .chip{flex:none;white-space:nowrap;padding:8px 16px;font-size:14px;line-height:1.2}
-@media(max-width:760px){#hubtab{padding:10px 14px}}`;
+    st.textContent = `#hubtab{display:flex;flex-wrap:wrap;gap:6px;margin:14px 24px 0;padding:6px;background:#fff;border:1px solid var(--line,#d3eaea);border-radius:16px!important;box-shadow:0 6px 18px -14px rgba(6,66,72,.45)}
+#hubtab .chip{flex:0 0 auto;white-space:nowrap;padding:7px 14px;font-size:13.5px;font-weight:600;line-height:1.25;border:0;background:transparent;color:var(--ink,#17343b);border-radius:99px!important;box-shadow:none;background-image:none;transition:background .2s,color .2s}
+#hubtab .chip:hover{background:var(--mist,#eaf7f7);border:0}
+#hubtab .chip.on{background:var(--teal,#0b7c84);color:#fff;box-shadow:0 4px 10px -6px rgba(6,66,72,.7)}
+@media(max-width:760px){#hubtab{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px 14px 0;border-radius:99px!important;padding:5px}#hubtab::-webkit-scrollbar{display:none}}`;
     document.head.appendChild(st);
   }
 
@@ -22425,7 +22443,7 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
     b.dataset.hub = h.id;
     const cur = S_.cur[h.id];
     b.innerHTML = h.tab.filter(t => ada(t[0])).map(t => `<button type="button" role="tab" aria-selected="${t[0] === cur}" class="chip${t[0] === cur ? ' on' : ''}" onclick="hubBuka('${h.id}','${t[0]}')">${esc(t[1])}</button>`).join('');
-    try { const on = b.querySelector('.on'); if (on && b.scrollWidth > b.clientWidth) b.scrollLeft = Math.max(0, on.offsetLeft - (b.clientWidth - on.offsetWidth) / 2); } catch (e) { }
+    try { const on = b.querySelector('.on'); if (on && b.scrollWidth > b.clientWidth + 2) b.scrollLeft = Math.max(0, on.offsetLeft - (b.clientWidth - on.offsetWidth) / 2); } catch (e) { }
   }
   function jalankan(id) {
     const d = document.getElementById('dmain');
