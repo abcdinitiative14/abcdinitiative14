@@ -12684,11 +12684,38 @@ ol.mmal b{display:block;color:var(--teal)}
   function mmMasukDaftar() {
     var tunggu = MM.masuk.filter(function (r) { return r.status !== 'Terkirim'; }).length;
     M('<h2>Pengajuan Mix &amp; Match</h2><p><small>Siswa hanya mengisi formulir. Di sini kamu menjalankan analisis, memilih program yang disertakan, lalu mengirim hasilnya. Belum dikirim: <b>' + tunggu + '</b>.</small></p><p class="row"><button class="btn ghost" onclick="mmAjuImporForm()">Impor profil siswa (CSV)</button></p>' +
-      (MM.masuk.length ? mmBar('aju', [{ k: 'ana', t: 'Analisis (tanpa Gemini)', fn: mmAjuAnalisisMassal }, { k: 'kirim', t: 'Kirim hasil otomatis', fn: mmAjuKirimMassal }, { k: 'hapus', t: 'Hapus', bad: 1, fn: mmAjuHapusMassal }]) + '<div class="tw"><table><thead><tr><th style="width:1%"></th><th>Siswa</th><th>Jurusan</th><th>Diajukan</th><th>Status</th><th></th></tr></thead><tbody>' + MM.masuk.map(function (r) {
-        return '<tr><td>' + mmCek('aju', r.id, r.nama) + '</td><td><b>' + esc(r.nama) + '</b><br><small>' + esc(r.kelas) + '</small></td><td>' + esc(r.jurusan) + '</td><td>' + esc(r.dibuat) + '</td><td>' + esc(r.status) + '</td>' +
+      (MM.masuk.length ? '<p class="row" style="align-items:center;margin:0 0 8px"><label for="ajf" style="margin:0">Tampilkan</label><select id="ajf" style="max-width:240px" onchange="mmAjuFilter(this.value)">' + [['', 'Semua pengajuan'], ['Terkirim', 'Sudah terkirim'], ['Belum', 'Belum terkirim']].map(function (o) { return '<option value="' + o[0] + '"' + (MM.ajuF === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></p>' +
+        mmBar('aju', [{ k: 'ana', t: 'Analisis (tanpa Gemini)', fn: mmAjuAnalisisMassal }, { k: 'kirim', t: 'Kirim hasil otomatis', fn: mmAjuKirimMassal }, { k: 'ulang', t: 'Analisis ulang & kirim ulang...', ghost: 1, fn: mmAjuUlangForm }, { k: 'hapus', t: 'Hapus', bad: 1, fn: mmAjuHapusMassal }]) + '<div class="tw"><table><thead><tr><th style="width:1%"></th><th>Siswa</th><th>Jurusan</th><th>Diajukan</th><th>Status</th><th></th></tr></thead><tbody>' + MM.masuk.filter(function (r) { return !MM.ajuF || (MM.ajuF === 'Terkirim' ? r.status === 'Terkirim' : r.status !== 'Terkirim'); }).map(function (r) {
+        return '<tr><td>' + mmCek('aju', r.id, r.nama) + '</td><td><b>' + esc(r.nama) + '</b><br><small>' + esc(r.kelas) + '</small></td><td>' + esc(r.jurusan) + '</td><td>' + esc(r.dibuat) + '</td><td>' + esc(r.status) + (r.adaBaru ? '<br><span class="mmb t2">Hasil baru belum dikirim</span>' : '') + '</td>' +
           '<td class="row"><button class="btn ghost sm" onclick="mmBuka(\'' + esc(r.id) + '\')">Buka</button><button class="btn bad sm" onclick="mmHapusAju(\'' + esc(r.id) + '\')">Hapus</button></td></tr>';
       }).join('') + '</tbody></table></div>' : '<div class="empty">Belum ada pengajuan dari siswa.</div>'));
   }
+  window.mmAjuFilter = function (v) { MM.ajuF = v; mmMasukDaftar(); };
+  /* analisis ulang pengajuan yang sudah terkirim dengan database sekarang; hasil lama tetap dilihat siswa sampai dikirim ulang */
+  function mmAjuUlangForm(ids) {
+    var l = mmAjuPilih(ids, function (r) { return r.status === 'Terkirim'; });
+    if (!l.length) { toast('Pilih pengajuan yang sudah terkirim', 1); return; }
+    MM.ulangIds = l;
+    mmOverlay('<p class="note" style="margin:0 0 8px">' + l.length + ' pengajuan terkirim akan dianalisis ulang dengan database sekarang (tanpa Gemini). Siswa tetap melihat hasil lama sampai hasil baru dikirim.</p>' +
+      '<p class="row" style="align-items:center"><input id="ulN" type="checkbox" style="width:auto" checked><label for="ulN" style="margin:0"><b>Anggap semua negara terbuka</b> (abaikan negara yang dipilih siswa)</label></p>' +
+      '<label for="ulM">Setelah dianalisis</label><select id="ulM"><option value="">Hanya analisis; saya tinjau dan kirim sendiri</option><option value="kirim">Langsung kirim ulang otomatis (2 aman, 2 seimbang, 1 menantang)</option></select>' +
+      '<p class="note" style="margin:6px 0 0">Batas analisis 40 per jam; sisanya gagal dan bisa diulang nanti. Kirim ulang mengganti hasil lama dan siswa melihat tanda Baru lagi.</p>' +
+      '<p class="row"><button type="button" class="btn" id="ulGo" onclick="mmAjuUlangJalan()">Jalankan</button></p>', 'Analisis ulang');
+  }
+  window.mmAjuUlangJalan = async function () {
+    var l = MM.ulangIds || [], sem = $('#ulN').checked, kirim = $('#ulM').value === 'kirim';
+    if (!l.length) return;
+    if (kirim && !await ask('Analisis ulang lalu langsung kirim ulang ke ' + l.length + ' siswa?\n\nHasil lama yang dilihat siswa diganti dan tidak bisa dikembalikan. Catatan pengelola lama dipertahankan; rekomendasi AI lama tidak ikut.', { title: 'Kirim ulang massal', ok: 'Lanjutkan' })) return;
+    mmTutup();
+    await mmLoop(kirim ? 'Menganalisis dan mengirim ulang' : 'Menganalisis ulang pengajuan', l, async function (id) {
+      var r = await api('mm.analisis', { id: id, narasi: false, cari: false, petakan: false, lokal: true, semuaNegara: sem });
+      if (!kirim) return;
+      var h = r.hasil || {}, pil = mmAjuPilihOtomatis(h.program || []), row = MM.masuk.filter(function (x) { return x.id === id; })[0];
+      if (!pil.length) throw new Error('Belum ada program yang cocok');
+      await api('mm.kirim', { id: id, pilih: pil, catatan: (row && row.catatan) || '', ringkasan: h.ringkasan || '', sertakanSaran: false });
+    });
+    await mmAjuSelesai();
+  };
   function mmAjuPilih(ids, f) { return ids.filter(function (id) { var r = MM.masuk.filter(function (x) { return x.id === id; })[0]; return r && f(r); }); }
   async function mmAjuSelesai() { mmSelKosong('aju'); await vMMMasuk(); }
   async function mmAjuAnalisisMassal(ids) {
@@ -12734,14 +12761,15 @@ ol.mmal b{display:block;color:var(--teal)}
   window.mmKembaliAdmin = function () { vMMMasuk(); };
 
   function mmDetail() {
-    var p = MM.cur.p, h = MM.cur.hasil, kirim = p.status === 'Terkirim'; MM.h = h;
+    var p = MM.cur.p, ulang = p.status === 'Terkirim' && !!MM.cur.baru, h = ulang ? MM.cur.baru : MM.cur.hasil, kirim = p.status === 'Terkirim' && !ulang; MM.h = h;
     var ringkas = '<div class="mmbox"><b>' + esc(p.nama) + '</b> <small>' + esc(p.kelas) + ' &middot; diajukan ' + esc(p.dibuat) + ' &middot; status: ' + esc(p.status) + '</small>' +
       '<ul style="margin:8px 0 0;padding-left:18px"><li>Jurusan: <b>' + esc(p.jurusan) + '</b></li><li>Budget/tahun: ' + (p.budget == null ? 'tidak diisi' : '$' + esc(p.budget)) + '</li><li>IELTS: ' + (p.ielts == null ? 'belum punya' : esc(p.ielts)) +
       '</li><li>Nilai rapor: ' + (p.nilai == null ? 'tidak diisi' : esc(p.nilai)) + '</li><li>Negara diminati: ' + (p.negara.length ? esc(p.negara.join(', ')) : 'semua') + '</li></ul>' +
       '<p style="margin:10px 0 2px"><b>Checklist siswa</b></p>' +
       ((p.cl && p.cl.length) ? '<ul style="margin:0;padding-left:18px">' + p.cl.map(function (x) { return '<li>' + esc(x.j) + ': <b>' + esc(x.v) + '</b></li>'; }).join('') + '</ul>' : '<p class="note" style="margin:0">Checklist tidak diisi.</p>') + '</div>';
-    var aksi = kirim ? '' : '<div class="mmbox"><b>Jalankan analisis</b><p><small>Skor selalu dihitung dari database sekolah dan dikelompokkan ke 3 kategori. Gemini bersifat tambahan.</small></p>' +
+    var aksi = '<div class="mmbox"><b>' + (p.status === 'Terkirim' ? 'Analisis ulang dengan database sekarang' : 'Jalankan analisis') + '</b><p><small>Skor selalu dihitung dari database sekolah dan dikelompokkan ke 3 kategori. Gemini bersifat tambahan.' + (p.status === 'Terkirim' ? ' Hasil baru disimpan sebagai draf; siswa tetap melihat hasil yang lama sampai kamu menekan Kirim ulang.' : '') + '</small></p>' +
       '<label for="mmQ">Jurusan untuk pencarian (boleh diubah, mis. diganti istilah yang dipakai di database)</label><input id="mmQ" maxlength="120" value="' + esc((h && h.q) || p.jurusan) + '">' +
+      '<p class="row" style="align-items:center"><input id="mmAs" type="checkbox" style="width:auto"' + (p.status === 'Terkirim' ? ' checked' : '') + '><label for="mmAs" style="margin:0"><b>Anggap semua negara terbuka</b> (abaikan negara yang dipilih siswa; berguna setelah daftar negara bertambah)</label></p>' +
       '<p class="row" style="align-items:center"><input id="mmAp" type="checkbox" style="width:auto"><label for="mmAp" style="margin:0">Bantu cocokkan nama jurusan dengan Gemini (memakai daftar jurusan di database)</label></p>' +
       '<p class="row" style="align-items:center"><input id="mmAn" type="checkbox" style="width:auto" checked><label for="mmAn" style="margin:0">Tulis ringkasan dengan Gemini (dari hasil database)</label></p>' +
       '<p class="row" style="align-items:center"><input id="mmAc" type="checkbox" style="width:auto" checked><label for="mmAc" style="margin:0"><b>Cari kampus di luar database</b> dengan Gemini + Google Search (tampil terpisah dari hasil database, belum diverifikasi)</label></p>' +
@@ -12749,7 +12777,7 @@ ol.mmal b{display:block;color:var(--teal)}
     var hasil = '';
     if (h) {
       var hit = h.hitung ? '<p class="note" style="margin:0 0 10px">Ditemukan di database: ' + esc(h.hitung.tinggi) + ' program di kategori 75% ke atas, ' + esc(h.hitung.sedang) + ' di 50 sampai 74%, ' + esc(h.hitung.rendah) + ' di bawah 50%. Ditampilkan maksimal 6 teratas per kategori.</p>' : '';
-      hasil = (h.galatAI ? '<p class="mmno">' + esc(h.galatAI) + '</p>' : '') +
+      hasil = (ulang ? '<div class="mmbox"><b>Hasil baru (draf)</b><p class="note" style="margin:4px 0 0">Belum dikirim. Siswa masih melihat hasil lama' + (p.dikirim ? ' (dikirim ' + esc(p.dikirim) + ')' : '') + '. Periksa, pilih program, lalu tekan Kirim ulang di bawah.</p></div>' : '') + (h.semuaNegara ? '<p class="note" style="margin:0 0 6px">Dihitung dengan semua negara terbuka (pilihan negara siswa diabaikan).</p>' : '') + (h.galatAI ? '<p class="mmno">' + esc(h.galatAI) + '</p>' : '') +
         (h.q ? '<p class="note" style="margin:0 0 6px">Kata pencarian: <b>' + esc(h.q) + '</b>' + (h.alt && h.alt.length ? ' &middot; padanan dari Gemini: ' + h.alt.map(function (x) { return esc(x); }).join(', ') : '') + '</p>' : '') +
         (h.kurangData ? '<p class="note" style="margin:0 0 6px">' + esc(h.kurangData) + ' program nilainya dibatasi karena data kampus atau negaranya belum lengkap. Lengkapi di Data Mix &amp; Match agar hasilnya lebih akurat.</p>' : '') + '<h3>Hasil dari database sekolah' + (h.dihitung ? ' <small>(dihitung ' + esc(h.dihitung) + ')</small>' : '') + '</h3>' + hit +
         '<p class="note" style="margin:0 0 12px">' + (kirim ? 'Program yang dikirim ke siswa.' : 'Centang program yang akan dikirim (maksimal 12 dari semua kategori). Tiga teratas tiap kategori sudah tercentang.') + ' Tekan kampus atau negara untuk melihat analisisnya.</p>' +
@@ -12762,23 +12790,25 @@ ol.mmal b{display:block;color:var(--teal)}
           (h.saranAI || p.status === 'Dianalisis' ? '<label for="mmSa"><b>Kampus di luar database</b> (Gemini + Google Search, terpisah dari hasil database, belum diverifikasi; boleh diedit)</label><textarea id="mmSa" maxlength="3000" style="min-height:140px">' + esc(h.saranAI || '') + '</textarea>' + mmSumber(h.sumber) +
             '<p class="row" style="align-items:center"><input id="mmSs" type="checkbox" style="width:auto"><label for="mmSs" style="margin:0">Sertakan rekomendasi AI ini dalam hasil untuk siswa (tampil di bagian terpisah)</label></p>' : '') +
           '<label for="mmCt">Catatan dari pengelola (boleh kosong)</label><textarea id="mmCt" maxlength="500" style="min-height:80px"></textarea>' +
-          '<p class="row"><button class="btn" id="mmKr" onclick="mmKirim()">Kirim ke siswa</button></p></div>';
+          '<p class="row"><button class="btn" id="mmKr" onclick="mmKirim()">' + (ulang ? 'Kirim ulang ke siswa' : 'Kirim ke siswa') + '</button></p></div>';
+        if (ulang) hasil += '<details class="mmbox"><summary><b>Hasil yang saat ini dilihat siswa</b></summary><p class="note" style="margin:6px 0">' + ((MM.cur.hasil && MM.cur.hasil.program) || []).map(function (x) { return esc(x.kampus) + ' (' + esc(x.negara) + '), ' + esc(x.jurusan) + ', ' + esc(x.skor) + '%'; }).join('<br>') + '</p></details>';
       }
     }
     M('<p><button class="btn ghost sm" onclick="mmKembaliAdmin()">&larr; Kembali ke daftar</button></p><h2>Detail pengajuan</h2>' + ringkas + aksi + hasil);
   }
 
+  function mmSetCur(r) { if (MM.cur.p.status === 'Terkirim') MM.cur.baru = r.hasil; else MM.cur = r; }   // analisis ulang pengajuan terkirim: hasil baru jadi draf, hasil lama tetap
   window.mmAnalisisLokal = async function () {
     var b = $('#mmAnl'), q = $('#mmQ').value;
     b.disabled = true; b.textContent = 'Menganalisis...';
-    try { MM.cur = await mmApi('periksa', 'Menganalisis kecocokan', 'Menghitung skor semua program di database', 'mm.analisis', { id: MM.cur.p.id, narasi: false, cari: false, petakan: false, lokal: true, jurusan: q }); toast('Analisis selesai (tanpa Gemini)'); }
+    try { mmSetCur(await mmApi('periksa', 'Menganalisis kecocokan', 'Menghitung skor semua program di database', 'mm.analisis', { id: MM.cur.p.id, narasi: false, cari: false, petakan: false, lokal: true, jurusan: q, semuaNegara: $('#mmAs').checked })); toast('Analisis selesai (tanpa Gemini)'); }
     catch (x) { fail(x); }
     mmDetail();
   };
   window.mmAnalisis = async function () {
     var b = $('#mmAnb'), n = $('#mmAn').checked, c = $('#mmAc').checked, q = $('#mmQ').value, ap = $('#mmAp').checked;
     b.disabled = true; b.textContent = 'Menganalisis... (bisa sampai 30 detik)';
-    try { MM.cur = await mmApi('periksa', 'Menganalisis dengan Gemini', 'Bisa memakan waktu sampai satu menit', 'mm.analisis', { id: MM.cur.p.id, narasi: n, cari: c, jurusan: q, petakan: ap }); toast('Analisis selesai'); }
+    try { mmSetCur(await mmApi('periksa', 'Menganalisis dengan Gemini', 'Bisa memakan waktu sampai satu menit', 'mm.analisis', { id: MM.cur.p.id, narasi: n, cari: c, jurusan: q, petakan: ap, semuaNegara: $('#mmAs').checked })); toast('Analisis selesai'); }
     catch (x) { fail(x); }
     mmDetail();
   };
@@ -12789,7 +12819,7 @@ ol.mmal b{display:block;color:var(--teal)}
     if (pilih.length > 12) { toast('Maksimal 12 program', 1); return; }
     var sa0 = $('#mmSa'), ss0 = $('#mmSs');
     if (ss0 && ss0.checked && sa0 && !sa0.value.trim()) { toast('Kotak rekomendasi AI dicentang tetapi kosong. Isi dulu, atau hapus centangnya.', 1); return; }
-    var ya = await ask('Kirim hasil (' + pilih.length + ' program) ke ' + MM.cur.p.nama + '? Setelah dikirim tidak bisa diubah.', { title: 'Kirim ke siswa', ok: 'Kirim' });
+    var ya = await ask('Kirim hasil (' + pilih.length + ' program) ke ' + MM.cur.p.nama + '? ' + (MM.cur.p.status === 'Terkirim' ? 'Hasil lama yang dilihat siswa akan diganti dan siswa melihat tanda Baru lagi.' : 'Setelah dikirim tidak bisa diubah.'), { title: MM.cur.p.status === 'Terkirim' ? 'Kirim ulang ke siswa' : 'Kirim ke siswa', ok: 'Kirim' });
     if (!ya) return;
     var sa = $('#mmSa'), ss = $('#mmSs'), b = $('#mmKr'); b.disabled = true; b.textContent = 'Mengirim...';
     var p = { id: MM.cur.p.id, pilih: pilih, ringkasan: $('#mmRi').value, saran: sa ? sa.value : '', sertakanSaran: !!(ss && ss.checked), catatan: $('#mmCt').value };
@@ -14506,6 +14536,32 @@ body .top .nav :is(a,button):not(.cta):focus:not(:focus-visible){outline:none}
 }
 /* ===== footer teal gelap ===== */
 body footer,body footer.tp-ft,.tp-pv .tp-ft{background:linear-gradient(135deg,#042a2f 0%,#06383e 60%,#08454c 100%)}
+/* ===== GAYA TERANG-KACA (halaman publik saja; header dan dashboard tidak berubah). Hapus blok ini untuk mengembalikan tampilan sebelumnya. ===== */
+:is(#v-home,#v-kampus,#v-profil,#v-list,#v-article){background:radial-gradient(900px 420px at 88% -30px,#d6eeed 0,#d6eeed00 70%),#f3f8f8}
+body.tp-serif :is(#v-home,#v-kampus,#v-profil,#v-list,#v-article) :is(h1,h2,h3){font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-weight:800;letter-spacing:-.025em}
+:is(#v-home,#v-kampus,#v-profil,#v-list,#v-article) .ak{color:var(--teal)}
+:is(#v-home,#v-kampus,#v-profil,#v-list,#v-article) :is(.hmabout,.hmph,.hmsl,.sl,.hmctab) .ak{color:var(--lg)}
+/* jarak lebih rapat */
+:is(#v-home,#v-kampus,#v-profil,#v-list,#v-article) .sec{padding-top:40px;padding-bottom:40px}
+#v-home .hmband{margin-top:32px!important}#v-home #homeCats{padding-top:32px!important}
+/* sudut membulat */
+body :is(#v-home,#v-kampus,#v-profil,#v-list,#v-article) :is(.card,.uc,.nf,.hmnc,.hmbc,.hmbimg,.hmbsh,.negbox,.empty,.skel,.hmsl,.hmabout,.hmctab){border-radius:20px!important}
+body :is(#v-home,#v-kampus,#v-profil,#v-list,#v-article) :is(.btn,.chip,.pill,.hmfs span,.hmpb,.hc,.carnav button,.hmbp){border-radius:999px!important}
+body .nav .cta{border-radius:999px!important}
+#v-home #hero,:is(#v-home,#v-kampus,#v-profil,#v-list,#v-article) .hmph{border-radius:0 0 28px 28px}
+body footer,body footer.tp-ft{border-radius:28px 28px 0 0!important}
+/* kartu kaca */
+body :is(#v-home,#v-kampus,#v-profil,#v-list,#v-article) :is(.card,.uc,.nf,.hmnc){background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);box-shadow:0 14px 30px -20px rgba(6,66,72,.45),inset 0 1px 0 #fff}
+body #v-home .hmstats .hmbox{border-radius:26px!important;background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.95);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:0 18px 38px -22px rgba(6,66,72,.5),inset 0 1px 0 #fff}
+#v-home .hmstat i{border-radius:50%!important;background:#fff;box-shadow:0 6px 14px -8px rgba(6,66,72,.5)}
+/* label kecil bertitik */
+:is(#v-home,#v-kampus,#v-profil,#v-list,#v-article) .eyebrow::before{width:8px;height:8px;border-radius:50%;background:var(--teal)}
+:is(#v-home,#v-kampus,#v-profil,#v-list,#v-article) :is(.hmph,.hmabout,.hmsl,.sl,.hmctab) .eyebrow::before{background:var(--lg)}
+/* banner ajakan gelap */
+#v-home .hmctab{background:linear-gradient(120deg,#042a2f 0,#085c64 100%);border:0;color:#fff;padding:30px 34px}
+#v-home .hmctab h2{color:#fff}#v-home .hmctab p{color:#d5eded}
+#v-home .hmctab .btn:not(.ghost){background:#fff;background-image:none;color:var(--deep)}
+#v-home .hmctab .btn.ghost.light{color:#fff;border-color:rgba(255,255,255,.7)}
 </style>
 <script id="tp-js">
 /* Saklar: ubah true menjadi false untuk mematikan bagian ini. Menghapus baris include_('TemaPublikUI') di Index.html mengembalikan tampilan lama sepenuhnya. */
@@ -14737,6 +14793,20 @@ if(BHS_ON)(function(){
   const m=document.querySelector('main');if(m)new MutationObserver(nanti).observe(m,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
   if(window.ResizeObserver){const o=new ResizeObserver(nanti);o.observe(top);const n=top.querySelector('.nav');if(n)o.observe(n)}
   if(document.fonts)document.fonts.ready.then(nanti);nanti()})();
+</script>
+<script id="tp-aksen">
+/* Kata terakhir judul bagian beranda diberi warna aksen. Hapus blok ini untuk mematikan. */
+(function(){
+  const SEL='#v-home .hmshead h2,#v-home .hmbt h2,#v-home .hmctab h2,#v-home .hmabout h2,#v-kampus .hmph h1,#v-profil .hmph h1,#v-list .hmph h1';
+  function ak(){document.querySelectorAll(SEL).forEach(h=>{
+    if(h.children.length)return;
+    const t=h.textContent.trim(),m=/^([\s\S]*\s)(\S+)$/.exec(t);
+    if(!m||/[\u0590-\u08FF]/.test(t))return;
+    h.textContent=m[1];const s=document.createElement('span');s.className='ak';s.textContent=m[2];h.appendChild(s)})}
+  let tm=0;const jadwal=()=>{clearTimeout(tm);tm=setTimeout(ak,60)};
+  ['v-home','v-kampus','v-profil','v-list'].forEach(id=>{const e=document.getElementById(id);if(e)new MutationObserver(jadwal).observe(e,{childList:true,subtree:true,characterData:true})});
+  ak();addEventListener('load',ak);
+})();
 </script>
 <style>
 /* ===== banner halaman: hiasan, tepi melengkung ===== */
