@@ -617,8 +617,8 @@ function logout(){const tk=S.token;clearSess();go('#/');   // keluar langsung; p
 
 /* ---------- Dashboard ---------- */
 const MENU={Admin:[['ringkasan','Ringkasan'],['pengguna','Pengguna'],['siswa','Siswa'],['guru','Guru'],['kelas','Kelas'],['mapel','Mata Pelajaran'],['wali','Wali Kelas'],['pengampu','Pengampu Mapel'],['artikel','Artikel'],['kampus','Kampus Tujuan'],['lab','Labkom'],['sert','Sertifikat'],['surat','Surat'],['masuk','Surat masuk'],['profil','Profil Sekolah'],['backup','Backup'],['migrasi','Migrasi & Impor'],['urutan-prompt','Urutan Generator Prompt']],
- Guru:[['g-ringkasan','Ringkasan'],['g-mapel','Mata Pelajaran'],['g-tahfidz','Rapor Tahfidz'],['artikel','Artikel'],['g-prompt','Generator Prompt'],['g-lab','Booking Labkom'],['g-sert','Sertifikat']],
- 'Wali Kelas':[['w-ringkasan','Ringkasan Kelas'],['w-binaan','Kelas Binaan'],['g-mapel','Mata Pelajaran'],['g-tahfidz','Rapor Tahfidz'],['artikel','Artikel'],['g-prompt','Generator Prompt'],['g-lab','Booking Labkom'],['g-sert','Sertifikat']],
+ Guru:[['g-ringkasan','Ringkasan'],['g-perkembangan','Perkembangan Siswa'],['g-mapel','Mata Pelajaran'],['g-tahfidz','Rapor Tahfidz'],['artikel','Artikel'],['g-prompt','Generator Prompt'],['g-lab','Booking Labkom'],['g-sert','Sertifikat']],
+ 'Wali Kelas':[['w-ringkasan','Ringkasan Kelas'],['w-binaan','Kelas Binaan'],['g-perkembangan','Perkembangan Siswa'],['g-mapel','Mata Pelajaran'],['g-tahfidz','Rapor Tahfidz'],['artikel','Artikel'],['g-prompt','Generator Prompt'],['g-lab','Booking Labkom'],['g-sert','Sertifikat']],
  Murid:[['m-ringkasan','Ringkasan'],['m-kelas','Kelas'],['m-lab','Booking Lab'],['m-pid','Pemakaian PID']]};
 const VIEWS={ringkasan:vRingkasan,pengguna:vPengguna,artikel:vArtikel,backup:vBackup,migrasi:vMigrasi,soon:vSoon};
 /* Sidebar dikelompokkan dan dilipat (revisi 44). MENU tetap daftar datar, jadi rlMenu() dan modul lain tidak berubah; hanya tampilannya.
@@ -10418,7 +10418,7 @@ const DS_P={
 const DS_K={ringkasan:'grid',pengguna:'users',siswa:'user',guru:'user',kelas:'kelas',mapel:'book',wali:'users',pengampu:'clip',artikel:'edit',kampus:'globe',lab:'monitor',sert:'award',profil:'cap',bobot:'chart',backup:'db',migrasi:'upload',cek:'shield',log:'list',panduan:'help',
  'g-kelas':'cap','g-tugas':'clip','g-ujian':'edit','g-lab':'monitor','g-nilai':'chart','g-sert':'award','w-siswa':'users','w-rekap':'chart','w-rapor':'file','m-materi':'book','m-tugas':'clip','m-ujian':'edit','m-kelas':'kelas','m-ringkasan':'grid','m-lab':'monitor','m-pid':'monitor',
  mm:'globe','mm-masuk':'inbox','mm-admin':'db',
- 'w-ringkasan':'grid','g-ringkasan':'grid','w-nilai':'chart','w-binaan':'kelas','g-mapel':'kelas','g-prompt':'sparkle','urutan-prompt':'sparkle',
+ 'w-ringkasan':'grid','g-ringkasan':'grid','w-nilai':'chart','g-perkembangan':'chart','w-binaan':'kelas','g-mapel':'kelas','g-prompt':'sparkle','urutan-prompt':'sparkle',
  'a-impor':'filein','a-kokur':'filein','a-hapus':'trash','a-ekskul':'award','w-impor':'filein','w-bersih':'trash','w-presensi':'calcheck','w-ekskul':'award'};
 const dsI=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DS_P[n]||DS_P.dot}</svg>`;
 const dsK=k=>dsI(DS_K[k]||'dot');
@@ -10445,13 +10445,14 @@ const DS_GROUPS=[
 const DS_RING_G={id:'ringkasan',l:'Ringkasan',i:'grid',k:['g-ringkasan']};
 const DS_RING_W={id:'ringkasan',l:'Ringkasan',i:'grid',k:['w-ringkasan']};
 const DS_MAPEL={id:'mapel',l:'Mata Pelajaran',i:'kelas',k:['g-mapel','g-kelas','g-tugas','g-ujian','g-nilai']};
+const DS_KEMBANG={id:'kembang',l:'Perkembangan Siswa',i:'chart',k:['g-perkembangan']};
 const DS_LAB={id:'lab',l:'Booking Labkom',i:'monitor',k:['g-lab']};
 const DS_SERT={id:'sert',l:'Sertifikat',i:'award',k:['g-sert']};
 const DS_BANTU={id:'bantuan',l:'Panduan',i:'help',k:['panduan']};
 const DS_PROMPT={id:'prompt',l:'Generator Prompt',i:'sparkle',k:['g-prompt']};   // hanya Guru dan Wali Kelas (menunya juga hanya ada di MENU kedua peran itu)
 const DS_PERAN={
- 'Wali Kelas':[DS_RING_W,DS_MAPEL,{id:'binaan',l:'Kelas Binaan',i:'school',k:['w-binaan','w-status','w-impor','w-bersih','w-presensi','w-ekskul']},DS_PROMPT,DS_LAB,DS_SERT,DS_BANTU],
- Guru:[DS_RING_G,DS_MAPEL,DS_PROMPT,DS_LAB,DS_SERT,DS_BANTU]};
+ 'Wali Kelas':[DS_RING_W,DS_MAPEL,DS_KEMBANG,{id:'binaan',l:'Kelas Binaan',i:'school',k:['w-binaan','w-status','w-impor','w-bersih','w-presensi','w-ekskul']},DS_PROMPT,DS_LAB,DS_SERT,DS_BANTU],
+ Guru:[DS_RING_G,DS_MAPEL,DS_KEMBANG,DS_PROMPT,DS_LAB,DS_SERT,DS_BANTU]};
 function dsPack(defs,menus){
   const used=new Set(),out=[];
   defs.forEach(g=>{const it=g.k.map(k=>menus.find(x=>x[0]===k)).filter(Boolean);it.forEach(x=>used.add(x[0]));if(it.length)out.push({id:g.id,l:g.l,i:g.i,items:it})});
@@ -20125,7 +20126,11 @@ const jdPunya = (g, id) => !!id && jdGs(g).indexOf(id) >= 0;
 const jdIris = (a, b) => jdGs(a).some(x => jdPunya(b, x));
 const jdSatu = ids => Array.from(new Set(ids)).sort().join(',');
 const jdNm = (map, g) => jdGs(g).map(x => map[x]).filter(Boolean).join(' & ');
-const jdGab = (ctx, a, b) => a.k !== b.k && !!ctx.tingkat[a.k] && ctx.tingkat[a.k] === ctx.tingkat[b.k] && a.m === b.m && (!!a.m || a.jd === b.jd);
+/* Mapel kelompok belajar: boleh gabungan lintas tingkat. Tambahkan nama mapel lain di sini bila perlu. */
+const jdKELOMPOK = /qur|\bbpi\b|bina pribadi|arab/i;
+const jdGab = (ctx, a, b) => a.k !== b.k && a.m === b.m && (!a.m
+  ? String(a.jd || '').trim().toLowerCase() === String(b.jd || '').trim().toLowerCase()   // kegiatan (bukan mapel) bernama sama: kelas mana pun
+  : jdKELOMPOK.test(ctx.mapelNama[a.m] || '') || (!!ctx.tingkat[a.k] && ctx.tingkat[a.k] === ctx.tingkat[b.k]));
 const jdUnik = (ctx, list) => list.filter((o, i) => !list.slice(0, i).some(x => x.h === o.h && x.j === o.j && jdGab(ctx, x, o)));
 function jdCek(ctx, w, s, to, abaikan, opsi) {
   const t = Object.assign({}, s, { h: to.h, j: to.j }), R = { bad: [], warn: [], info: [] }, ab = Object.assign({}, abaikan || {}); ab[s.id] = 1;
@@ -20806,7 +20811,7 @@ function jdEdForm() {
    <label>Ruang</label><input maxlength="40" list="jdRg" value="${esc(e.r)}" placeholder="kosong = kelas biasa" oninput="jdEdSet('r',this.value)"><datalist id="jdRg">${d.ruang.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
    <label>Lama (jam)</label><select ${e.lk ? 'disabled' : ''} onchange="jdEdSet('p',this.value,1)">${[1, 2, 3, 4].filter(n => n <= maksP || n === e.p).map(n => `<option ${n === e.p ? 'selected' : ''}>${n}</option>`).join('')}</select>
    <label>Catatan</label><input maxlength="200" value="${esc(e.c)}" oninput="jdEdSet('c',this.value)">
-  </div><label class="jd-ck"><input type="checkbox" ${e.lk ? 'checked' : ''} onchange="JD.ed.lk=this.checked?1:0;jdEdForm()"> Kunci kotak ini (tidak bisa digeser, ditukar, atau dihapus)</label><div id="jdEdCek" class="jd-cek"></div>
+  </div>${jdPilihKelas(e)}<label class="jd-ck"><input type="checkbox" ${e.lk ? 'checked' : ''} onchange="JD.ed.lk=this.checked?1:0;jdEdForm()"> Kunci kotak ini (tidak bisa digeser, ditukar, atau dihapus)</label><div id="jdEdCek" class="jd-cek"></div>
   <div class="jd-act">${e.baru || e.lk ? '' : '<button class="btn bad sm" onclick="jdEdHapus()">Hapus</button><span class="jd-sp"></span>'}<button class="btn ghost sm" onclick="jdTutup()">Batal</button><button class="btn sm" id="jdEdOk" onclick="jdEdSimpan()">Simpan</button></div>`);
   jdEdAnalisa();
 }
@@ -20821,8 +20826,23 @@ function jdEdAnalisa() {
   if (!e.k) { box.innerHTML = jdLi('info', 'Pilih kelas terlebih dulu'); if (ok) ok.disabled = true; return; }
   const R = jdCek(JD.ctx, jdW2(e), Object.assign({}, e, { id: e.id || '__baru' }), { h: e.h, j: e.j }, {}, { pengampu: true }), d2 = jdKotak2(e);
   if (d2) { const R2 = jdCek(JD.ctx, jdW2(e).filter(x => x.id !== e.id), d2, { h: e.h, j: e.j }, {}, { pengampu: true }); R.bad.push(...R2.bad); R.warn.push(...R2.warn); }
+  jdSalinan(e).forEach(x => { const R3 = jdCek(JD.ctx, JD.w, x, { h: x.h, j: x.j }, {}); R.bad.push(...R3.bad.map(m => jdKelas(x.k) + ': ' + m)); });
   box.innerHTML = R.bad.map(t => jdLi('bad', t)).join('') + R.warn.map(t => jdLi('warn', t)).join('') + (!R.bad.length && !R.warn.length ? jdLi('ok', 'Tidak ada bentrok atau risiko yang terdeteksi') : '');
   if (ok) ok.disabled = R.bad.length > 0;
+}
+/* Kegiatan (bukan mapel) bisa sekaligus diisikan ke beberapa kelas saat menambah kotak. Kelas yang jamnya sudah terisi tidak bisa dicentang. */
+const jdKelasLain = e => jdKelasJen().filter(k => k.id !== e.k).map(k => ({ id: k.id, isi: JD.w.some(x => x.k === k.id && jdTumpang(x, e)) }));
+const jdSalinan = e => !e.man || !e.baru ? [] : jdKelasLain(e).filter(k => !k.isi && (e.juga || {})[k.id])
+  .map(k => ({ id: '__' + k.id, k: k.id, h: e.h, j: e.j, p: e.p, jn: e.jn, jd: e.jd.trim(), m: '', g: e.g, r: e.r.trim(), c: e.c.trim(), lk: e.lk ? 1 : 0, pk: 0 }));
+function jdPilihKelas(e) {
+  if (!e.man || !e.baru) return '';
+  const L = jdKelasLain(e); if (!L.length) return '';
+  return `<div><b>Juga untuk kelas</b> <a onclick="jdJugaSemua()">pilih semua / batal</a>${L.map(k => `<label class="jd-ck"><input type="checkbox" ${k.isi ? 'disabled' : (e.juga || {})[k.id] ? 'checked' : ''} onchange="(JD.ed.juga=JD.ed.juga||{})['${esc(k.id)}']=this.checked;jdEdForm()"> ${esc(jdKelas(k.id))}${k.isi ? ' (jam ini sudah terisi)' : ''}</label>`).join('')}</div>`;
+}
+function jdJugaSemua() {
+  const e = JD.ed, L = jdKelasLain(e).filter(k => !k.isi), semua = L.every(k => (e.juga || {})[k.id]);
+  e.juga = {}; if (!semua) L.forEach(k => { e.juga[k.id] = true; });
+  jdEdForm();
 }
 function jdEdSimpan() {
   const e = JD.ed;
@@ -20834,6 +20854,7 @@ function jdEdSimpan() {
   if (e.id2) JD.w = jdW2(e);
   if (d2) JD.w.push(Object.assign(d2, { id: e.id2 || 'n' + (++JD.nid) }));
   if (e.baru) JD.w.push(o); else { const i = JD.w.findIndex(x => x.id === e.id); if (i >= 0) JD.w[i] = o; }
+  jdSalinan(e).forEach(x => JD.w.push(Object.assign(x, { id: 'n' + (++JD.nid) })));
   jdTutup(); jdRedraw();
 }
 /* Hapus satu kotak: konfirmasi, lalu langsung tersimpan. Perubahan lain yang belum disimpan tidak ikut terkirim. */
@@ -21846,6 +21867,162 @@ DS_K['a-jadwal'] = DS_K['g-jadwal'] = DS_K['m-jadwal'] = 'jadwal';
   ['Guru', 'Wali Kelas'].forEach(r => { const a = DS_PERAN[r]; if (a && !a.some(x => x.id === 'jadwal')) { const i = a.findIndex(x => x.id === 'mapel'); a.splice(i < 0 ? a.length : i + 1, 0, { id: 'jadwal', l: 'Jadwal', i: 'jadwal', k: ['g-jadwal'] }); } });
 })();
 </script>
+<style>
+.pk{display:grid;gap:14px}.pk .dcard{min-width:0}.pk h3{margin:0 0 12px;font-size:16px}
+.pk-head,.pk-bar,.pk-pills{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between}
+.pk-bar,.pk-pills{justify-content:flex-start}.pk-head p,.pk small{color:#5b7083;margin:4px 0 0}
+.pk-bar label{display:grid;gap:4px;font-size:13px;color:#5b7083;flex:1 1 160px;max-width:260px}.pk-bar select,.pk-bar input{width:100%;margin:0}
+.pk-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.pk-kpi b{display:block;font-size:26px;color:var(--deep)}
+.pk-main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;align-items:start}@media(max-width:900px){.pk-main{grid-template-columns:1fr}}
+.pk-three{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start}
+.pk-note{border-left:4px solid var(--teal);background:var(--mist);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13.5px;line-height:1.5}
+.pk-note.w{border-color:#e0a100;background:#fff7e3}.pk-note.g{border-color:#1a9461;background:#eaf7f0}
+.pk-leg{display:flex;flex-wrap:wrap;gap:6px}.pk-leg button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--ink)}.pk-leg button[aria-pressed=false]{opacity:.4}
+.pk-row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 10px;border-radius:9px;background:var(--mist);margin-bottom:6px;font-size:14px}
+.pk-track{flex:1;max-width:45%;height:8px;border-radius:9px;background:#dcecec;overflow:hidden}.pk-track i{display:block;height:100%}
+.pk-tbl{overflow:auto;max-height:520px}.pk-tbl table{width:100%;border-collapse:collapse;min-width:640px}
+.pk-tbl th,.pk-tbl td{padding:8px;border-bottom:1px solid var(--line);text-align:center}.pk-tbl th{position:sticky;top:0;background:#fff;font-size:12px}
+.pk-tbl .l{text-align:left}.pk-tbl input{margin:0;width:100%;min-width:140px}.pk-tbl input[type=number]{min-width:80px;width:90px;text-align:center}
+.h0{background:#fdeaea}.h1{background:#fff4d6}.h2{background:#e8f6f3}.h3{background:#c9eee6}
+.pk-pills button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:6px 12px;cursor:pointer;line-height:1.3;min-width:58px}.pk-pills button.on{background:var(--teal);color:#fff}.pk-pills button.on small{color:#fff}.pk-pills button:disabled{opacity:.35;cursor:default}
+.pk-save{position:sticky;bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+.pk-up{color:#0a7a4b}.pk-down{color:var(--bad)}
+.pk-line{stroke-dasharray:1;animation:pkDraw .9s ease-out}@keyframes pkDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.pk-line{animation:none}}
+@media print{body *{visibility:hidden}#pk-rep,#pk-rep *{visibility:visible;-webkit-print-color-adjust:exact;print-color-adjust:exact}#pk-rep{position:absolute;inset:0 0 auto}.pk-tbl{max-height:none}.pk-line{animation:none}}
+</style>
+<script>
+/* ===== Perkembangan Siswa Bulanan (server: Perkembangan.gs) ===== */
+(function(){
+const P={tab:'lap',ampu:[],kelas:[],d:null,kkm:75,n:0,bln:'',hide:{}};
+const C=['#0e8c93','#e08a00','#5566c9','#d6456b','#2b9e72','#8a5cd6','#8b6b4a','#3a86c8'];
+const $v=id=>($('#'+id)||{}).value;
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const f=v=>v==null?'-':String(Math.round(v*10)/10).replace('.',',');
+const nb=m=>new Date(m+'-01T00:00:00').toLocaleDateString('id-ID',{month:'short',year:'numeric'});
+const dl=v=>v==null?'-':`<span class="${v>0?'pk-up':v<0?'pk-down':''}">${v>0?'▲ +':v<0?'▼ ':''}${f(v)}</span>`;
+const now=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const opt=a=>a.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
+const seri=(rs,bs)=>bs.map(b=>avg(rs.filter(r=>r[2]===b).map(r=>r[3])));
+const ubah=(rs,bs)=>{const s=seri(rs,bs).filter(x=>x!=null),n=s.length;return{v:n?s[n-1]:null,d:n>1?s[n-1]-s[0]:null}};
+const heat=v=>v==null?'':v<P.kkm?'h0':v<80?'h1':v<90?'h2':'h3';
+const gagal=(e,ulang)=>{if(e&&e.message==='SESI_HABIS')return fail(e);const b=$('#pk-out')||$('#pk-body');if(!b)return;
+  b.innerHTML=`<div class="empty">${esc(e&&e.message||'Data belum bisa dimuat.')} <button type="button" class="btn ghost sm">Coba lagi</button></div>`;b.querySelector('button').onclick=ulang};
+
+async function view(){
+  M('<div class="pk-head"><div><h2 style="margin:0">Perkembangan siswa</h2><p>Catat nilai bulanan per mapel, lalu lihat laporan, analisis, dan grafiknya.</p></div><div><button type="button" class="btn sm" id="pk-t-lap">Laporan</button> <button type="button" class="btn sm" id="pk-t-isi">Input nilai</button></div></div><div id="pk-body" style="margin-top:14px"></div>');
+  $('#pk-t-lap').onclick=()=>tab('lap');$('#pk-t-isi').onclick=()=>tab('isi');
+  rxIsi('#pk-body','muat','Memuat data');
+  try{
+    const [d,w]=await Promise.all([api('g.data'),S.user.role==='Wali Kelas'?api('w.kelas'):[]]);
+    P.ampu=d.ampu||[];const k={};P.ampu.concat(w||[]).forEach(x=>k[x.Kelas_ID]=x.Kelas);P.kelas=Object.entries(k);tab(P.tab);
+  }catch(e){gagal(e,view)}
+}
+function tab(t){
+  P.tab=t;const b=$('#pk-body');if(!b)return;
+  $('#pk-t-isi').className='btn sm'+(t==='isi'?'':' ghost');$('#pk-t-lap').className='btn sm'+(t==='lap'?'':' ghost');
+  if(!P.kelas.length){b.innerHTML='<div class="empty">Anda belum ditetapkan sebagai pengampu atau wali kelas.</div>';return}
+  if(t==='isi'){
+    if(!P.ampu.length){b.innerHTML='<div class="empty">Input nilai hanya untuk pengampu mapel.</div>';return}
+    b.innerHTML=`<div class="pk"><div class="dcard"><div class="pk-bar"><label>Kelas dan mata pelajaran<select id="pk-pair">${opt(P.ampu.map(a=>[a.Kelas_ID+'|'+a.Mapel_ID,a.Kelas+' - '+a.Mapel]))}</select></label></div><div class="pk-pills" id="pk-pills" style="margin-top:12px"></div></div><div id="pk-out"></div></div>`;
+    $('#pk-pair').onchange=isi;P.bln='';isi();
+  }else{
+    b.innerHTML=`<div class="pk"><div class="dcard pk-bar"><label>Kelas<select id="pk-kls">${opt(P.kelas)}</select></label><label>Siswa<select id="pk-sis"></select></label><label>Mata pelajaran<select id="pk-mp"></select></label><label>Batas tuntas<input type="number" id="pk-kkm" min="0" max="100" value="${P.kkm}"></label><button type="button" class="btn ghost" id="pk-cetak">Cetak / PDF</button></div><div id="pk-out"></div></div>`;
+    $('#pk-kls').onchange=muat;$('#pk-sis').onchange=$('#pk-mp').onchange=gambar;$('#pk-kkm').onchange=()=>{P.kkm=Number($v('pk-kkm'))||75;gambar()};
+    $('#pk-cetak').onclick=()=>window.print();muat();
+  }
+}
+/* ---------- Input nilai ---------- */
+async function isi(){
+  const n=++P.n,[Kelas_ID,Mapel_ID]=$v('pk-pair').split('|');
+  const a=P.ampu.find(x=>x.Kelas_ID===Kelas_ID&&x.Mapel_ID===Mapel_ID),th=+(String(a.Kelas).match(/(\d{4})\//)||[0,now().slice(0,4)])[1];
+  const bulan=Array.from({length:12},(_,i)=>{const m=(i+6)%12+1;return (m>6?th:th+1)+'-'+String(m).padStart(2,'0')});
+  if(!bulan.includes(P.bln))P.bln=bulan.filter(m=>m<=now()).pop()||bulan[0];
+  const Bulan=P.bln;rxIsi('#pk-out','muat','Memuat daftar siswa');
+  try{
+    const [r,l]=await Promise.all([api('pk.data',{Kelas_ID,Mapel_ID,Bulan}),api('pk.laporan.get',{Kelas_ID})]);
+    if(n!==P.n||!$('#pk-out'))return;
+    const ids={};r.forEach(x=>ids[x.id]=1);
+    const rs=l.data.filter(x=>x[1]===Mapel_ID&&ids[x[0]]),lalu=bulan[bulan.indexOf(Bulan)-1],pv={};
+    rs.filter(x=>x[2]===lalu).forEach(x=>pv[x[0]]=x[3]);
+    $('#pk-pills').innerHTML=bulan.map(m=>`<button type="button" data-m="${m}" class="${m===Bulan?'on':''}" ${m>now()?'disabled':''}><b>${nb(m).split(' ')[0]}</b><br><small>${rs.filter(x=>x[2]===m).length}/${r.length}</small></button>`).join('');
+    document.querySelectorAll('#pk-pills button').forEach(b=>b.onclick=()=>{P.bln=b.dataset.m;isi()});
+    if(!r.length){$('#pk-out').innerHTML='<div class="empty">Belum ada siswa di kelas ini.</div>';return}
+    $('#pk-out').innerHTML=`<div class="dcard"><h3>Nilai ${esc(a.Mapel)}, ${nb(Bulan)}</h3><div class="pk-tbl" style="max-height:none"><table><thead><tr><th>No</th><th class="l">Nama</th><th>Nilai (0-100)</th><th>Bulan lalu</th><th>Selisih</th><th class="l">Catatan</th></tr></thead><tbody>${r.map((x,i)=>`<tr data-id="${esc(x.id)}" data-p="${pv[x.id]??''}"><td>${i+1}</td><td class="l"><b>${esc(x.nama)}</b><br><small>${esc(x.nis)}</small></td><td><input type="number" min="0" max="100" step="0.1" placeholder="0-100" value="${esc(x.skor)}" aria-label="Nilai ${esc(x.nama)}"></td><td>${f(pv[x.id]??null)}</td><td class="s"></td><td class="l"><input type="text" maxlength="200" placeholder="Catatan (opsional)" value="${esc(x.catatan)}" aria-label="Catatan ${esc(x.nama)}"></td></tr>`).join('')}</tbody></table></div></div><div class="dcard pk-save"><span id="pk-info" aria-live="polite"></span><button type="button" class="btn" id="pk-ok">Simpan nilai</button></div><div id="pk-simpan"></div>`;
+    const tr=[...document.querySelectorAll('#pk-out tr[data-id]')];
+    const hitung=ubahan=>{const v=[];tr.forEach(t=>{const x=t.querySelector('input').value,p=t.dataset.p;if(x!=='')v.push(+x);t.querySelector('.s').innerHTML=dl(x===''||p===''?null:x-p)});
+      $('#pk-info').textContent=`${ubahan?'Belum disimpan. ':''}Terisi ${v.length} dari ${tr.length} siswa, rata-rata ${f(avg(v))}`};
+    $('#pk-out').oninput=()=>hitung(true);hitung(false);
+    $('#pk-ok').onclick=async()=>{
+      if(tr.some(t=>!t.querySelector('input').checkValidity()))return toast('Nilai harus antara 0 dan 100',1);
+      const btn=$('#pk-ok'),items=tr.map(t=>{const i=t.querySelectorAll('input');return{id:t.dataset.id,skor:i[0].value,catatan:i[1].value}});
+      btn.disabled=true;rxIsi('#pk-simpan','simpan','Menyimpan nilai');
+      try{await api('pk.save',{Kelas_ID,Mapel_ID,Bulan,items});toast('Nilai tersimpan');if(n===P.n)return isi()}
+      catch(e){if(e.message==='SESI_HABIS')return fail(e);toast(e.message,1)}
+      btn.disabled=false;const s=$('#pk-simpan');if(s)s.innerHTML='';
+    };
+  }catch(e){if(n===P.n)gagal(e,isi)}
+}
+/* ---------- Laporan ---------- */
+async function muat(){
+  const n=++P.n;rxIsi('#pk-out','periksa','Menyusun laporan');
+  try{
+    const d=await api('pk.laporan.get',{Kelas_ID:$v('pk-kls')});if(n!==P.n||!$('#pk-sis'))return;
+    P.d=d;const urut=o=>Object.entries(o).sort((a,b)=>a[1].localeCompare(b[1]));
+    $('#pk-sis').innerHTML='<option value="">Seluruh kelas</option>'+opt(urut(d.siswa));
+    $('#pk-mp').innerHTML='<option value="">Semua mapel</option>'+opt(urut(d.mapel));gambar();
+  }catch(e){if(n===P.n)gagal(e,muat)}
+}
+function grafik(bs,g){
+  const semua=g.flatMap(x=>x.v).filter(x=>x!=null).concat(P.kkm),lo=Math.max(0,Math.floor((Math.min(...semua)-4)/5)*5),hi=Math.min(100,Math.ceil((Math.max(...semua)+4)/5)*5);
+  const x=i=>bs.length<2?340:46+i*590/(bs.length-1),y=v=>260-(v-lo)/(hi-lo||1)*240;
+  let s='';for(let i=0;i<5;i++){const v=lo+(hi-lo)*i/4;s+=`<line x1="36" x2="660" y1="${y(v)}" y2="${y(v)}" stroke="#d3eaea"/><text x="30" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#5b7083">${f(v)}</text>`}
+  s+=bs.map((b,i)=>`<text x="${x(i)}" y="282" text-anchor="middle" font-size="11" fill="#5b7083">${nb(b)}</text>`).join('')+`<line x1="36" x2="660" y1="${y(P.kkm)}" y2="${y(P.kkm)}" stroke="#d08a1c" stroke-dasharray="6 4"/>`;
+  g.filter(l=>!P.hide[l.l]).reverse().forEach(l=>{
+    const p=l.v.map((v,i)=>v==null?null:[x(i),y(v),v,i]).filter(Boolean);
+    s+=`<polyline class="pk-line" pathLength="1" fill="none" stroke="${l.c}" stroke-width="${l.b?3.5:1.8}" points="${p.map(q=>q[0]+','+q[1]).join(' ')}"/>`+p.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="${l.b?5:3}" fill="#fff" stroke="${l.c}" stroke-width="2"><title>${esc(l.l)}, ${nb(bs[q[3]])}: ${f(q[2])}</title></circle>`).join('');
+  });
+  return `<svg viewBox="0 0 680 290" style="width:100%;height:auto" role="img" aria-label="Tren nilai per bulan">${s}</svg>`;
+}
+function gambar(){
+  const d=P.d,out=$('#pk-out');if(!d||!out)return;
+  const id=$v('pk-sis'),mid=$v('pk-mp'),kls=d.data.filter(r=>!mid||r[1]===mid),rows=kls.filter(r=>!id||r[0]===id);
+  if(!rows.length){out.innerHTML='<div class="empty">Belum ada nilai bulanan untuk pilihan ini. Isi lewat tab Input nilai.</div>';return}
+  const bs=[...new Set(rows.map(r=>r[2]))].sort().slice(-12),R=rows.filter(r=>bs.includes(r[2])),v=seri(R,bs),n=bs.length;
+  const akhir=v[n-1],bulanan=n>1?akhir-v[n-2]:null,total=n>1?akhir-v[0]:null,tren=total==null?'Data awal':total>=3?'Meningkat':total<=-3?'Menurun':'Stabil';
+  const mp=Object.entries(d.mapel).map(([m,l],i)=>{const r=R.filter(x=>x[1]===m);return{l,c:C[i%C.length],s:seri(r,bs),...ubah(r,bs)}}).filter(x=>x.v!=null);
+  const sw=Object.entries(d.siswa).filter(([s])=>!id||s===id).map(([s,l])=>{const r=R.filter(x=>x[0]===s),u=ubah(r,bs);
+    return{s,l,m:seri(r,bs),...u,st:u.v<P.kkm||u.d<=-5?'Perlu perhatian':u.d>=3?'Meningkat':u.d<=-3?'Menurun':'Stabil'}}).filter(x=>x.v!=null).sort((a,b)=>a.l.localeCompare(b.l));
+  const perlu=sw.filter(x=>x.st==='Perlu perhatian').sort((a,b)=>a.v-b.v),naik=sw.filter(x=>x.d>0).sort((a,b)=>b.d-a.d),urut=[...mp].sort((a,b)=>b.v-a.v);
+  const daftar=a=>a.slice(0,5).map(x=>esc(x.l)).join(', ')+(a.length>5?` dan ${a.length-5} lainnya`:'');
+  const an=[],note=(c,j,t)=>an.push(`<div class="pk-note ${c}"><b>${j}</b><br>${t}</div>`);
+  note(total<=-3?'w':'','Arah perkembangan: '+tren.toLowerCase(),n>1?`Dari ${f(v[0])} (${nb(bs[0])}) menjadi ${f(akhir)} (${nb(bs[n-1])}).`:'Tren terlihat mulai bulan kedua.');
+  const isi=v.filter(x=>x!=null);
+  if(n>1)note('','Bulan tertinggi dan terendah',`Tertinggi ${nb(bs[v.indexOf(Math.max(...isi))])} (${f(Math.max(...isi))}), terendah ${nb(bs[v.indexOf(Math.min(...isi))])} (${f(Math.min(...isi))}).`);
+  if(urut.length>1)note('','Mapel terkuat dan terlemah',`Terkuat ${esc(urut[0].l)} (${f(urut[0].v)}), perlu penguatan ${esc(urut[urut.length-1].l)} (${f(urut[urut.length-1].v)}).`);
+  if(!id&&naik.length)note('g','Paling berkembang',daftar(naik.slice(0,3)));
+  perlu.length?note('w','Perlu pendampingan',(id?`Nilai terakhir ${f(perlu[0].v)}. `:daftar(perlu)+'. ')+'Disarankan remedial dan tindak lanjut dengan orang tua.'):note('g','Capaian aman',`Tidak ada yang di bawah ${P.kkm} atau turun tajam.`);
+  const garis=[{l:id?d.siswa[id]:'Rata-rata kelas',c:'#12343b',b:1,v}];
+  if(id)garis.push({l:'Rata-rata kelas',c:'#9aaeb2',v:seri(kls,bs)});
+  if(!mid)mp.forEach(x=>garis.push({l:x.l,c:x.c,v:x.s}));
+  const sebar=[['90 ke atas','#12767c',x=>x>=90],['80 - 89','#5fd0cf',x=>x>=80&&x<90],[`${P.kkm} - 79`,'#efb325',x=>x>=P.kkm&&x<80],[`Di bawah ${P.kkm}`,'#e0574c',x=>x<P.kkm]].map(([l,c,t])=>({l,c,n:sw.filter(x=>t(x.v)).length}));
+  const orang=a=>a.slice(0,5).map(x=>`<div class="pk-row" data-s="${esc(x.s)}" role="button" tabindex="0" style="cursor:pointer"><span>${esc(x.l)}</span><b>${a===naik?dl(x.d):f(x.v)}</b></div>`).join('')||'<small>Tidak ada.</small>';
+  const kpi=(j,b,k)=>`<div class="dcard"><small>${j}</small><b>${b}</b><small>${k}</small></div>`;
+  out.innerHTML=`<div id="pk-rep" class="pk">
+  <small>${esc(id?d.siswa[id]:'Seluruh kelas')}, ${esc($('#pk-kls').selectedOptions[0].text)}, ${esc($('#pk-mp').selectedOptions[0].text)}</small>
+  <div class="pk-kpi">${kpi(id?'Rata-rata siswa':'Rata-rata kelas',f(akhir),nb(bs[n-1]))}${kpi('Bulan terakhir',dl(bulanan),n>1?'dari '+f(v[n-2]):'belum ada pembanding')}${kpi('Tren',tren,total==null?'':f(total)+' poin sejak '+nb(bs[0]))}${kpi('Perlu perhatian',perlu.length,'dari '+sw.length+' siswa')}</div>
+  <div class="pk-main"><div class="dcard"><h3>Tren nilai per bulan</h3><div class="pk-leg">${garis.map(g=>`<button type="button" data-l="${esc(g.l)}" aria-pressed="${!P.hide[g.l]}"><span style="color:${g.c}">●</span> ${esc(g.l)}</button>`).join('')}</div>${grafik(bs,garis)}<small>Garis putus-putus: batas tuntas ${P.kkm}</small></div><div class="dcard"><h3>Analisis</h3>${an.join('')}</div></div>
+  <div class="pk-three"><div class="dcard"><h3>Perubahan per mapel</h3>${mp.map(x=>`<div class="pk-row"><span>${esc(x.l)}</span><span class="pk-track"><i style="width:${Math.min(100,Math.abs(x.d||0)*10)}%;background:${x.d<0?'#e0574c':'#1a9461'}"></i></span><b>${dl(x.d)}</b></div>`).join('')}</div>
+  ${id?'':`<div class="dcard"><h3>Sebaran nilai terbaru</h3><div style="display:flex;height:16px;border-radius:9px;overflow:hidden;margin-bottom:10px">${sebar.map(x=>`<i style="flex:${x.n};background:${x.c}"></i>`).join('')}</div>${sebar.map(x=>`<div class="pk-row"><span><span style="color:${x.c}">●</span> ${x.l}</span><b>${x.n}</b></div>`).join('')}</div><div class="dcard"><h3>Siswa menonjol</h3><small>Paling meningkat</small>${orang(naik)}<small>Perlu perhatian</small>${orang(perlu)}</div>`}</div>
+  <div class="dcard"><h3>Tabel perkembangan</h3><div class="pk-tbl"><table><thead><tr><th class="l">Siswa</th>${bs.map(b=>`<th>${nb(b)}</th>`).join('')}<th>Selisih</th><th>Status</th></tr></thead><tbody>${sw.map(x=>`<tr><td class="l">${esc(x.l)}</td>${x.m.map(m=>`<td class="${heat(m)}">${f(m)}</td>`).join('')}<td>${dl(x.d)}</td><td class="${x.st==='Perlu perhatian'?'pk-down':x.st==='Meningkat'?'pk-up':''}">${x.st}</td></tr>`).join('')}</tbody></table></div></div>
+  ${id&&R.some(r=>r[4])?`<div class="dcard"><h3>Catatan guru</h3>${R.filter(r=>r[4]).sort((a,b)=>b[2].localeCompare(a[2])).map(r=>`<div class="pk-note"><b>${esc(d.mapel[r[1]])}, ${nb(r[2])}</b><br>${esc(r[4])}</div>`).join('')}</div>`:''}</div>`;
+  out.querySelectorAll('.pk-leg button').forEach(b=>b.onclick=()=>{P.hide[b.dataset.l]=!P.hide[b.dataset.l];gambar()});
+  out.querySelectorAll('[data-s]').forEach(e=>{e.onclick=()=>{$('#pk-sis').value=e.dataset.s;gambar()};e.onkeydown=k=>{if(k.key==='Enter')e.onclick()}});
+}
+VIEWS['g-perkembangan']=view;
+})();
+</script>
+
 <script id="guru-menu">
 /* ===== Menu Dashboard Guru dan Wali Kelas =====
    1. Artikel: kelompok sendiri, ikon menulis.
@@ -22750,133 +22927,171 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
 </script>
 
 <style>
-#dmain .rk{max-width:1040px}
-#dmain .rk-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
-#dmain .rk-head h2{margin:0;font-size:20px}#dmain .rk-head small{display:block;color:#5a7078}#dmain .rk-head>div{flex:1;min-width:200px}
-#dmain .rk svg{width:18px;height:18px;vertical-align:-4px;margin-right:6px;flex:none}
-#dmain .rk-head>svg{width:24px;height:24px;margin:0;padding:10px;border-radius:14px;background:var(--mist);color:var(--teal)}
-#dmain .rk-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
-#dmain .rk-card h3{margin:0 0 10px;font-size:16px}
-#dmain .rk-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
-#dmain .rk label{display:block;font-size:13px;font-weight:600}
-#dmain .rk input,#dmain .rk select{width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;font-weight:400}
-#dmain .rk-row{display:grid;grid-template-columns:minmax(180px,3fr) 70px 90px 120px 110px minmax(90px,1.5fr) 36px;gap:8px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
-#dmain .rk-row label span{color:#5a7078;font-weight:400}#dmain .rk-row:not(.first) label span{display:none}
-#dmain .rk-row output{display:block;padding:10px 0;font-weight:700;text-align:right;font-size:14px}
-#dmain .rk-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:10px}
-#dmain .rk-actions{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;z-index:2}
-#dmain .rk-item{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#dmain .rk-item>div{flex:1;min-width:200px}
-#dmain .rk-badge{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--mist);font-size:12px;font-weight:600}
-@media(max-width:900px){#dmain .rk-row{grid-template-columns:1fr 1fr}#dmain .rk-row label:first-child{grid-column:1/-1}#dmain .rk-row:not(.first) label span{display:inline}}
-#rk-pv{position:fixed;inset:0;z-index:9999;background:rgba(10,37,64,.75);display:flex;flex-direction:column}
-#rk-pv .rk-pvbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;background:#fff;padding:10px 14px}
-#rk-pv .rk-pvbar span{display:flex;flex-wrap:wrap;gap:6px}#rk-pv svg{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
-#rk-pv .rk-pvisi{flex:1;overflow:auto;padding:12px;text-align:center}
-#rk-pv iframe{width:794px;min-height:1123px;border:0;background:#fff;text-align:left}
+#dmain .rkb{max-width:1040px}
+#dmain .rkb-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
+#dmain .rkb-head h2{margin:0;font-size:20px}#dmain .rkb-head small{display:block;color:#5a7078}#dmain .rkb-head>div{flex:1;min-width:200px}
+#dmain .rkb svg{width:18px;height:18px;vertical-align:-4px;margin-right:6px;flex:none}
+#dmain .rkb-head>svg{width:24px;height:24px;margin:0;padding:10px;border-radius:14px;background:var(--mist);color:var(--teal)}
+#dmain .rkb-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+#dmain .rkb-card h3{margin:0 0 10px;font-size:16px}
+#dmain .rkb-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+#dmain .rkb label{display:block;font-size:13px;font-weight:600}
+#dmain .rkb input,#dmain .rkb select{width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;font-weight:400}
+#dmain .rkb-row{display:grid;grid-template-columns:minmax(180px,3fr) 70px 90px 120px 110px minmax(90px,1.5fr) 36px;gap:8px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
+#dmain .rkb-row label span{color:#5a7078;font-weight:400}#dmain .rkb-row:not(.first) label span{display:none}
+#dmain .rkb-row output{display:block;padding:10px 0;font-weight:700;text-align:right;font-size:14px}
+#dmain .rkb-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:10px}
+#dmain .rkb-actions{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;z-index:2}
+#dmain .rkb-item{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#dmain .rkb-item>div{flex:1;min-width:200px}
+#dmain .rkb-badge{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--mist);font-size:12px;font-weight:600}
+@media(max-width:900px){#dmain .rkb-row{grid-template-columns:1fr 1fr}#dmain .rkb-row label:first-child{grid-column:1/-1}#dmain .rkb-row:not(.first) label span{display:inline}}
+#rkb-pv{position:fixed;inset:0;z-index:9999;background:rgba(10,37,64,.75);display:flex;flex-direction:column}
+#rkb-pv .rkb-pvbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;background:#fff;padding:10px 14px}
+#rkb-pv .rkb-pvbar span{display:flex;flex-wrap:wrap;gap:6px}#rkb-pv svg{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
+#rkb-pv .rkb-pvisi{flex:1;overflow:auto;padding:12px;text-align:center}
+#rkb-pv iframe{width:794px;min-height:1000px;border:0;background:#fff;text-align:left}
 </style>
 <script>
 /* ===== RKBO & RRKBO: menu 'rkbo'. Memakai: M, $, esc, api, toast, fail, VIEWS, MENU, MENU_GRUP (Index). ===== */
-let RK={},RKD=null,RKID='';
-const rkRp=n=>Number(n||0).toLocaleString('id-ID'),rkJml=a=>a.reduce((n,x)=>n+(+x.qty||0)*(+x.harga||0),0);
-const RK_IC={eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',rkbo:'<path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><path d="M16 14h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',save:'<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8M7 21v-7h10v7"/>',print:'<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>',down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'};
-const rkI=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RK_IC[n]}</svg>`;
-const rkB=(ic,l,on,cls)=>`<button type="button" class="btn ${cls||''}" onclick="${on}">${rkI(ic)}${l}</button>`;
-const rkHd=(j,k,extra)=>`<div class="rk-head">${rkI('rkbo')}<div><h2>${j}</h2><small>${k}</small></div>${extra}</div>`;
-const rkTgl=v=>v?v.split('-').reverse().join('-'):'';
-function vRkbo(){M('<p>Memuat...</p>');api('rkbo.list').then(r=>{RK=r;rkDaftar()}).catch(fail)}
-function rkDaftar(){
-  M('<div class="rk">'+rkHd('RKBO dan RRKBO','Pengajuan dan realisasi belanja operasional',rkB('plus','Buat RKBO','rkBuka()'))+
-  (RK.rows.map(r=>`<div class="rk-card rk-item"><div><b>${esc(r.Kegiatan)}</b><br><small>${esc(rkTgl(String(r.Tanggal).slice(0,10)))} · ${esc(r.Unit)} · ${esc(r.Pemilik)}</small></div><span class="rk-badge">${r.Realisasi===''?'Belum realisasi':'Terealisasi Rp '+rkRp(r.Realisasi)}</span><b>Rp ${rkRp(r.Total)}</b><button type="button" class="btn sm ghost" onclick="rkBuka('${esc(r.RKBO_ID)}')">Buka</button></div>`).join('')||'<div class="rk-card">Belum ada pengajuan. Klik <b>Buat RKBO</b> untuk memulai.</div>')+'</div>');
+let RKB={},RKBD=null,RKBID='';
+const rkbRp=n=>Number(n||0).toLocaleString('id-ID'),rkbJml=a=>a.reduce((n,x)=>n+(+x.qty||0)*(+x.harga||0),0);
+const RKB_IC={eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',rkbo:'<path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><path d="M16 14h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',save:'<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8M7 21v-7h10v7"/>',print:'<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>',down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'};
+const rkbI=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RKB_IC[n]}</svg>`;
+const rkbB=(ic,l,on,cls)=>`<button type="button" class="btn ${cls||''}" onclick="${on}">${rkbI(ic)}${l}</button>`;
+const rkbHd=(j,k,extra)=>`<div class="rkb-head">${rkbI('rkbo')}<div><h2>${j}</h2><small>${k}</small></div>${extra}</div>`;
+const rkbTgl=v=>v?v.split('-').reverse().join('-'):'';
+function vRkbo(){M('<p>Memuat...</p>');api('rkbo.list').then(r=>{RKB=r;rkbDaftar()}).catch(fail)}
+function rkbDaftar(){
+  M('<div class="rkb">'+rkbHd('RKBO dan RRKBO','Pengajuan dan realisasi belanja operasional',rkbB('plus','Buat RKBO','rkbBuka()'))+
+  (RKB.rows.map(r=>`<div class="rkb-card rkb-item"><div><b>${esc(r.Kegiatan)}</b><br><small>${esc(rkbTgl(String(r.Tanggal).slice(0,10)))} · ${esc(r.Unit)} · ${esc(r.Pemilik)}</small></div><span class="rkb-badge">${r.Realisasi===''?'Belum realisasi':'Terealisasi Rp '+rkbRp(r.Realisasi)}</span><b>Rp ${rkbRp(r.Total)}</b><button type="button" class="btn sm ghost" onclick="rkbBuka('${esc(r.RKBO_ID)}')">Buka</button></div>`).join('')||'<div class="rkb-card">Belum ada pengajuan. Klik <b>Buat RKBO</b> untuk memulai.</div>')+'</div>');
 }
-function rkBuka(id){
-  const r=RK.rows.find(x=>x.RKBO_ID===id);RKID=r?id:'';
-  RKD=r?JSON.parse(r.Data):{format:'smp',tanggal:new Date().toLocaleDateString('en-CA'),items:[{}],real:[],nama:RK.jab.smp.nama.slice()};
-  if(!r)RKD.nama[4]=RKD.nama[4]||RK.saya;
-  rkForm();
+function rkbBuka(id){
+  const r=RKB.rows.find(x=>x.RKBO_ID===id);RKBID=r?id:'';
+  RKBD=r?JSON.parse(r.Data):{format:'smp',tanggal:new Date().toLocaleDateString('en-CA'),items:[{}],real:[],nama:RKB.jab.smp.nama.slice()};
+  if(!r)RKBD.nama[4]=RKBD.nama[4]||RKB.saya;
+  rkbForm();
 }
-const rkIn=(l,k,t)=>`<label>${l}<input type="${t||'text'}" value="${esc(String(RKD[k]||''))}" oninput="RKD.${k}=this.value"></label>`;
-function rkTabel(k){
+const rkbIn=(l,k,t)=>`<label>${l}<input type="${t||'text'}" value="${esc(String(RKBD[k]||''))}" oninput="RKBD.${k}=this.value"></label>`;
+function rkbTabel(k){
   const F=[['ket','Keterangan','text'],['qty','Unit','number'],['sat','Satuan','text'],['harga','Harga satuan','number']];
-  return RKD[k].map((x,i)=>`<div class="rk-row ${i?'':'first'}">`+F.map(f=>`<label><span>${f[1]}</span><input type="${f[2]}" min="0" value="${esc(String(x[f[0]]||''))}" oninput="rkUbah('${k}',${i},'${f[0]}',this.value)"></label>`).join('')+
-  `<label><span>Total</span><output id="rk-${k}${i}">${rkRp(rkJml([x]))}</output></label><label><span>Ket.</span><input value="${esc(x.cat||'')}" oninput="rkUbah('${k}',${i},'cat',this.value)"></label><button type="button" class="btn sm ghost" title="Hapus baris" aria-label="Hapus baris" onclick="RKD.${k}.splice(${i},1);rkForm()">✕</button></div>`).join('')+
-  `<div class="rk-bar">${rkB('plus','Tambah baris',`RKD.${k}.push({});rkForm()`,'sm ghost')}<b>Jumlah: Rp <span id="rk-j${k}">${rkRp(rkJml(RKD[k]))}</span></b></div>`;
+  return RKBD[k].map((x,i)=>`<div class="rkb-row ${i?'':'first'}">`+F.map(f=>`<label><span>${f[1]}</span><input type="${f[2]}" min="0" value="${esc(String(x[f[0]]||''))}" oninput="rkbUbah('${k}',${i},'${f[0]}',this.value)"></label>`).join('')+
+  `<label><span>Total</span><output id="rkb-${k}${i}">${rkbRp(rkbJml([x]))}</output></label><label><span>Ket.</span><input value="${esc(x.cat||'')}" oninput="rkbUbah('${k}',${i},'cat',this.value)"></label><button type="button" class="btn sm ghost" title="Hapus baris" aria-label="Hapus baris" onclick="RKBD.${k}.splice(${i},1);rkbForm()">✕</button></div>`).join('')+
+  `<div class="rkb-bar">${rkbB('plus','Tambah baris',`RKBD.${k}.push({});rkbForm()`,'sm ghost')}<b>Jumlah: Rp <span id="rkb-j${k}">${rkbRp(rkbJml(RKBD[k]))}</span></b></div>`;
 }
-function rkUbah(k,i,f,v){RKD[k][i][f]=v;$('#rk-'+k+i).textContent=rkRp(rkJml([RKD[k][i]]));$('#rk-j'+k).textContent=rkRp(rkJml(RKD[k]))}
-function rkForm(){
-  const J=RK.jab[RKD.format],adm=S.user.role==='Admin',kartu=(j,isi)=>`<div class="rk-card"><h3>${j}</h3>${isi}</div>`;
-  M('<div class="rk">'+rkHd(RKID?'Ubah RKBO':'Buat RKBO','Isi dari atas ke bawah, lalu simpan atau unduh',rkB('back','Daftar','rkDaftar()','ghost'))+
-  kartu('1. Data pengajuan',`<div class="rk-g"><label>Format<select onchange="rkFormat(this.value)"><option value="smp">SMP/SMA</option><option value="yayasan" ${RKD.format==='yayasan'?'selected':''}>Yayasan</option></select></label>${rkIn('Tanggal','tanggal','date')}${rkIn('Kegiatan','kegiatan')}${rkIn('Unit kerja','unit')}${rkIn('No. Rek RKBO (boleh kosong)','no')}${rkIn('Tanggal pencairan','tglCair','date')}</div>`)+
-  kartu('2. Rencana belanja',rkTabel('items'))+
-  kartu('3. Realisasi (RRKBO), isi setelah dana dipakai',rkB('copy','Salin dari rencana','rkSalin()','sm ghost')+rkTabel('real')+`<div class="rk-g" style="margin-top:12px">${rkIn('Tanggal RRKBO','tglR','date')}${rkIn('No. Rek RRKBO','noR')}${rkIn('Dana dicairkan (kosong = sebesar RKBO)','cair','number')}</div>`)+
-  kartu('4. Penanda tangan',`<div class="rk-g">${J.a.map((j,i)=>`<label>${esc(j)}<input value="${esc(RKD.nama[i]||'')}" oninput="RKD.nama[${i}]=this.value"></label>`).join('')}</div>`+`<p>${rkB('copy','Pakai nama dari pengaturan','rkNamaBawaan()','sm ghost')} ${adm?'<a class="btn sm ghost" href="#/dashboard/rkbo-set">Ubah pengaturan TTD</a>':''}</p>`)+
-  `<div class="rk-actions">${rkB('save','Simpan','rkSimpan()')}${rkB('eye','Pratinjau','rkPratinjau()','ghost')}${rkB('print','Cetak','rkCetak()','ghost')}${rkB('down','PDF',"rkUnduh('pdf')",'ghost')}${rkB('down','Excel',"rkUnduh('xlsx')",'ghost')}${RKID?rkB('trash','Hapus','rkHapus()','bad'):''}</div></div>`);
+function rkbUbah(k,i,f,v){RKBD[k][i][f]=v;$('#rkb-'+k+i).textContent=rkbRp(rkbJml([RKBD[k][i]]));$('#rkb-j'+k).textContent=rkbRp(rkbJml(RKBD[k]))}
+function rkbForm(){
+  const J=RKB.jab[RKBD.format],adm=S.user.role==='Admin',kartu=(j,isi)=>`<div class="rkb-card"><h3>${j}</h3>${isi}</div>`;
+  M('<div class="rkb">'+rkbHd(RKBID?'Ubah RKBO':'Buat RKBO','Isi dari atas ke bawah, lalu simpan atau unduh',rkbB('back','Daftar','rkbDaftar()','ghost'))+
+  kartu('1. Data pengajuan',`<div class="rkb-g"><label>Format<select onchange="rkbFormat(this.value)"><option value="smp">SMP/SMA</option><option value="yayasan" ${RKBD.format==='yayasan'?'selected':''}>Yayasan</option></select></label>${rkbIn('Tanggal','tanggal','date')}${rkbIn('Kegiatan','kegiatan')}${rkbIn('Unit kerja','unit')}${rkbIn('No. Rek RKBO (boleh kosong)','no')}${rkbIn('Tanggal pencairan','tglCair','date')}</div>`)+
+  kartu('2. Rencana belanja',rkbTabel('items'))+
+  kartu('3. Realisasi (RRKBO), isi setelah dana dipakai',rkbB('copy','Salin dari rencana','rkbSalin()','sm ghost')+rkbTabel('real')+`<div class="rkb-g" style="margin-top:12px">${rkbIn('Tanggal RRKBO','tglR','date')}${rkbIn('No. Rek RRKBO','noR')}${rkbIn('Dana dicairkan (kosong = sebesar RKBO)','cair','number')}</div>`)+
+  kartu('4. Penanda tangan',`<div class="rkb-g">${J.a.map((j,i)=>`<label>${esc(j)}<input value="${esc(RKBD.nama[i]||'')}" oninput="RKBD.nama[${i}]=this.value"></label>`).join('')}</div>`+`<p>${rkbB('copy','Pakai nama dari pengaturan','rkbNamaBawaan()','sm ghost')} ${adm?'<a class="btn sm ghost" href="#/dashboard/rkbo-set">Ubah pengaturan TTD</a>':''}</p>`)+
+  `<div class="rkb-actions">${rkbB('save','Simpan','rkbSimpan()')}${rkbPilihKertas('rkbForm()')}${rkbB('eye','Pratinjau','rkbPratinjau()','ghost')}${rkbB('print','Cetak','rkbCetak()','ghost')}${rkbB('down','PDF',"rkbUnduh('pdf')",'ghost')}${rkbB('down','Excel',"rkbUnduh('xlsx')",'ghost')}${RKBID?rkbB('trash','Hapus','rkbHapus()','bad'):''}</div></div>`);
 }
-function rkFormat(f){RKD.format=f;RKD.nama=RK.jab[f].nama.slice(0,3).concat(RKD.nama[3]||RK.jab[f].nama[3],RKD.nama[4]||RK.saya);rkForm()}
-function rkSalin(){RKD.real=RKD.items.map(x=>Object.assign({},x));rkForm()}
-function rkNamaBawaan(){RKD.nama=RK.jab[RKD.format].nama.slice();if(!RKD.nama[4])RKD.nama[4]=RK.saya;rkForm()}
-let RKS='smp';
-function vRkboSet(){M('<p>Memuat...</p>');api('rkbo.list').then(r=>{RK=r;rkSetForm()}).catch(fail)}
-function rkSetForm(){
-  const J=RK.jab[RKS];
-  M('<div class="rk">'+rkHd('Pengaturan Tanda Tangan','Nama dan jabatan yang tercetak di RKBO dan RRKBO','')+
-  `<div class="rk-card"><label>Format<select onchange="RKS=this.value;rkSetForm()"><option value="smp">SMP/SMA</option><option value="yayasan" ${RKS==='yayasan'?'selected':''}>Yayasan</option></select></label></div>`+
-  [0,1,2,3,4].map(i=>`<div class="rk-card"><h3>Kolom tanda tangan ${i+1}</h3><div class="rk-g"><label>Nama<input id="rks-nama${i}" value="${esc(J.nama[i]||'')}" placeholder="${i===4?'Kosong = nama pembuat':'Kosong = titik-titik'}"></label><label>Jabatan di RKBO<input id="rks-a${i}" value="${esc(J.a[i])}"></label><label>Jabatan di RRKBO<input id="rks-b${i}" value="${esc(J.b[i])}"></label></div></div>`).join('')+
-  `<div class="rk-actions">${rkB('save','Simpan pengaturan','rkSetSimpan()')}</div></div>`);
+function rkbFormat(f){RKBD.format=f;RKBD.nama=RKB.jab[f].nama.slice(0,3).concat(RKBD.nama[3]||RKB.jab[f].nama[3],RKBD.nama[4]||RKB.saya);rkbForm()}
+function rkbSalin(){RKBD.real=RKBD.items.map(x=>Object.assign({},x));rkbForm()}
+function rkbNamaBawaan(){RKBD.nama=RKB.jab[RKBD.format].nama.slice();if(!RKBD.nama[4])RKBD.nama[4]=RKB.saya;rkbForm()}
+let RKBS='smp';
+function vRkboSet(){M('<p>Memuat...</p>');api('rkbo.list').then(r=>{RKB=r;rkbSetForm()}).catch(fail)}
+function rkbSetForm(){
+  const J=RKB.jab[RKBS];
+  M('<div class="rkb">'+rkbHd('Pengaturan Tanda Tangan','Nama dan jabatan yang tercetak di RKBO dan RRKBO','')+
+  `<div class="rkb-card"><label>Format<select onchange="RKBS=this.value;rkbSetForm()"><option value="smp">SMP/SMA</option><option value="yayasan" ${RKBS==='yayasan'?'selected':''}>Yayasan</option></select></label></div>`+
+  [0,1,2,3,4].map(i=>`<div class="rkb-card"><h3>Kolom tanda tangan ${i+1}</h3><div class="rkb-g"><label>Nama<input id="rkbs-nama${i}" value="${esc(J.nama[i]||'')}" placeholder="${i===4?'Kosong = nama pembuat':'Kosong = titik-titik'}"></label><label>Jabatan di RKBO<input id="rkbs-a${i}" value="${esc(J.a[i])}"></label><label>Jabatan di RRKBO<input id="rkbs-b${i}" value="${esc(J.b[i])}"></label></div></div>`).join('')+
+  `<div class="rkb-actions">${rkbB('save','Simpan pengaturan','rkbSetSimpan()')}</div></div>`);
 }
-function rkSetSimpan(){
-  const a=k=>[0,1,2,3,4].map(i=>$('#rks-'+k+i).value.trim());
-  api('rkbo.ttd',{format:RKS,nama:a('nama'),a:a('a'),b:a('b')}).then(j=>{RK.jab=j;toast('Pengaturan tersimpan')}).catch(fail);
+function rkbSetSimpan(){
+  const a=k=>[0,1,2,3,4].map(i=>$('#rkbs-'+k+i).value.trim());
+  api('rkbo.ttd',{format:RKBS,nama:a('nama'),a:a('a'),b:a('b')}).then(j=>{RKB.jab=j;toast('Pengaturan tersimpan')}).catch(fail);
 }
-function rkSimpan(){
-  return api('rkbo.simpan',{id:RKID,data:RKD}).then(id=>{RKID=id;return api('rkbo.list')}).then(r=>{RK=r;toast('Tersimpan');rkForm();return true}).catch(e=>{fail(e);return false});
+function rkbSimpan(){
+  return api('rkbo.simpan',{id:RKBID,data:RKBD}).then(id=>{RKBID=id;return api('rkbo.list')}).then(r=>{RKB=r;toast('Tersimpan');rkbForm();return true}).catch(e=>{fail(e);return false});
 }
-function rkUnduh(tipe){
+function rkbUnduh(tipe){
   toast('Menyiapkan file...');
-  rkSimpan().then(ok=>ok&&api('rkbo.ekspor',{id:RKID,tipe:tipe}).then(f=>{
+  rkbSimpan().then(ok=>ok&&(tipe==='pdf'?rkbPdf().catch(fail):api('rkbo.ekspor',{id:RKBID,tipe:tipe,kertas:RKBK}).then(f=>{
     const a=document.createElement('a'),b=Uint8Array.from(atob(f.b64),c=>c.charCodeAt(0));
     a.href=URL.createObjectURL(new Blob([b],{type:f.mime}));a.download=f.name;document.body.appendChild(a);a.click();a.remove();
-  }).catch(fail));
+  }).catch(fail)));
 }
-function rkHapus(){if(confirm('Hapus RKBO ini?'))api('rkbo.hapus',{id:RKID}).then(vRkbo).catch(fail)}
-function rkLembar(real){
-  const J=RK.jab[RKD.format][real?'b':'a'],a=(real?RKD.real:RKD.items).filter(x=>x.ket),j=rkJml(a),cair=+RKD.cair||rkJml(RKD.items.filter(x=>x.ket)),t=real?'RRKBO':'RKBO';
-  let b='';for(let i=0;i<Math.max(a.length,real?11:12);i++){const x=a[i];b+=x?`<tr><td>${i+1}</td><td class="l">${esc(x.ket)}</td><td>${esc(String(x.qty||''))}</td><td>${esc(x.sat||'')}</td><td class="r">${rkRp(x.harga)}</td><td class="r">${rkRp(rkJml([x]))}</td><td>${esc(x.cat||'')}</td></tr>`:'<tr>'+'<td>&nbsp;</td>'.repeat(7)+'</tr>'}
-  const tot=(l,v)=>`<tr><th colspan="5">${l}</th><th class="r">${rkRp(v)}</th><th></th></tr>`;
-  return `<section><div class="h"><img src="data:image/png;base64,${RK.logo}"><div>No. Dok : Form - Keu - 2.03.1<br>No. Rek : ${esc((real?RKD.noR:RKD.no)||'........'+t+'/......../'+RKD.tanggal.slice(0,4))}</div></div>
-  <h3>${real?'REALISASI ':''}RENCANA KEBUTUHAN BELANJA OPERASIONAL (${t})</h3>${real?`<p class="c">(RKBO NO : ${esc(RKD.no||'................')}, Tgl. Pencairan RKBO : ${rkTgl(RKD.tglCair)||'................'})</p>`:''}
-  <p>Tanggal : ${rkTgl(real?RKD.tglR:RKD.tanggal)}<br>Kegiatan : ${esc(RKD.kegiatan||'')}<br>Unit Kerja : ${esc(RKD.unit||'')}</p>
+function rkbHapus(){if(confirm('Hapus RKBO ini?'))api('rkbo.hapus',{id:RKBID}).then(vRkbo).catch(fail)}
+function rkbLembar(real){
+  const J=RKB.jab[RKBD.format][real?'b':'a'],a=(real?RKBD.real:RKBD.items).filter(x=>x.ket),j=rkbJml(a),cair=+RKBD.cair||rkbJml(RKBD.items.filter(x=>x.ket)),t=real?'RRKBO':'RKBO';
+  let b='';for(let i=0;i<Math.max(a.length,real?11:12);i++){const x=a[i];b+=x?`<tr><td>${i+1}</td><td class="l">${esc(x.ket)}</td><td>${esc(String(x.qty||''))}</td><td>${esc(x.sat||'')}</td><td class="r">${rkbRp(x.harga)}</td><td class="r">${rkbRp(rkbJml([x]))}</td><td>${esc(x.cat||'')}</td></tr>`:'<tr>'+'<td>&nbsp;</td>'.repeat(7)+'</tr>'}
+  const tot=(l,v)=>`<tr><th colspan="5">${l}</th><th class="r">${rkbRp(v)}</th><th></th></tr>`;
+  return `<section><div class="isi"><div class="h"><img src="data:image/png;base64,${RKB.logo}"><div>No. Dok : Form - Keu - 2.03.1<br>No. Rek : ${esc((real?RKBD.noR:RKBD.no)||'........'+t+'/......../'+RKBD.tanggal.slice(0,4))}</div></div>
+  <h3>${real?'REALISASI ':''}RENCANA KEBUTUHAN BELANJA OPERASIONAL (${t})</h3>${real?`<p class="c">(RKBO NO : ${esc(RKBD.no||'................')}, Tgl. Pencairan RKBO : ${rkbTgl(RKBD.tglCair)||'................'})</p>`:''}
+  <p>Tanggal : ${rkbTgl(real?RKBD.tglR:RKBD.tanggal)}<br>Kegiatan : ${esc(RKBD.kegiatan||'')}<br>Unit Kerja : ${esc(RKBD.unit||'')}</p>
   <table class="g"><tr><th>No.</th><th>Keterangan</th><th>Unit</th><th>Satuan</th><th>Harga Satuan (Rp)</th><th>Total (Rp)</th><th>Ket.</th></tr>${b}${tot('Jumlah',j)}${real?tot('RKBO yang dicairkan',cair)+tot('Saldo/Selisih',cair-j):''}</table>
-  <p>${real?'Makassar, '+(rkTgl(RKD.tglR)||'....................'):'dicairkan tanggal '+(rkTgl(RKD.tglCair)||'....................')}</p>
-  <table class="s"><tr>${J.map(x=>`<td>${esc(x)}</td>`).join('')}</tr><tr>${RKD.nama.map(x=>`<td class="n">${esc(x||'(..................)')}</td>`).join('')}</tr></table>
-  <table class="s f"><tr><td>Tanggal dibukukan : ....................<br>Paraf : ....................</td><td>No. Kwitansi : ....................<br>Tgl. Kwitansi : ....................</td></tr></table></section>`;
+  <p>${real?'Makassar, '+(rkbTgl(RKBD.tglR)||'....................'):'dicairkan tanggal '+(rkbTgl(RKBD.tglCair)||'....................')}</p>
+  <table class="s"><tr>${J.map(x=>`<th>${esc(x)}</th>`).join('')}</tr><tr class="ruang">${'<td></td>'.repeat(5)}</tr><tr>${RKBD.nama.map(x=>`<td>${esc(x||'(..................)')}</td>`).join('')}</tr></table>
+  <table class="f"><tr><td>Tanggal dibukukan : ....................<br>Paraf : ....................</td><td>No. Kwitansi : ....................<br>Tgl. Kwitansi : ....................</td></tr></table></div></section>`;
 }
-function rkDok(){return '<meta charset="utf-8"><title>RKBO</title><style>@page{size:A4;margin:12mm}body{font:10pt Cambria,serif;margin:0}section+section{break-before:page}.h{display:flex;justify-content:space-between;align-items:center}.h img{width:65mm}h3,.c{text-align:center;font-size:11pt}table{width:100%;border-collapse:collapse}.g td,.g th{border:1px solid #000;padding:2px 4px;text-align:center}.g .l{text-align:left}.g .r{text-align:right}.s td{text-align:center;vertical-align:top;width:20%}.s .n{padding-top:55px}.f td{text-align:left;width:50%;padding-top:16px}</style>'+rkLembar(false)+(RKD.real.some(x=>x.ket)?rkLembar(true):'')}
-function rkCetak(){
-  const w=window.open('','_blank');if(!w)return toast('Izinkan pop-up untuk mencetak',1);
-  w.document.write(rkDok());w.document.close();setTimeout(()=>w.print(),600);
+/* Ukuran kertas: tinggi lembar penuh (mm). Tiap formulir menempati separuhnya. */
+const RKB_KERTAS={f4:330,a4:297},RKB_LEBAR={f4:215,a4:210};/* sama dengan SV_KERTAS di fitur Surat */let RKBK='f4';
+const rkbPilihKertas=ulang=>`<select aria-label="Ukuran kertas" style="width:auto;margin:0" onchange="RKBK=this.value;${ulang}"><option value="f4">F4 (215 x 330 mm)</option><option value="a4" ${RKBK==='a4'?'selected':''}>A4 (210 x 297 mm)</option></select>`;
+function rkbDok(){
+  const H=RKB_KERTAS[RKBK],W=RKB_LEBAR[RKBK],s=H/2;
+  return `<!doctype html><meta charset="utf-8"><title>RKBO</title><style>@page{size:${W}mm ${H}mm;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact}body{font:8.5pt Cambria,serif;margin:0;width:${W}mm;background:#fff;color:#000}
+  section{height:${s-0.3}mm;padding:5mm;overflow:hidden;break-inside:avoid}.isi{width:${W-10}mm;margin:0 auto;border:1px solid #000;padding:2mm 3mm}p{margin:4px 0}h3{margin:3px 0;font-size:10pt}
+  .h{display:flex;justify-content:space-between;align-items:center}.h img{width:52mm}h3,.c{text-align:center}table{width:100%;border-collapse:collapse}
+  .g td,.g th,.s td,.s th{border:1px solid #000;padding:0 3px;text-align:center;height:4.3mm}.g .l{text-align:left}.g .r{text-align:right}.s{table-layout:fixed}.s .ruang td{height:13mm}.f td{width:50%;padding-top:4px}</style>`+rkbLembar(false)+(RKBD.real.some(x=>x.ket)?rkbLembar(true):'');
 }
-function rkPratinjau(){
-  rkTutup();
-  const o=document.createElement('div');o.id='rk-pv';
-  o.innerHTML=`<div class="rk-pvbar"><b>Pratinjau</b><span>${rkB('print','Cetak','rkCetak()','sm')}${rkB('down','PDF',"rkTutup();rkUnduh('pdf')",'sm ghost')}${rkB('down','Excel',"rkTutup();rkUnduh('xlsx')",'sm ghost')}<button type="button" class="btn sm bad" onclick="rkTutup()">Tutup</button></span></div><div class="rk-pvisi"><iframe title="Pratinjau RKBO"></iframe></div>`;
+/* Kecilkan isi yang lebih tinggi dari separuh kertas (baris belanja banyak). */
+function rkbPas(doc){
+  doc.querySelectorAll('section').forEach(x=>{const i=x.firstElementChild;i.style.zoom=1;const muat=(RKB_KERTAS[RKBK]/2-10)*96/25.4;if(i.offsetHeight>muat)i.style.zoom=muat/i.offsetHeight});
+}
+
+function rkbBingkai(css,siap){
+  const f=document.createElement('iframe');f.style.cssText=css;f.srcdoc=rkbDok();
+  f.onload=()=>setTimeout(()=>{rkbPas(f.contentDocument);siap(f)},300);document.body.appendChild(f);
+}
+function rkbCetak(){rkbBingkai('position:fixed;right:0;bottom:0;width:0;height:0;border:0',f=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),60000)})}
+/* PDF: digambar di peramban seperti fitur Surat (html2canvas + jsPDF), tiap formulir di separuh lembar. */
+async function rkbPdf(){
+  await svPdfMuat(SV_PDF_JS[0],()=>window.html2canvas);await svPdfMuat(SV_PDF_JS[1],()=>window.jspdf&&window.jspdf.jsPDF);
+  const W=RKB_LEBAR[RKBK],H=RKB_KERTAS[RKBK],nama=('RKBO_'+RKBD.tanggal+'_'+RKBD.kegiatan).replace(/[^\w\-]+/g,'_').slice(0,80)+'.pdf';
+  const f=await new Promise(ok=>rkbBingkai(`position:fixed;left:-30000px;top:0;width:${W}mm;height:${H}mm;border:0`,ok));
+  try{
+    const pdf=new window.jspdf.jsPDF({unit:'mm',format:[W,H],orientation:'portrait',compress:true});
+    const isi=[...f.contentDocument.querySelectorAll('.isi')];
+    for(let n=0;n<isi.length;n++){
+      isi[n].style.zoom=1;
+      const c=await window.html2canvas(isi[n],{scale:2.5,backgroundColor:'#fff',logging:false});
+      const k=Math.min((W-10)/c.width,(H/2-10)/c.height);
+      pdf.addImage(c.toDataURL('image/jpeg',.95),'JPEG',(W-c.width*k)/2,n*H/2+5,c.width*k,c.height*k,undefined,'FAST');
+    }
+    pdf.save(nama);
+  }finally{f.remove()}
+}
+function rkbPratinjau(){
+  rkbTutup();
+  const o=document.createElement('div');o.id='rkb-pv';
+  o.innerHTML=`<div class="rkb-pvbar"><b>Pratinjau</b><span>${rkbPilihKertas('rkbPratinjau()')}${rkbB('print','Cetak','rkbCetak()','sm')}${rkbB('down','PDF',"rkbTutup();rkbUnduh('pdf')",'sm ghost')}${rkbB('down','Excel',"rkbTutup();rkbUnduh('xlsx')",'sm ghost')}<button type="button" class="btn sm bad" onclick="rkbTutup()">Tutup</button></span></div><div class="rkb-pvisi"><iframe title="Pratinjau RKBO"></iframe></div>`;
   document.body.appendChild(o);
-  const f=o.querySelector('iframe'),skala=Math.min(1,(o.querySelector('.rk-pvisi').clientWidth-24)/794);
-  f.onload=()=>{f.style.height=f.contentDocument.documentElement.scrollHeight+'px'};
-  f.srcdoc=rkDok().replace('</style>','@media screen{html{background:#fff}body{padding:45px;width:704px}section+section{border-top:2px dashed #999;margin-top:30px;padding-top:30px}}</style>');
-  f.style.zoom=skala;
+  const f=o.querySelector('iframe'),skala=Math.min(1,(o.querySelector('.rkb-pvisi').clientWidth-24)/(RKB_LEBAR[RKBK]*96/25.4));
+  f.onload=()=>{rkbPas(f.contentDocument);f.style.height=(RKB_KERTAS[RKBK]*96/25.4)+'px'};
+  f.srcdoc=rkbDok().replace('</style>','@media screen{section:first-of-type{border-bottom:1px dashed #999}}</style>');
+  f.style.width=RKB_LEBAR[RKBK]+'mm';f.style.zoom=skala;
 }
-function rkTutup(){const o=document.getElementById('rk-pv');if(o)o.remove()}
-window.addEventListener('hashchange',rkTutup);
+function rkbTutup(){const o=document.getElementById('rkb-pv');if(o)o.remove()}
+window.addEventListener('hashchange',rkbTutup);
 VIEWS.rkbo=vRkbo;VIEWS['rkbo-set']=vRkboSet;
 MENU.Admin.push(['rkbo-set','Pengaturan TTD']);
 ['Admin','Guru','Wali Kelas'].forEach(r=>MENU[r].push(['rkbo','RKBO / RRKBO']));
 /* Grup rail "Keuangan" berikon dompet. File ini harus di-include paling akhir, setelah semua pengatur menu. */
 if(typeof dsGroups==='function'){
-  DS_P.rkbo=RK_IC.rkbo;DS_K.rkbo='rkbo';
-  const rkAsli=dsGroups;
+  DS_P.rkbo=RKB_IC.rkbo;DS_K.rkbo='rkbo';
+  const rkbAsli=dsGroups;
   DS_K['rkbo-set']='sliders';
   dsGroups=function(role,menus){
-    const g=rkAsli.apply(this,arguments),it=[];
+    /* SuperUI menyusun ulang MENU.Admin tiap dashboard dibuka, jadi menu RKBO dipastikan ada di sini. */
+    if(['Admin','Guru','Wali Kelas'].includes(role)){
+      const ada=k=>menus.some(x=>x[0]===k);
+      if(!ada('rkbo'))menus.push(['rkbo','RKBO / RRKBO']);
+      if(role==='Admin'&&!ada('rkbo-set'))menus.push(['rkbo-set','Pengaturan TTD']);
+    }
+    const g=rkbAsli.apply(this,arguments),it=[];
     g.forEach(x=>{x.items=x.items.filter(y=>{const k=y[0]==='rkbo'||y[0]==='rkbo-set';if(k)it.push(y);return !k})});
     if(!it.length)return g;
     it.sort((a,b)=>a[0].length-b[0].length);
@@ -22886,6 +23101,5 @@ if(typeof dsGroups==='function'){
   if(S&&S.user&&$('#v-dash').classList.contains('on'))openDash(DS.cur);
 }
 </script>
-
 </body>
 </html>
