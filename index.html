@@ -20074,6 +20074,7 @@ table.jd-grid:not(.jd-mx){min-width:0}
 .jd.ada-lembar{padding-bottom:42vh}
 .jd-side.lembar .jd-sh{flex-direction:row;flex-wrap:wrap;gap:8px}.jd-side.lembar .jd-sh>b,.jd-side.lembar .jd-sh>small{flex:1 1 100%}
 }
+.jd-isi{display:flex;flex-direction:column;gap:3px}.jd-grid td.tinggi{position:relative}.jd-grid td.tinggi>.jd-isi{position:absolute;inset:3px}.jd-grid td.tinggi>.jd-isi>.jd-card{flex:1;height:auto}
 </style>
 <script>
 /* ===== MESIN ANALISIS JADWAL (murni, tanpa DOM; diuji terpisah) =====
@@ -20515,8 +20516,8 @@ function jdGridHtml(o) {
       if (list.length) {
         const s = list[0]; let p = Math.max(1, Math.min(s.p, jam.length - r.n + 1));
         for (let k = 1; k < p; k++) if (jdTetapTeks(jam, d, r.n + k)) { p = k; break; }
-        skip[d] = p - 1; o.rendered.add(s.id);
-        h += `<td rowspan="${p}" data-h="${d}" data-j="${r.n}" class="jd-c has">${o.card(s)}</td>`;
+        skip[d] = p - 1; const isi = list.filter(x => x === s || jdBedaPekan(x, s)); isi.forEach(x => o.rendered.add(x.id));
+        h += `<td rowspan="${p}" data-h="${d}" data-j="${r.n}" class="jd-c has${p > 1 ? ' tinggi' : ''}"><div class="jd-isi">${isi.map(x => o.card(x)).join('')}</div></td>`;
       } else h += `<td data-h="${d}" data-j="${r.n}" class="jd-c">${o.adm ? '<span class="jd-plus">' + jdSvg('plus') + '</span>' : ''}</td>`;
     }
     h += '</tr>';
@@ -20537,8 +20538,8 @@ function jdMatriksHtml(o) {
       if (list.length) {
         const s = list[0]; let p = Math.max(1, Math.min(s.p, jam.length - r.n + 1));
         for (let q = 1; q < p; q++) if (jdTetapTeks(jam, H, r.n + q)) { p = q; break; }
-        skip[k.id] = p - 1; o.rendered.add(s.id);
-        h += `<td rowspan="${p}" data-k="${esc(k.id)}" data-h="${H}" data-j="${r.n}" class="jd-c has">${o.card(s)}</td>`;
+        skip[k.id] = p - 1; const isi = list.filter(x => x === s || jdBedaPekan(x, s)); isi.forEach(x => o.rendered.add(x.id));
+        h += `<td rowspan="${p}" data-k="${esc(k.id)}" data-h="${H}" data-j="${r.n}" class="jd-c has${p > 1 ? ' tinggi' : ''}"><div class="jd-isi">${isi.map(x => o.card(x)).join('')}</div></td>`;
       } else h += `<td data-k="${esc(k.id)}" data-h="${H}" data-j="${r.n}" class="jd-c"><span class="jd-plus">+</span></td>`;
     });
     h += '</tr>';
