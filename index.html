@@ -16016,13 +16016,14 @@ aktif();
 </script>
 <style id="nb-css">
 /* ===== KABAR TERBARU: BUKU JURNAL (beranda). Bergaya buku bercincin dengan bingkai biru muda.
-   Berbagi satu baris dengan "Jalur Kampus": buku di kolom lebar, Jalur Kampus di kolom sempit.
+   Dibalik lewat panah di dalam buku (tidak mengunci gulir halaman). Berbagi satu baris dengan "Jalur Kampus": buku di kolom lebar, Jalur Kampus di kolom sempit.
    Hapus include_('KabarBukuUI') dan kembalikan include_('KabarBannerUI') untuk memakai banner gelap. ===== */
 .kbrow{--nb-top:calc(var(--tp-tinggi,66px) + 10px);display:grid;grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);gap:0 30px;align-items:start}
 .kbmain,.kbside{min-width:0}
-.kbside{position:sticky;top:var(--nb-top)}
+.kbside{align-self:start}
 .kbrow .hmshead h2{font-size:clamp(24px,2.5vw,34px)}
 .kb-gone{display:none!important}
+.hmband>.sec:has(>.kbrow){padding-bottom:24px}
 @media(min-width:981px){
   .kbside .hmsl{grid-template-columns:1fr;min-height:0}
   .kbside .hmsl .im{min-height:170px}
@@ -16034,12 +16035,10 @@ aktif();
 }
 @media(max-width:980px){.kbrow{grid-template-columns:1fr}.kbside{position:static;margin-top:44px}}
 
-.nb{--nb-ink:var(--ink,#17343b);--nb-top:calc(var(--tp-tinggi,66px) + 10px);--stop:calc(var(--nb-top) + var(--kbh,0px))}
-.nb-run{position:relative;height:340vh}
-.nb-stage{position:sticky;top:var(--stop);height:calc(100vh - var(--stop) - 14px);min-height:440px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;perspective:2600px;perspective-origin:50% 40%;overflow:hidden;padding:8px 8px 0;
-  --vh-bh:calc(100vh - var(--stop) - 96px);
+.nb{--nb-ink:var(--ink,#17343b)}
+.nb-stage{position:relative;display:flex;justify-content:center;perspective:2600px;perspective-origin:50% 40%;padding:0 0 26px;
   --pm:calc((var(--hw,900px) - 28px) / 2);
-  --bh:min(var(--vh-bh),640px,calc(var(--pm) / .7));
+  --bh:min(max(360px,calc(100vh - 180px)),640px,calc(var(--pm) / .7));
   --pw:min(calc(var(--bh) * .76),var(--pm))}
 .nb-book{position:relative;flex:none;width:calc(var(--pw) * 2);height:var(--bh);transform:translateX(var(--sx,0px))}
 .nb-sh{position:absolute;left:var(--shl,50%);right:3%;bottom:-18px;height:34px;background:radial-gradient(ellipse at center,rgba(6,66,72,.34),transparent 70%);filter:blur(7px)}
@@ -16104,15 +16103,16 @@ aktif();
 .nb-cover .lb strong{display:block;font-size:2em;line-height:1.1;margin:.3em 0 .25em;font-weight:800;letter-spacing:-.02em}
 .nb-cover .lb span{display:block;font-size:.9em;color:#52696d;border-top:2px dotted rgba(23,52,59,.25);margin-top:.7em;padding-top:.55em}
 .nb-cover .hi{position:absolute;left:0;right:0;bottom:8%;margin:0;text-align:center;font-size:.82em;color:#fff;text-shadow:0 1px 6px rgba(6,66,72,.5);z-index:2}
-/* panel bawah */
-.nb-bar{display:flex;align-items:center;gap:12px;color:#4e6a68;font-size:14px}
-.nb-nv{width:34px;height:34px;border-radius:50%;border:1px solid #c7ddd8;background:#fff;color:var(--deep,#085c64);font-size:19px;line-height:1;cursor:pointer;box-shadow:0 5px 12px -8px rgba(6,66,72,.6)}
-.nb-nv:hover:not(:disabled){background:var(--teal,#0b7c84);color:#fff;border-color:var(--teal,#0b7c84)}.nb-nv:disabled{opacity:.35;cursor:default}
-.nb-ind{min-width:5.5em;text-align:center;font-weight:600}
-.nb-hint{opacity:var(--hi,1);transition:opacity .3s}
-.nb.rm .nb-run{height:auto}.nb.rm .nb-stage{position:relative;top:0;height:auto;min-height:0;padding:10px 8px 4px;overflow:visible}.nb.rm .nb-hint{display:none}
+/* navigator di dalam buku */
+.nb-go{position:absolute;bottom:20px;z-index:95;width:38px;height:38px;border-radius:50%;border:1px solid rgba(11,124,132,.28);background:#fff;color:var(--deep,#085c64);font-size:22px;line-height:1;padding:0;cursor:pointer;display:grid;place-items:center;box-shadow:0 8px 16px -10px rgba(6,66,72,.7);transition:background .2s,color .2s,opacity .2s}
+.nb-go.p{left:22px;opacity:var(--ro,0)}.nb-go.n{right:22px}
+.nb-go:hover:not(:disabled){background:var(--teal,#0b7c84);color:#fff;border-color:var(--teal,#0b7c84)}
+.nb-go:disabled{opacity:.3;cursor:default;pointer-events:none}
+.nb-go.p:disabled{opacity:0}
+.nb-go:focus-visible{outline:2px solid var(--teal,#0b7c84);outline-offset:2px}
+.nb-ind{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:720px){
-  .nb-stage{--pm:calc(var(--hw,340px) - 16px);--bh:min(var(--vh-bh),600px,calc(var(--pm) / .66));--pw:min(calc(var(--bh) * .76),var(--pm))}
+  .nb-stage{--pm:calc(var(--hw,340px) - 16px);--bh:min(max(380px,calc(100vh - 200px)),600px,calc(var(--pm) / .66));--pw:min(calc(var(--bh) * .76),var(--pm))}
   .nb-book{width:var(--pw)}
   .nb-base.l{display:none}.nb-base.r{left:0}.nb-leaf{left:0}
   .nb-ring{display:none}
@@ -16120,7 +16120,7 @@ aktif();
   .d-only{display:none}.m-only{display:block}
   .pc.pm{gap:.7em;padding:6% 7% 5%}
   .pm .nb-ph{width:62%}
-  .nb-hint{display:none}
+  .nb-go{bottom:16px}.nb-go.p{left:16px}.nb-go.n{right:16px}
 }
 </style>
 <script id="nb-js">
@@ -16132,9 +16132,8 @@ aktif();
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=x=>x*x*(3-2*x);
   const RM=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
   const MOB=()=>!!(window.matchMedia&&matchMedia('(max-width:720px)').matches);
-  const HOLD_A=.45,HOLD_B=.7;                       // jeda sampul tertutup / jeda halaman terakhir (dalam satuan halaman)
   const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-  const S={n:0,sig:'',t:0,raf:0,cnt:-1};
+  const S={n:0,sig:'',t:0,goal:0,ts:0,raf:0,cnt:-1};
   const ARW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
   const SUN='<svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="#ffc83d" stroke="#f5a623" stroke-width="1.3"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8" stroke="#f5a623" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
@@ -16178,7 +16177,7 @@ aktif();
     const d=new Date();
     return `<div class="nb-face f nb-cover" role="button" tabindex="0" aria-label="Buka buku kabar terbaru"><i class="rg" style="top:14%"></i><i class="rg" style="top:50%"></i><i class="rg" style="top:88%"></i>
       <div class="lb"><small>ABCD initiative</small><strong>Kabar Terbaru</strong><span>Edisi ${BLN[d.getMonth()]} ${d.getFullYear()}</span></div>
-      <p class="hi">Klik atau gulir untuk membuka</p></div>`;
+      <p class="hi">Klik untuk membuka buku</p></div>`;
   }
 
   function bangun(L){
@@ -16189,30 +16188,16 @@ aktif();
       const back=k<N?muka('L','<div class="d-only">'+H[k].L+'</div>'):muka('L','');
       leaves+=`<div class="nb-leaf" data-k="${k}">${front}${back}</div>`;
     }
-    return `<div class="nb"><div class="nb-run"><div class="nb-stage">
-      <div class="nb-book"><div class="nb-sh"></div><div class="nb-base l"></div><div class="nb-base r"></div>${leaves}<i class="nb-ring" style="top:14%"></i><i class="nb-ring" style="top:50%"></i><i class="nb-ring" style="top:88%"></i></div>
-      <div class="nb-bar"><button type="button" class="nb-nv p" aria-label="Halaman sebelumnya">&#8249;</button><span class="nb-ind" aria-live="polite">Sampul</span><button type="button" class="nb-nv n" aria-label="Halaman berikutnya">&#8250;</button><span class="nb-hint">Gulir ke bawah untuk membuka halaman</span></div>
-    </div></div></div>`;
+    return `<div class="nb"><div class="nb-stage">
+      <div class="nb-book"><div class="nb-sh"></div><div class="nb-base l"></div><div class="nb-base r"></div>${leaves}<i class="nb-ring" style="top:14%"></i><i class="nb-ring" style="top:50%"></i><i class="nb-ring" style="top:88%"></i>
+        <button type="button" class="nb-go p" aria-label="Halaman sebelumnya">&#8249;</button><button type="button" class="nb-go n" aria-label="Halaman berikutnya">&#8250;</button></div>
+      <span class="nb-ind" aria-live="polite">Sampul</span>
+    </div></div>`;
   }
 
   const q=s=>host.querySelector(s);
-  function ukur(){            // lebar kolom buku + tinggi judul yang menempel (agar buku mulai tepat di bawahnya)
-    const row=host.closest('.kbrow'),hd=row&&row.querySelector('.kbmain>.hmshead');
-    if(row&&hd){const cs=getComputedStyle(hd);row.style.setProperty('--kbh',(cs.position==='sticky'?Math.round(hd.offsetHeight+(parseFloat(cs.marginBottom)||0)):0)+'px')}
+  function ukur(){            // lebar kolom buku, dipakai CSS agar buku mengisi kolom
     const nb=q('.nb'),w=host.clientWidth;if(nb&&w)nb.style.setProperty('--hw',w+'px');
-  }
-  function atur(){            // tinggi runway gulir
-    ukur();
-    const run=q('.nb-run'),st=q('.nb-stage');if(!run||!st||S.rm)return;
-    run.style.height=Math.round(st.offsetHeight+(S.n+HOLD_A+HOLD_B)*innerHeight*.55)+'px';
-  }
-  function target(){
-    if(S.rm)return S.t;
-    const run=q('.nb-run'),st=q('.nb-stage');if(!run||!st||!host.offsetParent)return S.t;
-    const r=run.getBoundingClientRect(),top=parseFloat(getComputedStyle(st).top)||0,range=run.offsetHeight-st.offsetHeight;
-    if(range<=0)return 0;
-    const p=clamp((top-r.top)/range,0,1);
-    return clamp(p*(S.n+HOLD_A+HOLD_B)-HOLD_A,0,S.n);
   }
   function terapkan(t){
     const book=q('.nb-book');if(!book)return;
@@ -16228,7 +16213,6 @@ aktif();
     book.style.setProperty('--ro',clamp((open-.35)/.4,0,1).toFixed(2));
     const bl=q('.nb-base.l');if(bl)bl.style.opacity=open>.5?'1':'0';
     book.style.setProperty('--shl',(MOB()?3:50-47*open).toFixed(1)+'%');
-    const nb=q('.nb');if(nb)nb.style.setProperty('--hi',t<.03?'1':'0');
     if(cnt!==S.cnt){S.cnt=cnt;arus(cnt)}
   }
   function arus(c){          // halaman yang sedang tampil: hanya tautannya yang bisa difokus
@@ -16237,23 +16221,21 @@ aktif();
       lf.querySelectorAll('.nb-face.b a').forEach(a=>{a.tabIndex=(k===c-1)?0:-1});
       const cv=lf.querySelector('.nb-cover');if(cv)cv.tabIndex=c===0?0:-1;
     });
-    const ind=q('.nb-ind');if(ind)ind.textContent=c===0?'Sampul':c+' / '+S.n;
-    const p=q('.nb-nv.p'),n=q('.nb-nv.n');if(p)p.disabled=c<=0;if(n)n.disabled=c>=S.n;
   }
-  function putar(){
-    S.raf=0;
-    const tg=target();S.t+=(tg-S.t)*.15;if(Math.abs(tg-S.t)<.0006)S.t=tg;
-    terapkan(S.t);
-    if(S.t!==tg)S.raf=requestAnimationFrame(putar);
+  function nav(){            // status tombol panah + teks untuk pembaca layar
+    const p=q('.nb-go.p'),n=q('.nb-go.n'),ind=q('.nb-ind');
+    if(p)p.disabled=S.goal<=0;if(n)n.disabled=S.goal>=S.n;
+    if(ind)ind.textContent=S.goal===0?'Sampul':'Kabar '+S.goal+' dari '+S.n;
   }
-  const minta=()=>{if(!S.raf&&host.offsetParent)S.raf=requestAnimationFrame(putar)};
-  function ke(c){             // lompat ke halaman c (0 = sampul)
-    c=clamp(c,0,S.n);
-    if(S.rm){S.t=c;terapkan(c);return}
-    const run=q('.nb-run'),st=q('.nb-stage');if(!run||!st)return;
-    const r=run.getBoundingClientRect(),top=parseFloat(getComputedStyle(st).top)||0,range=run.offsetHeight-st.offsetHeight;
-    const p=(c+HOLD_A)/(S.n+HOLD_A+HOLD_B);
-    scrollTo({top:scrollY+r.top-top+p*range,behavior:'smooth'});
+  function jalan(ts){         // animasi membalik halaman (tanpa terkait gulir halaman)
+    S.raf=0;const dt=S.ts?Math.min(50,ts-S.ts):16;S.ts=ts;const d=S.goal-S.t;
+    if(Math.abs(d)<.0005){S.t=S.goal;S.ts=0;terapkan(S.t);return}
+    S.t+=clamp(d,-dt/650,dt/650);terapkan(S.t);S.raf=requestAnimationFrame(jalan);
+  }
+  function ke(c){             // pergi ke halaman c (0 = sampul)
+    S.goal=clamp(c,0,S.n);nav();
+    if(S.rm){S.t=S.goal;terapkan(S.t);return}
+    if(!S.raf){S.ts=0;S.raf=requestAnimationFrame(jalan)}
   }
 
   function render(){
@@ -16263,26 +16245,30 @@ aktif();
     S.sig=sig;S.n=L.length;S.cnt=-1;S.rm=RM();
     if(!L.length){host.innerHTML='<div class="empty">Belum ada artikel. Admin dapat menulisnya dari dashboard.</div>';return}
     host.innerHTML=bangun(L);
-    const nb=q('.nb');if(S.rm)nb.classList.add('rm');
-    ukur();atur();S.t=S.rm?1:target();terapkan(S.t);
+    S.goal=clamp(S.goal,0,S.n);S.t=S.goal;
+    ukur();terapkan(S.t);nav();
   }
 
   host.addEventListener('click',e=>{
-    if(e.target.closest('.nb-nv.p')){ke(S.cnt-1);return}
-    if(e.target.closest('.nb-nv.n')){ke(S.cnt+1);return}
-    if(e.target.closest('.nb-cover')&&S.cnt===0)ke(1)});
-  host.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.nb-cover')){e.preventDefault();ke(1)}});
-  addEventListener('scroll',minta,{passive:true});
-  addEventListener('resize',()=>{atur();minta()});
-  addEventListener('hashchange',()=>setTimeout(()=>{atur();minta()},50));
-  if(window.ResizeObserver){let lw=0;new ResizeObserver(()=>{const w=host.clientWidth;if(w===lw)return;lw=w;atur();minta()}).observe(host)}
+    if(e.target.closest('.nb-go.p')){ke(S.goal-1);return}
+    if(e.target.closest('.nb-go.n')){ke(S.goal+1);return}
+    if(e.target.closest('.nb-cover')&&S.goal===0)ke(1)});
+  host.addEventListener('keydown',e=>{
+    if((e.key==='Enter'||e.key===' ')&&e.target.closest('.nb-cover')){e.preventDefault();ke(1);return}
+    if(e.key==='ArrowRight'){ke(S.goal+1)}else if(e.key==='ArrowLeft'){ke(S.goal-1)}});
+  let sx=0,sy=0;               // sapuan jari di layar sentuh
+  host.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
+  host.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)ke(S.goal+(dx<0?1:-1))},{passive:true});
+  addEventListener('resize',()=>{ukur();terapkan(S.t)});
+  if(window.ResizeObserver){let lw=0;new ResizeObserver(()=>{const w=host.clientWidth;if(w===lw)return;lw=w;ukur();terapkan(S.t)}).observe(host)}
 
   if(typeof homeRails==='function'&&!homeRails._nb){
     const asli=homeRails;
     homeRails=function(){
       const sd=document.getElementById('kbSide');if(sd)sd.innerHTML='';   // buang Jalur Kampus lama sebelum digambar ulang
       const r=asli.apply(this,arguments);
-      try{const g=document.getElementById('homeGrid');if(g)g.innerHTML='';pindah();render();atur();minta()}catch(e){console.error(e)}
+      try{const g=document.getElementById('homeGrid');if(g)g.innerHTML='';pindah();render();ukur()}catch(e){console.error(e)}
       return r};
     homeRails._nb=1;
   }
@@ -20094,7 +20080,12 @@ table.jd-grid:not(.jd-mx){min-width:0}
    w   = daftar kotak jadwal [{id,k,h,j,p,jn,jd,m,g,r,c}] */
 const JD_JEN = ['SMP', 'SMA'];
 const JD_H = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-const jdTumpang = (a, b) => a.h === b.h && a.j < b.j + b.p && b.j < a.j + a.p;
+/* Selang-seling: pk 1/2 = hanya pekan ganjil/genap (dihitung dari Senin), 0 = tiap pekan. */
+const jdPekan = tgl => (Math.floor((Date.parse(tgl + 'T00:00:00Z') / 864e5 + 3) / 7) % 2) + 1;
+const jdAktif = (s, tgl) => !s.pk || s.pk === jdPekan(tgl);
+const jdBedaPekan = (a, b) => !!a.pk && !!b.pk && a.pk !== b.pk;
+const jdTagPekan = s => !s.pk ? '' : jdAktif(s, jdFmt(new Date())) ? '\u21c4 pekan ini' : '\u21c4 pekan depan';
+const jdTumpang = (a, b) => !jdBedaPekan(a, b) && a.h === b.h && a.j < b.j + b.p && b.j < a.j + a.p;
 /* ---- jenjang dan jam sebenarnya ----
    ctx.jamJ = { SMP:[jam], SMA:[jam] }, ctx.jenK = { kelasId: 'SMP'|'SMA' }. Jam ke-N di SMP dan SMA BUKAN jam yang sama:
    kotak di jenjang yang sama dibandingkan menurut nomor jam, kotak di jenjang berbeda menurut jam mulai-selesai sebenarnya. */
@@ -20115,7 +20106,7 @@ function jdTumpangC(ctx, a, b) {
 const jdPukul = (ctx, o) => { const jam = jdJamOf(ctx, o.k), a = jam.find(x => x.n === o.j), b = jam.find(x => x.n === o.j + o.p - 1); return a && b ? a.mulai + '–' + b.selesai : 'jam ' + o.j; };
 /* semua pasangan kotak: guru yang sama, jenjang berbeda, jam sebenarnya bersinggungan */
 function jdLintas(ctx, w) {
-  const out = [], per = {}; w.forEach(o => { if (o.g) (per[o.g] = per[o.g] || []).push(o); });
+  const out = [], per = {}; w.forEach(o => { jdGs(o.g).forEach(g => (per[g] = per[g] || []).push(o)); });
   Object.keys(per).forEach(g => { const a = per[g]; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const x = a[i], y = a[j]; if (jdGrup(ctx, x.k) !== jdGrup(ctx, y.k) && jdTumpangC(ctx, x, y)) out.push({ g: g, a: x, b: y }); } });
   return out.sort((p, q) => p.a.h - q.a.h || (jdSpan(ctx, p.a) || { s: 0 }).s - (jdSpan(ctx, q.a) || { s: 0 }).s);
 }
@@ -20128,6 +20119,14 @@ const jdRentang = s => 'jam ' + s.j + (s.p > 1 ? '-' + (s.j + s.p - 1) : '');
 
 /* Memeriksa kotak s bila ditaruh di posisi `to` ({h,j}). abaikan = {id:1} kotak yang dianggap tidak ada (dirinya, atau pasangan tukar).
    opsi.pengampu = periksa juga apakah guru terdaftar sebagai pengampu. Hasil: {bad:[], warn:[], info:[]}. */
+/* Satu kotak bisa diajar beberapa guru: ID disimpan dipisah koma. Satu guru boleh mengajar gabungan beberapa kelas setingkat (mapel sama) pada jam yang sama. */
+const jdGs = g => String(g || '').split(',').filter(Boolean);
+const jdPunya = (g, id) => !!id && jdGs(g).indexOf(id) >= 0;
+const jdIris = (a, b) => jdGs(a).some(x => jdPunya(b, x));
+const jdSatu = ids => Array.from(new Set(ids)).sort().join(',');
+const jdNm = (map, g) => jdGs(g).map(x => map[x]).filter(Boolean).join(' & ');
+const jdGab = (ctx, a, b) => a.k !== b.k && !!ctx.tingkat[a.k] && ctx.tingkat[a.k] === ctx.tingkat[b.k] && a.m === b.m && (!!a.m || a.jd === b.jd);
+const jdUnik = (ctx, list) => list.filter((o, i) => !list.slice(0, i).some(x => x.h === o.h && x.j === o.j && jdGab(ctx, x, o)));
 function jdCek(ctx, w, s, to, abaikan, opsi) {
   const t = Object.assign({}, s, { h: to.h, j: to.j }), R = { bad: [], warn: [], info: [] }, ab = Object.assign({}, abaikan || {}); ab[s.id] = 1;
   const kn = ctx.kelasNama, gn = ctx.guruNama, mn = ctx.mapelNama, nama = o => mn[o.m] || o.jd || 'Kegiatan', hari = JD_H[t.h];
@@ -20140,24 +20139,24 @@ function jdCek(ctx, w, s, to, abaikan, opsi) {
     if (!jdTumpangC(ctx, t, o)) return;
     const lintas = jdGrup(ctx, o.k) !== jenT, ket = nama(o) + ' ' + (kn[o.k] || '') + ' (' + jdJenOf(ctx, o.k) + ') pukul ' + jdPukul(ctx, o);
     if (o.k === t.k) R.bad.push('Kelas ' + (kn[t.k] || '') + ' sudah ada ' + nama(o) + ' di ' + jdRentang(o));
-    else if (t.g && o.g === t.g) {
-      if (lintas) R.warn.push((gn[t.g] || 'Guru') + ' bentrok lintas ' + (jdJenOf(ctx, o.k) !== jdJenOf(ctx, t.k) ? 'jenjang' : 'susunan jam') + ': pada jam ini juga mengajar ' + ket);
-      else R.bad.push((gn[t.g] || 'Guru') + ' sedang mengajar ' + nama(o) + ' di ' + (kn[o.k] || '') + ' (' + jdRentang(o) + ')');
+    else if (jdIris(t.g, o.g) && !jdGab(ctx, t, o)) {
+      if (lintas) R.warn.push((jdNm(gn, t.g) || 'Guru') + ' bentrok lintas ' + (jdJenOf(ctx, o.k) !== jdJenOf(ctx, t.k) ? 'jenjang' : 'susunan jam') + ': pada jam ini juga mengajar ' + ket);
+      else R.bad.push((jdNm(gn, t.g) || 'Guru') + ' sedang mengajar ' + nama(o) + ' di ' + (kn[o.k] || '') + ' (' + jdRentang(o) + ')');
     }
-    if (t.r && o.r && o.r.toLowerCase() === t.r.toLowerCase() && o.k !== t.k) {
+    if (t.r && o.r && o.r.toLowerCase() === t.r.toLowerCase() && o.k !== t.k && !(jdIris(t.g, o.g) && jdGab(ctx, t, o))) {
       if (lintas) R.warn.push('Ruang ' + t.r + ' juga dipakai ' + ket);
       else R.bad.push('Ruang ' + t.r + ' sedang dipakai ' + (kn[o.k] || '') + ' (' + jdRentang(o) + ')');
     }
   });
   if (R.bad.length) return R;
   if (t.g) {   // beban guru pada hari itu (semua jenjang dijumlahkan)
-    const hariIni = lain.filter(o => o.g === t.g && o.h === t.h), total = hariIni.reduce((a, o) => a + o.p, t.p);
-    if (total > ctx.maksJam) R.warn.push((gn[t.g] || 'Guru') + ' jadi mengajar ' + total + ' jam pada hari ' + hari + (hariIni.some(o => jdGrup(ctx, o.k) !== jenT) ? ' (termasuk kelas di jenjang atau jam lain)' : '') + ' (batas nyaman ' + ctx.maksJam + ')');
+    const hariIni = jdUnik(ctx, lain.filter(o => jdIris(t.g, o.g) && o.h === t.h && !jdGab(ctx, t, o))), total = hariIni.reduce((a, o) => a + o.p, t.p);
+    if (total > ctx.maksJam) R.warn.push((jdNm(gn, t.g) || 'Guru') + ' jadi mengajar ' + total + ' jam pada hari ' + hari + (hariIni.some(o => jdGrup(ctx, o.k) !== jenT) ? ' (termasuk kelas di jenjang atau jam lain)' : '') + ' (batas nyaman ' + ctx.maksJam + ')');
     const jamSet = new Set(); for (let n = t.j; n < t.j + t.p; n++) jamSet.add(n);
     hariIni.filter(o => jdGrup(ctx, o.k) === jenT).forEach(o => { for (let n = o.j; n < o.j + o.p; n++) jamSet.add(n); });
     const urut = Array.from(jamSet).sort((a, b) => a - b); let run = 1, maks = 1;
     for (let i = 1; i < urut.length; i++) { run = urut[i] === urut[i - 1] + 1 ? run + 1 : 1; if (run > maks) maks = run; }
-    if (maks >= 4) R.warn.push((gn[t.g] || 'Guru') + ' mengajar ' + maks + ' jam berturut-turut tanpa jeda pada hari ' + hari);
+    if (maks >= 4) R.warn.push((jdNm(gn, t.g) || 'Guru') + ' mengajar ' + maks + ' jam berturut-turut tanpa jeda pada hari ' + hari);
   }
   if (t.m && (t.jn === 'Pelajaran' || t.jn === 'Tambahan')) {   // mapel yang sama di kelas dan hari yang sama
     const sm = lain.filter(o => o.k === t.k && o.h === t.h && o.m === t.m && (o.jn === 'Pelajaran' || o.jn === 'Tambahan'));
@@ -20168,10 +20167,10 @@ function jdCek(ctx, w, s, to, abaikan, opsi) {
     }
   }
   (ctx.ujian || []).filter(u => u.k === t.k && u.h === t.h).slice(0, 2).forEach(u => R.warn.push('Ada ujian "' + u.judul + '" kelas ini pada ' + u.tgl + ' (hari ' + hari + ')'));
-  if (opsi && opsi.pengampu && t.g && t.m && ctx.pengampu.length && !ctx.pengampu.some(x => x.g === t.g && x.m === t.m && x.k === t.k))
-    R.warn.push((gn[t.g] || 'Guru') + ' belum terdaftar sebagai pengampu ' + (mn[t.m] || 'mapel ini') + ' di ' + (kn[t.k] || 'kelas ini') + ' (menu Pengampu Mapel)');
-  const info = []; if (t.g && gn[t.g]) info.push(gn[t.g]);
-  ctx.wali.filter(x => x.k === t.k && x.g !== t.g).forEach(x => { if (gn[x.g]) info.push(gn[x.g] + ' (wali kelas)'); });
+  if (opsi && opsi.pengampu && t.g && t.m && ctx.pengampu.length && jdGs(t.g).some(g => !ctx.pengampu.some(x => x.g === g && x.m === t.m && x.k === t.k)))
+    R.warn.push((jdNm(gn, t.g) || 'Guru') + ' belum terdaftar sebagai pengampu ' + (mn[t.m] || 'mapel ini') + ' di ' + (kn[t.k] || 'kelas ini') + ' (menu Pengampu Mapel)');
+  const info = []; if (jdNm(gn, t.g)) info.push(jdNm(gn, t.g));
+  ctx.wali.filter(x => x.k === t.k && !jdPunya(t.g, x.g)).forEach(x => { if (gn[x.g]) info.push(gn[x.g] + ' (wali kelas)'); });
   if (info.length) R.info.push('Perlu diberi tahu: ' + info.join(', '));
   return R;
 }
@@ -20184,7 +20183,7 @@ function jdEvalCell(ctx, w, s, h, j) {
   const tolak = teks => ({ lv: 'bad', R: { bad: [teks], warn: [], info: [] }, swap: null });
   if (s.lk) return tolak('Kotak ini dikunci oleh kurikulum');
   const t = { h: h, j: j, p: s.p, k: s.k };
-  const occ = w.filter(o => o.id !== s.id && jdTumpangC(ctx, t, o) && (o.k === s.k || (s.g && o.g === s.g && jdGrup(ctx, o.k) === jdGrup(ctx, s.k))));
+  const occ = w.filter(o => o.id !== s.id && jdTumpangC(ctx, t, o) && (o.k === s.k || (jdIris(s.g, o.g) && !jdGab(ctx, s, o) && jdGrup(ctx, o.k) === jdGrup(ctx, s.k))));
   if (occ.length === 1 && occ[0].h === h && occ[0].j === j && occ[0].p === s.p) {
     if (occ[0].lk) return tolak('Kotak di tujuan dikunci oleh kurikulum, tidak bisa ditukar');
     const o = occ[0], r1 = jdCek(ctx, w, s, { h: h, j: j }, { [o.id]: 1 });
@@ -20219,12 +20218,12 @@ const jdLiburKelas = (list, tgl, k, jenjang) => (list || []).find(x => x.dari <=
 function jdKandidat(ctx, w, ubah, slot, pilih) {
   const out = [];
   ctx.guru.forEach(g => {
-    if (g.id === slot.g) return;
-    if (w.some(o => o.g === g.id && jdTumpangC(ctx, o, slot))) return;   // termasuk guru yang sedang mengajar di jenjang lain pada jam sebenarnya yang sama
+    if (jdPunya(slot.g, g.id)) return;
+    if (w.some(o => jdPunya(o.g, g.id) && jdTumpangC(ctx, o, slot))) return;   // termasuk guru yang sedang mengajar di jenjang lain pada jam sebenarnya yang sama
     if (ubah.some(u => u.ganti === g.id && jdTumpangC(ctx, { h: slot.h, k: u.k, j: u.j, p: u.p }, slot))) return;
     if (pilih.some(x => x.ganti === g.id && jdTumpangC(ctx, x, slot))) return;
-    const sama = ctx.pengampu.some(x => x.g === g.id && x.m === slot.m), kelas = ctx.pengampu.some(x => x.g === g.id && x.k === slot.k);
-    const beban = w.filter(o => o.g === g.id && o.h === slot.h).reduce((a, o) => a + o.p, 0) + ubah.filter(u => u.ganti === g.id).reduce((a, u) => a + u.p, 0);
+    const sama = ctx.pengampu.some(x => jdPunya(x.g, g.id) && x.m === slot.m), kelas = ctx.pengampu.some(x => jdPunya(x.g, g.id) && x.k === slot.k);
+    const beban = w.filter(o => jdPunya(o.g, g.id) && o.h === slot.h).reduce((a, o) => a + o.p, 0) + ubah.filter(u => u.ganti === g.id).reduce((a, u) => a + u.p, 0);
     out.push({ id: g.id, nama: g.nama, sama: sama, kelas: kelas, beban: beban, skor: (sama ? 0 : kelas ? 10 : 20) + beban });
   });
   return out.sort((a, b) => a.skor - b.skor || a.nama.localeCompare(b.nama));
@@ -20234,7 +20233,7 @@ function jdKandidat(ctx, w, ubah, slot, pilih) {
    Hasil per guru: {id, nama, total, bolong, hari:{h:{jp, bolong, urut}}, padat:[alasan], jeda:[alasan], sedikit}.
    urut = jam terbanyak tanpa jeda. bolong = jam pelajaran kosong di antara jam mengajar pertama dan terakhir (kegiatan tetap tidak dihitung). */
 function jdHitungBeban(ctx, w) {
-  const per = {}; w.forEach(o => { if (o.g) (per[o.g] = per[o.g] || []).push(o); });
+  const per = {}; w.forEach(o => { jdGs(o.g).forEach(g => (per[g] = per[g] || []).push(o)); });
   const rows = ctx.guru.map(g => {
     const x = { id: g.id, nama: g.nama, total: 0, bolong: 0, hari: {}, padat: [], jeda: [], sedikit: false };
     for (let h = 1; h <= 6; h++) {
@@ -20277,7 +20276,7 @@ function jdKebutuhan(ctx, w, kelas, pengampu, target) {
   return kelas.map(k => {
     const ms = new Set(); pengampu.forEach(x => { if (x.k === k.id) ms.add(x.m); }); w.forEach(o => { if (o.k === k.id && o.jn === 'Pelajaran' && o.m) ms.add(o.m); });
     const rows = Array.from(ms).map(m => {
-      const tp = +target[jdTKey(k, m)] || 0, real = w.filter(o => o.k === k.id && o.m === m && o.jn === 'Pelajaran').reduce((a, o) => a + o.p, 0);
+      const tp = +target[jdTKey(k, m)] || 0, real = w.filter(o => o.k === k.id && o.m === m && o.jn === 'Pelajaran').reduce((a, o) => a + (o.pk ? o.p / 2 : o.p), 0);
       const gs = Array.from(new Set(pengampu.filter(x => x.k === k.id && x.m === m).map(x => x.g)));
       return { k: k.id, m: m, nama: ctx.mapelNama[m] || m, tp: tp, real: real, sisa: tp ? tp - real : 0, gs: gs, st: !tp ? 'belum' : real < tp ? 'kurang' : real > tp ? 'lebih' : 'pas' };
     }).sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
@@ -20299,7 +20298,7 @@ function jdSusunOto(ctx, w0, keb, opsi) {
   let berisiko = 0;
   tugas.forEach(t => {
     const jamK = jdJamOf(ctx, t.k); let best = null;
-    (t.gs.length ? t.gs : ['']).forEach(g => {
+    (t.gs.length ? [jdSatu(t.gs)] : ['']).forEach(g => {
       const s = { id: '__oto', k: t.k, h: 1, j: 1, p: t.p, jn: 'Pelajaran', jd: '', m: t.m, g: g, r: '', c: '', lk: 0 };
       for (let h = 1; h <= hariMaks; h++) {
         const harian = w.filter(o => o.k === t.k && o.h === h).reduce((a, o) => a + o.p, 0);
@@ -20328,7 +20327,7 @@ const jdFmt = d => d.getFullYear() + '-' + jdPad(d.getMonth() + 1) + '-' + jdPad
 const jdHariTgl = t => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || ''); if (!m) return -1; const d = new Date(+m[1], +m[2] - 1, +m[3]); return d.getMonth() !== +m[2] - 1 ? -1 : d.getDay(); };
 const jdTglIndo = t => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || ''); return m ? JD_H[jdHariTgl(t)] + ', ' + (+m[3]) + ' ' + JD_BLN[+m[2] - 1] + ' ' + m[1] : (t || ''); };
 function jdBesok() { const d = new Date(); do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0); return jdFmt(d); }
-const jdMapel = id => (JD.ctx.mapelNama[id] || ''), jdGuru = id => (JD.ctx.guruNama[id] || ''), jdKelas = id => (JD.ctx.kelasNama[id] || '');
+const jdMapel = id => (JD.ctx.mapelNama[id] || ''), jdGuru = id => jdNm(JD.ctx.guruNama, id), jdKelas = id => (JD.ctx.kelasNama[id] || '');
 const jdJudul = s => s.jn === 'Pelajaran' ? (jdMapel(s.m) || 'Pelajaran') : (s.jd || jdMapel(s.m) || s.jn);
 const jdById = id => JD.w.find(x => x.id === id);
 const jdJenAda = () => JD_JEN.filter(j => JD.d.kelas.some(k => k.jenjang === j));
@@ -20339,9 +20338,9 @@ const jdWaktuJam = (jam, j, p) => { const a = jam.find(x => x.n === j), b = jam.
 function jdBuatCtx(d) {
   const kn = {}, gn = {}, mn = {}; d.kelas.forEach(k => kn[k.id] = k.nama); d.guru.forEach(g => gn[g.id] = g.nama); d.mapel.forEach(m => mn[m.id] = m.nama);
   const jenK = {}; d.kelas.forEach(k => jenK[k.id] = k.jenjang);
-  return { jam: (d.jamJ && d.jamJ[JD.jen]) || [], jamJ: d.jamJ || {}, jamK: d.jamK || {}, jenK: jenK, kelasNama: kn, guruNama: gn, mapelNama: mn, pengampu: d.pengampu, wali: d.wali, ujian: d.ujian, maksJam: 6, guru: d.guru };
+  return { jam: (d.jamJ && d.jamJ[JD.jen]) || [], jamJ: d.jamJ || {}, jamK: d.jamK || {}, jenK: jenK, kelasNama: kn, guruNama: gn, mapelNama: mn, pengampu: d.pengampu, tingkat: Object.fromEntries(d.kelas.map(k => [k.id, k.tingkat])), wali: d.wali, ujian: d.ujian, maksJam: 6, guru: d.guru };
 }
-const jdBeda = (a, b) => ['k', 'h', 'j', 'p', 'jn', 'jd', 'm', 'g', 'r', 'c'].some(f => String(a[f]) !== String(b[f])) || !a.lk !== !b.lk;
+const jdBeda = (a, b) => ['k', 'h', 'j', 'p', 'jn', 'jd', 'm', 'g', 'r', 'c', 'pk'].some(f => String(a[f] || '') !== String(b[f] || '')) || !a.lk !== !b.lk;
 function jdOps() {
   const ops = [], cm = {}; JD.w.forEach(o => { cm[o.id] = o; });
   Object.keys(JD.base).forEach(id => { if (!cm[id]) ops.push(Object.assign({ op: 'del', id: id }, JD.base[id].lk ? { buka: 1 } : {})); });
@@ -20457,7 +20456,7 @@ function jdPasang(d) {
 function jdPastikanSel() {
   const d = JD.d;
   if (JD.view === 'kelas') { const ks = jdKelasJen(); if (!ks.some(k => k.id === JD.sel)) JD.sel = ks.length ? ks[0].id : ''; }
-  else if (JD.view === 'guru') { if (!d.guru.some(g => g.id === JD.sel)) { const g = d.guru.find(g => JD.w.some(s => s.g === g.id)) || d.guru[0]; JD.sel = g ? g.id : ''; } }
+  else if (JD.view === 'guru') { if (!d.guru.some(g => g.id === JD.sel)) { const g = d.guru.find(g => JD.w.some(s => jdPunya(s.g, g.id))) || d.guru[0]; JD.sel = g ? g.id : ''; } }
 }
 /* 5 tab utama; tab yang isinya lebih dari satu menampilkan pilihan di bawahnya. Kunci halaman (papan, cek, dst.) tidak berubah. */
 const JD_GRUP = [
@@ -20554,7 +20553,7 @@ const jdNama = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0,
 function jdLihat() {
   if (JD.view === 'kelas') return JD.w.filter(s => s.k === JD.sel);
   if (JD.view === 'semua') return JD.w.filter(s => jdJenOf(JD.ctx, s.k) === JD.jen && !jdKhusus(JD.ctx, s.k) && s.h === JD.hari);
-  return JD.w.filter(s => s.g === JD.sel && jdJenOf(JD.ctx, s.k) === JD.jen && !jdKhusus(JD.ctx, s.k));
+  return JD.w.filter(s => jdPunya(s.g, JD.sel) && jdJenOf(JD.ctx, s.k) === JD.jen && !jdKhusus(JD.ctx, s.k));
 }
 function jdPapan() {
   const d = JD.d;
@@ -20580,13 +20579,13 @@ function jdIsiSel() {
   const d = JD.d, el = $('#jdSel'); if (!el) return;
   el.style.display = JD.view === 'semua' ? 'none' : '';
   el.innerHTML = JD.view === 'kelas' ? jdKelasJen().map(k => `<option value="${esc(k.id)}" ${k.id === JD.sel ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')
-    : JD.view === 'guru' ? d.guru.map(g => { const a = JD.w.filter(s => s.g === g.id), n = j => a.filter(s => jdJenOf(JD.ctx, s.k) === j).reduce((x, s) => x + s.p, 0), sm = n('SMP'), sa = n('SMA');
+    : JD.view === 'guru' ? d.guru.map(g => { const a = jdUnik(JD.ctx, JD.w.filter(s => jdPunya(s.g, g.id))), n = j => a.filter(s => jdJenOf(JD.ctx, s.k) === j).reduce((x, s) => x + s.p, 0), sm = n('SMP'), sa = n('SMA');
       return `<option value="${esc(g.id)}" ${g.id === JD.sel ? 'selected' : ''}>${esc(g.nama)} (${sm + sa} jam${sm && sa ? ': SMP ' + sm + ', SMA ' + sa : sm ? ' SMP' : sa ? ' SMA' : ''})</option>`; }).join('') : '';
   jdIsiChip();
 }
 function jdIsiChip() {
   const el = $('#jdChip'); if (!el) return;
-  if (JD.view === 'kelas') el.innerHTML = jdKelasJen().map(k => { const n = JD.w.filter(s => s.k === k.id).length, rd = JD.w.some(s => s.k === k.id && s.g && JD.w.some(o => o.g === s.g && o.id !== s.id && jdGrup(JD.ctx, o.k) !== jdGrup(JD.ctx, k.id) && jdTumpangC(JD.ctx, s, o)));
+  if (JD.view === 'kelas') el.innerHTML = jdKelasJen().map(k => { const n = JD.w.filter(s => s.k === k.id).length, rd = JD.w.some(s => s.k === k.id && s.g && JD.w.some(o => jdIris(s.g, o.g) && o.id !== s.id && jdGrup(JD.ctx, o.k) !== jdGrup(JD.ctx, k.id) && jdTumpangC(JD.ctx, s, o)));
     return `<a class="${k.id === JD.sel ? 'on' : ''}" onclick="jdSetSel('${esc(k.id)}');jdIsiSel()" title="${jdKhusus(JD.ctx, k.id) ? 'Jam khusus kelas ini' : ''}">${esc(k.nama)}${jdKhusus(JD.ctx, k.id) ? ' \u23F1' : ''}<small>${n}</small>${rd ? '<b class="jd-dot"></b>' : ''}</a>`; }).join('');
   else if (JD.view === 'semua') el.innerHTML = [1, 2, 3, 4, 5, 6].filter(h => h <= jdHariMaks()).map(h => `<a class="${h === JD.hari ? 'on' : ''}" onclick="jdSetHari(${h})">${JD_H[h]}</a>`).join('') + (JD.d.seragam[JD.hari] ? `<span class="jd-sr">Seragam: ${esc(JD.d.seragam[JD.hari])}</span>` : '');
   else el.innerHTML = '';
@@ -20607,7 +20606,7 @@ function jdRedraw() {
   const lihat = jdLihat();
   lihat.forEach(o => {
     const R = jdCek(JD.ctx, JD.w, o, { h: o.h, j: o.j }, {}); if (R.bad.length) JD.konf[o.id] = R.bad[0];
-    if (o.g) { const x = JD.w.filter(y => y.id !== o.id && y.g === o.g && jdGrup(JD.ctx, y.k) !== jdGrup(JD.ctx, o.k) && jdTumpangC(JD.ctx, o, y)); if (x.length) JD.lintas[o.id] = x; }
+    if (o.g) { const x = JD.w.filter(y => y.id !== o.id && jdIris(o.g, y.g) && jdGrup(JD.ctx, y.k) !== jdGrup(JD.ctx, o.k) && jdTumpangC(JD.ctx, o, y)); if (x.length) JD.lintas[o.id] = x; }
   });
   const opt = { jam: JD.view === 'kelas' && JD.sel ? jdJamOf(JD.ctx, JD.sel) : jdJamAktif(), slots: lihat, hari: jdHariMaks(), seragam: JD.d.seragam, card: jdCardAdm, adm: true };
   if (jdHp() && JD.view !== 'semua') opt.satuHari = jdHariPilih(opt.hari);
@@ -20628,14 +20627,14 @@ function jdRedraw() {
 function jdLainDraw() {
   const el = $('#jdLain'); if (!el) return; el.innerHTML = '';
   if (JD.view !== 'guru' || !JD.sel) return;
-  const ctx = JD.ctx, mine = JD.w.filter(s => s.g === JD.sel && jdJenOf(ctx, s.k) === JD.jen && !jdKhusus(ctx, s.k)), grup = [];
+  const ctx = JD.ctx, mine = JD.w.filter(s => jdPunya(s.g, JD.sel) && jdJenOf(ctx, s.k) === JD.jen && !jdKhusus(ctx, s.k)), grup = [];
   JD_JEN.filter(j => j !== JD.jen).forEach(j => {   // jenjang lain (kelas berjam jenjang)
-    const sl = JD.w.filter(s => s.g === JD.sel && jdJenOf(ctx, s.k) === j && !jdKhusus(ctx, s.k)); if (sl.length && (JD.d.jamJ[j] || []).length) grup.push({ judul: j, jam: JD.d.jamJ[j], sl: sl, aksi: `jdSetJen('${j}')`, tombol: 'Atur ' + j });
+    const sl = JD.w.filter(s => jdPunya(s.g, JD.sel) && jdJenOf(ctx, s.k) === j && !jdKhusus(ctx, s.k)); if (sl.length && (JD.d.jamJ[j] || []).length) grup.push({ judul: j, jam: JD.d.jamJ[j], sl: sl, aksi: `jdSetJen('${j}')`, tombol: 'Atur ' + j });
   });
-  const kh = {}; JD.w.filter(s => s.g === JD.sel && jdKhusus(ctx, s.k)).forEach(s => { (kh[s.k] = kh[s.k] || []).push(s); });   // tiap kelas berjam khusus = satu grid sendiri
+  const kh = {}; JD.w.filter(s => jdPunya(s.g, JD.sel) && jdKhusus(ctx, s.k)).forEach(s => { (kh[s.k] = kh[s.k] || []).push(s); });   // tiap kelas berjam khusus = satu grid sendiri
   Object.keys(kh).forEach(k => grup.push({ judul: jdKelas(k) + ' (jam khusus)', jam: jdJamOf(ctx, k), sl: kh[k], aksi: `jdBuka('${esc(kh[k][0].id)}')`, tombol: 'Atur kelas ini' }));
   grup.forEach(g => {
-    const card = s => { const bt = mine.some(o => jdTumpangC(ctx, o, s)) || JD.w.some(o => o.g === JD.sel && o.id !== s.id && jdGrup(ctx, o.k) !== jdGrup(ctx, s.k) && jdJenOf(ctx, o.k) === JD.jen && !jdKhusus(ctx, o.k) && jdTumpangC(ctx, o, s));
+    const card = s => { const bt = mine.some(o => jdTumpangC(ctx, o, s)) || JD.w.some(o => jdPunya(o.g, JD.sel) && o.id !== s.id && jdGrup(ctx, o.k) !== jdGrup(ctx, s.k) && jdJenOf(ctx, o.k) === JD.jen && !jdKhusus(ctx, o.k) && jdTumpangC(ctx, o, s));
       return `<div class="jd-card jn-${s.jn}${bt ? ' lintas' : ''}" style="cursor:default" title="${esc(jdJudul(s) + ' \u2013 ' + jdKelas(s.k) + ' ' + jdPukul(ctx, s))}"><b>${esc(jdNama(jdJudul(s), 22))}</b><small>${esc(jdKelas(s.k))}</small><small class="rg">${esc(jdPukul(ctx, s))}</small>${bt ? '<span class="jd-bd lt">!</span>' : ''}</div>`; };
     const opt = { jam: g.jam, slots: g.sl, hari: jdHariMaks(), seragam: JD.d.seragam, card: card, satuHari: jdHp() ? jdHariPilih(jdHariMaks()) : 0 };
     el.insertAdjacentHTML('beforeend', `<div class="jd-lain"><div class="jd-lain-h"><h4>${esc(jdGuru(JD.sel))} juga mengajar di ${esc(g.judul)}</h4><span class="jd-p">Hanya lihat. Kotak berbingkai kuning bersinggungan dengan jam ${JD.jen} guru ini.</span><button class="btn ghost sm" onclick="${g.aksi}">${esc(g.tombol)}</button></div><div class="jd-gw">${jdGridHtml(opt)}</div></div>`);
@@ -20645,7 +20644,7 @@ function jdCardAdm(s) {
   const sub = JD.view === 'guru' ? jdKelas(s.k) : jdGuru(s.g), bad = JD.konf[s.id], lt = JD.lintas[s.id], tanpa = JD.view !== 'guru' && !s.g && (s.jn === 'Pelajaran' || s.jn === 'Tambahan');
   const ltTeks = lt ? 'Bentrok jam dengan ' + lt.map(o => jdJudul(o) + ' ' + jdKelas(o.k) + ' (' + jdJenOf(JD.ctx, o.k) + ') ' + jdPukul(JD.ctx, o)).join('; ') : '';
   return `<div class="jd-card jn-${s.jn}${JD.pick === s.id ? ' pick' : ''}${bad ? ' konf' : ''}${lt && !bad ? ' lintas' : ''}${s.lk ? ' kunci' : ''}" draggable="${s.lk || jdSentuh() ? 'false' : 'true'}" data-id="${esc(s.id)}" title="${esc(jdJudul(s) + ' \u2013 ' + jdKelas(s.k) + ' \u2013 ' + (jdGuru(s.g) || 'belum ada guru') + (s.lk ? '\nTerkunci' : '') + (bad ? '\n' + bad : '') + (ltTeks ? '\n' + ltTeks : ''))}">
-    <b>${s.lk ? jdSvg('gembok') + ' ' : ''}${esc(jdNama(jdJudul(s), 22))}</b><small${tanpa ? ' class="kos"' : ''}>${esc(sub ? jdNama(sub, 24) : (tanpa ? 'belum ada guru' : ''))}</small>${s.r ? `<small class="rg">${esc(s.r)}</small>` : ''}
+    <b>${s.lk ? jdSvg('gembok') + ' ' : ''}${esc(jdNama(jdJudul(s), 22))}</b>${s.pk ? '<small class="rg">' + jdTagPekan(s) + '</small>' : ''}<small${tanpa ? ' class="kos"' : ''}>${esc(sub ? jdNama(sub, 24) : (tanpa ? 'belum ada guru' : ''))}</small>${s.r ? `<small class="rg">${esc(s.r)}</small>` : ''}
     ${s.jn !== 'Pelajaran' ? `<i>${esc(s.jn)}</i>` : ''}${bad ? '<span class="jd-bd">!</span>' : lt ? '<span class="jd-bd lt">!</span>' : ''}<button class="jd-ed" type="button" aria-label="Ubah" onclick="event.stopPropagation();jdEdit('${esc(s.id)}')">${jdSvg('pensil')}</button></div>`;
 }
 
@@ -20695,6 +20694,7 @@ async function jdTujuan(h, j) {
 function jdPindah(s, h, j, e) {
   jdPush(); const oh = s.h, oj = s.j;
   if (e.swap) { e.swap.h = oh; e.swap.j = oj; }
+  const ps = s.pk && JD.w.find(x => x !== s && x.k === s.k && x.h === oh && x.j === oj && jdBedaPekan(x, s)); if (ps && !ps.lk) { ps.h = h; ps.j = j; }
   s.h = h; s.j = j; if (jdHp()) JD.hari = h;
   JD.last = { teks: jdJudul(s) + ' ' + jdKelas(s.k) + ' dipindah ke ' + JD_H[h] + ' jam ' + j + (e.swap ? ', bertukar dengan ' + jdJudul(e.swap) + ' ' + jdKelas(e.swap.k) : ''), info: e.R.info };
   JD.pick = null; JD.heat = {}; JD.hov = ''; JD.saran = []; jdRedraw();
@@ -20749,15 +20749,19 @@ function jdTambah(h, j, kk) {
   const k = kk || (JD.view === 'kelas' ? JD.sel : ''), g = JD.view === 'guru' ? JD.sel : '';
   JD.ed = { id: '', baru: true, kunci: !!k, k: k, h: h, j: j, p: 1, jn: 'Pelajaran', jd: '', m: '', g: g, r: '', c: '', lk: 0, man: false, gManual: !!g, oto: false }; jdEdForm();
 }
-function jdEdit(id) { const s = jdById(id); if (!s) return; JD.ed = Object.assign({ baru: false, man: !s.m, gManual: false, oto: false }, s); jdEdForm(); }
+function jdEdit(id) { const s = jdById(id); if (!s) return; JD.ed = Object.assign({ baru: false, man: !s.m, gManual: false, oto: false }, s);
+  const q = jdPasangan(s);
+  Object.assign(JD.ed, q ? { m2: q.m, g2: q.g, id2: q.id, ini: jdAktif(s, jdFmt(new Date())) ? '1' : '2' } : { m2: '', g2: '', id2: '', ini: '1' }); jdEdForm(); }
+const jdPasangan = s => s.pk ? JD.w.find(x => x.id !== s.id && x.k === s.k && x.h === s.h && x.j === s.j && jdBedaPekan(x, s)) : null;
+const jdW2 = e => JD.w.filter(x => !e.id2 || x.id !== e.id2);
+function jdKotak2(e) { return e.m2 && !e.man ? { id: e.id2 || '__dua', k: e.k, h: e.h, j: e.j, p: e.p, jn: e.jn, jd: '', m: e.m2, g: e.g2 || '', r: e.r.trim(), c: e.c.trim(), lk: e.lk ? 1 : 0, pk: 3 - e.pk } : null; }
 /* Guru otomatis dari pengampu (menu Pengampu Mapel) untuk mapel + kelas yang dipilih. Bila ada beberapa pengampu, dipilih yang tidak bentrok
    pada jam ini; bila semuanya bentrok, pengampu pertama tetap dipilih supaya bentroknya terlihat jelas di bawah. Pilihan manual Admin tidak ditimpa. */
 function jdEdOto() {
   const e = JD.ed; if (!e.m || !e.k || e.man) return;
   const pk = JD.d.pengampu.filter(x => x.k === e.k && x.m === e.m).map(x => x.g);
-  if (!pk.length || pk.indexOf(e.g) >= 0 || (e.g && e.gManual)) return;
-  const bebas = pk.find(g => !jdCek(JD.ctx, JD.w, Object.assign({}, e, { id: e.id || '__baru', g: g }), { h: e.h, j: e.j }, {}).bad.length);
-  e.g = bebas || pk[0]; e.oto = true;
+  if (!pk.length || e.g === jdSatu(pk) || pk.indexOf(e.g) >= 0 || (e.g && e.gManual)) return;
+  e.g = jdSatu(pk); e.oto = true;
 }
 function jdEdIsi(v) {
   const e = JD.ed;
@@ -20773,8 +20777,9 @@ function jdEdSet(f, v, ulang) {
   if (ulang) jdEdForm(); else jdEdAnalisa();
 }
 function jdEdForm() {
+  const now = jdPekan(jdFmt(new Date())); JD.ed.pk = JD.ed.m2 && !JD.ed.man ? (JD.ed.ini === '2' ? 3 - now : now) : 0;
   const e = JD.ed, d = JD.d, pkM = new Set(d.pengampu.filter(x => x.k === e.k && (!e.m || x.m === e.m)).map(x => x.g));
-  const cekG = g => e.k ? jdCek(JD.ctx, JD.w, Object.assign({}, e, { id: e.id || '__baru', g: g }), { h: e.h, j: e.j }, {}) : { bad: [], warn: [] };
+  const cekG = g => e.k ? jdCek(JD.ctx, jdW2(e), Object.assign({}, e, { id: e.id || '__baru', g: g }), { h: e.h, j: e.j }, {}) : { bad: [], warn: [] };
   const og = (g, tanda) => { const R = tanda ? cekG(g.id) : null, mk = R ? (R.bad.length ? ' — BENTROK: ' + R.bad[0].replace(/^.*? (sedang|sudah) /, '$1 ') : R.warn.length ? ' — ada risiko' : '') : ''; return `<option value="${esc(g.id)}" ${g.id === e.g ? 'selected' : ''}>${esc(g.nama)}${esc(mk.slice(0, 90))}</option>`; };
   const g1 = d.guru.filter(g => pkM.has(g.id)), g2 = d.guru.filter(g => !pkM.has(g.id));
   const mapelKelas = new Set(d.pengampu.filter(x => x.k === e.k).map(x => x.m)), m1 = d.mapel.filter(m => mapelKelas.has(m.id)), m2 = d.mapel.filter(m => !mapelKelas.has(m.id));
@@ -20782,8 +20787,11 @@ function jdEdForm() {
   const maksP = Math.min(4, (e.k ? jdJamOf(JD.ctx, e.k) : jdJamAktif()).length - e.j + 1);
   const jenisList = e.man ? ['Kegiatan', 'Ekskul', 'Tambahan'] : ['Pelajaran', 'Tambahan'];
   if (jenisList.indexOf(e.jn) < 0) jenisList.push(e.jn);
-  const pengampuMapel = e.m && e.k ? d.pengampu.filter(x => x.k === e.k && x.m === e.m).length : 0;
-  const petunjukG = e.man ? 'Kegiatan non-mapel: guru boleh dikosongkan atau dipilih bebas.' : e.oto ? '✓ Terisi otomatis dari pengampu mapel ini' + (pkM.size > 1 ? ' (ada ' + pkM.size + ' pengampu, dipilih yang tidak bentrok)' : '') : e.m && e.k && !pengampuMapel ? 'Mapel ini belum punya pengampu di kelas ini (menu Pengampu Mapel), pilih guru sendiri.' : '';
+  const pm = e.m && e.k ? d.pengampu.filter(x => x.k === e.k && x.m === e.m).map(x => x.g) : [], pengampuMapel = pm.length;
+  const semua = jdSatu(pm), gabung = jdGs(semua).length > 1 ? [semua] : [];
+  if (jdGs(e.g).length > 1 && gabung.indexOf(e.g) < 0) gabung.push(e.g);
+  const opsiSemua = gabung.map(v => og({ id: v, nama: (v === semua ? 'Semua guru' : 'Beberapa guru') + ' (' + jdGuru(v) + ')' }, true)).join('');
+  const petunjukG = e.man ? 'Kegiatan non-mapel: guru boleh dikosongkan atau dipilih bebas.' : e.oto ? '✓ Terisi otomatis dari pengampu mapel ini' + (pkM.size > 1 ? ' (ada ' + pkM.size + ' pengampu, dipilih semua guru; bisa diganti salah satu)' : '') : e.m && e.k && !pengampuMapel ? 'Mapel ini belum punya pengampu di kelas ini (menu Pengampu Mapel), pilih guru sendiri.' : '';
   jdModal(`<h3>${e.baru ? 'Tambah kotak jadwal' : 'Ubah kotak jadwal'} <small>${JD_H[e.h]} jam ${e.j}</small></h3>
   <div class="jd-f">
    <label>Kelas</label><select ${JD.view !== 'guru' || e.kunci || e.lk ? 'disabled' : ''} onchange="jdEdSet('k',this.value,1)"><option value="">— pilih kelas —</option>${jdKelasJen().map(k => `<option value="${esc(k.id)}" ${k.id === e.k ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select>
@@ -20791,7 +20799,10 @@ function jdEdForm() {
    ${e.man ? `<label>Nama kegiatan</label><input maxlength="80" value="${esc(e.jd)}" placeholder="mis. Tahfidz, Senam Pagi, BPI, Renang" oninput="jdEdSet('jd',this.value)">` : ''}
    <label>Jenis</label><select onchange="jdEdSet('jn',this.value,1)">${jenisList.map(x => `<option value="${x}" ${x === e.jn ? 'selected' : ''}>${x === 'Tambahan' ? 'Tambahan (remedial / pengayaan)' : x}</option>`).join('')}</select>
    ${e.man ? '' : `<label>Catatan judul</label><input maxlength="80" value="${esc(e.jd)}" placeholder="${e.jn === 'Tambahan' ? 'mis. Remedial, Pengayaan' : 'opsional'}" oninput="jdEdSet('jd',this.value)">`}
-   <label>Guru</label><div><select style="width:100%" onchange="jdEdSet('g',this.value,1)"><option value="">(belum ada guru)</option>${g1.length ? '<optgroup label="Pengampu' + (e.m ? ' ' + esc(jdMapel(e.m)) : '') + '">' + g1.map(g => og(g, true)).join('') + '</optgroup>' : ''}<optgroup label="${g1.length ? 'Guru lain' : 'Semua guru'}">${g2.map(g => og(g, false)).join('')}</optgroup></select>${petunjukG ? `<div class="jd-p" style="margin:3px 0 0">${esc(petunjukG)}</div>` : ''}</div>
+   <label>Guru</label><div><select style="width:100%" onchange="jdEdSet('g',this.value,1)"><option value="">(belum ada guru)</option>${opsiSemua}${g1.length ? '<optgroup label="Pengampu' + (e.m ? ' ' + esc(jdMapel(e.m)) : '') + '">' + g1.map(g => og(g, true)).join('') + '</optgroup>' : ''}<optgroup label="${g1.length ? 'Guru lain' : 'Semua guru'}">${g2.map(g => og(g, false)).join('')}</optgroup></select>${petunjukG ? `<div class="jd-p" style="margin:3px 0 0">${esc(petunjukG)}</div>` : ''}</div>
+   ${e.man ? '' : `<label>Mapel kedua</label><select onchange="JD.ed.g2='';jdEdSet('m2',this.value,1)"><option value="">— tidak ada —</option>${d.mapel.filter(m => m.id !== e.m).map(m => `<option value="${esc(m.id)}" ${m.id === e.m2 ? 'selected' : ''}>${esc(m.nama)}</option>`).join('')}</select>`}
+   ${e.man || !e.m2 ? '' : `<label>Guru mapel kedua</label><select onchange="jdEdSet('g2',this.value,1)">${jdOpsiGuru2(e)}</select>
+   <label>Pekan ini diajar</label><select onchange="jdEdSet('ini',this.value,1)"><option value="1">${esc(jdMapel(e.m) || 'Mapel pertama')}</option><option value="2" ${e.ini === '2' ? 'selected' : ''}>${esc(jdMapel(e.m2))}</option></select>`}
    <label>Ruang</label><input maxlength="40" list="jdRg" value="${esc(e.r)}" placeholder="kosong = kelas biasa" oninput="jdEdSet('r',this.value)"><datalist id="jdRg">${d.ruang.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
    <label>Lama (jam)</label><select ${e.lk ? 'disabled' : ''} onchange="jdEdSet('p',this.value,1)">${[1, 2, 3, 4].filter(n => n <= maksP || n === e.p).map(n => `<option ${n === e.p ? 'selected' : ''}>${n}</option>`).join('')}</select>
    <label>Catatan</label><input maxlength="200" value="${esc(e.c)}" oninput="jdEdSet('c',this.value)">
@@ -20799,10 +20810,17 @@ function jdEdForm() {
   <div class="jd-act">${e.baru || e.lk ? '' : '<button class="btn bad sm" onclick="jdEdHapus()">Hapus</button><span class="jd-sp"></span>'}<button class="btn ghost sm" onclick="jdTutup()">Batal</button><button class="btn sm" id="jdEdOk" onclick="jdEdSimpan()">Simpan</button></div>`);
   jdEdAnalisa();
 }
+function jdOpsiGuru2(e) {
+  const pm = JD.d.pengampu.filter(x => x.k === e.k && x.m === e.m2).map(x => x.g), semua = jdSatu(pm);
+  if (!e.g2) e.g2 = semua;
+  const ids = Array.from(new Set((semua ? [semua] : []).concat(e.g2 ? [e.g2] : [], pm, JD.d.guru.map(g => g.id))));
+  return '<option value="">(belum ada guru)</option>' + ids.map(v => `<option value="${esc(v)}" ${v === e.g2 ? 'selected' : ''}>${jdGs(v).length > 1 ? 'Semua guru: ' : ''}${esc(jdGuru(v))}</option>`).join('');
+}
 function jdEdAnalisa() {
   const e = JD.ed, box = $('#jdEdCek'), ok = $('#jdEdOk'); if (!box) return;
   if (!e.k) { box.innerHTML = jdLi('info', 'Pilih kelas terlebih dulu'); if (ok) ok.disabled = true; return; }
-  const R = jdCek(JD.ctx, JD.w, Object.assign({}, e, { id: e.id || '__baru' }), { h: e.h, j: e.j }, {}, { pengampu: true });
+  const R = jdCek(JD.ctx, jdW2(e), Object.assign({}, e, { id: e.id || '__baru' }), { h: e.h, j: e.j }, {}, { pengampu: true }), d2 = jdKotak2(e);
+  if (d2) { const R2 = jdCek(JD.ctx, jdW2(e).filter(x => x.id !== e.id), d2, { h: e.h, j: e.j }, {}, { pengampu: true }); R.bad.push(...R2.bad); R.warn.push(...R2.warn); }
   box.innerHTML = R.bad.map(t => jdLi('bad', t)).join('') + R.warn.map(t => jdLi('warn', t)).join('') + (!R.bad.length && !R.warn.length ? jdLi('ok', 'Tidak ada bentrok atau risiko yang terdeteksi') : '');
   if (ok) ok.disabled = R.bad.length > 0;
 }
@@ -20811,13 +20829,34 @@ function jdEdSimpan() {
   if (!e.k) { toast('Pilih kelas', 1); return; }
   if (e.man ? !e.jd.trim() : !e.m) { toast(e.man ? 'Isi nama kegiatan' : 'Pilih mata pelajaran, atau pilih "Isi manual" untuk kegiatan lain', 1); return; }
   jdPush();
-  const o = { id: e.baru ? 'n' + (++JD.nid) : e.id, k: e.k, h: e.h, j: e.j, p: e.p, jn: e.jn, jd: e.jd.trim(), m: e.man ? '' : e.m, g: e.g, r: e.r.trim(), c: e.c.trim(), lk: e.lk ? 1 : 0 };
+  const o = { id: e.baru ? 'n' + (++JD.nid) : e.id, k: e.k, h: e.h, j: e.j, p: e.p, jn: e.jn, jd: e.jd.trim(), m: e.man ? '' : e.m, g: e.g, r: e.r.trim(), c: e.c.trim(), lk: e.lk ? 1 : 0, pk: e.pk || 0 };
+  const d2 = jdKotak2(e);
+  if (e.id2) JD.w = jdW2(e);
+  if (d2) JD.w.push(Object.assign(d2, { id: e.id2 || 'n' + (++JD.nid) }));
   if (e.baru) JD.w.push(o); else { const i = JD.w.findIndex(x => x.id === e.id); if (i >= 0) JD.w[i] = o; }
   jdTutup(); jdRedraw();
 }
+/* Hapus satu kotak: konfirmasi, lalu langsung tersimpan. Perubahan lain yang belum disimpan tidak ikut terkirim. */
+async function jdHapusKotak(id) {
+  const s = JD.w.find(x => x.id === id); if (!s) return false;
+  if (!(await ask('Hapus ' + jdJudul(s) + ' ' + jdKelas(s.k) + ' (' + JD_H[s.h] + ' jam ' + s.j + ') dari jadwal? Penghapusan langsung tersimpan.', { title: 'Hapus pelajaran', ok: 'Hapus', bad: true }))) return false;
+  const lama = JD.base[id], q = jdPasangan(s), qb = q && JD.base[q.id];
+  if (lama) {
+    try {
+      const r = await rxApi('simpan', 'Menghapus pelajaran', 'Menyimpan perubahan jadwal', 'jd.simpan', { Tahun_Ajaran: JD.th, Semester: JD.sem, ops: [Object.assign({ op: 'del', id: id }, lama.lk ? { buka: 1 } : {})].concat(qb ? [Object.assign({ op: 'set' }, qb, { pk: 0 }, qb.lk ? { buka: 1 } : {})] : []) });
+      if (qb) qb.pk = 0;
+      JD.d.slots = r.slots; JD.d.riwayat = r.riwayat; delete JD.base[id];
+    } catch (e) { fail(e); return false; }
+  }
+  if (q) q.pk = 0;
+  JD.w = JD.w.filter(x => x.id !== id);
+  JD.undo = JD.undo.map(u => JSON.stringify(JSON.parse(u).filter(x => x.id !== id)));   // "Urungkan" lokal tidak memunculkannya lagi
+  JD.pick = null; JD.heat = {}; JD.last = null;
+  toast('Pelajaran dihapus');
+  return true;
+}
 async function jdEdHapus() {
-  const e = JD.ed; if (!(await ask('Hapus ' + jdJudul(e) + ' ' + jdKelas(e.k) + ' (' + JD_H[e.h] + ' jam ' + e.j + ') dari jadwal?', { title: 'Hapus kotak', ok: 'Hapus', bad: true }))) return;
-  jdPush(); JD.w = JD.w.filter(x => x.id !== e.id); jdTutup(); jdRedraw();
+  if (await jdHapusKotak(JD.ed.id)) { jdTutup(); jdRedraw(); if ($('#jdIsiGrid')) jdIsiGridDraw(); }
 }
 
 /* ---------- salin dari kelas lain ---------- */
@@ -20827,7 +20866,7 @@ function jdSalin() {
   jdModal(`<h3>Salin jadwal ke ${esc(jdKelas(JD.sel))} <small>${JD.jen}</small></h3>
    <div class="jd-f"><label>Dari kelas</label><select id="jdSrc">${lain.map(k => `<option value="${esc(k.id)}">${esc(k.nama)}</option>`).join('')}</select></div>
    <p class="jd-p">Semua kotak kelas itu disalin. Guru dikosongkan karena satu guru tidak bisa berada di dua kelas pada jam yang sama.</p>
-   <label class="jd-ck"><input type="checkbox" id="jdAuto" checked> Isi guru otomatis dari Pengampu Mapel bila hanya ada satu pengampu dan waktunya bebas</label>
+   <label class="jd-ck"><input type="checkbox" id="jdAuto" checked> Isi guru otomatis dari Pengampu Mapel (semua pengampu bila lebih dari satu) bila waktunya bebas</label>
    <p class="jd-p"><b>Kotak yang sudah ada di ${esc(jdKelas(JD.sel))} akan diganti</b>, kecuali yang terkunci. Perubahan baru tersimpan setelah Anda menekan Simpan.</p>
    <div class="jd-act"><button class="btn ghost sm" onclick="jdTutup()">Batal</button><button class="btn sm" onclick="jdSalinDo()">Salin</button></div>`);
 }
@@ -20839,7 +20878,7 @@ function jdSalinDo() {
   JD.w.filter(s => s.k === src).slice().forEach(s => {
     if (kunci.some(x => jdTumpang(x, s))) { lewat++; return; }   // tempatnya dipakai kotak terkunci
     const o = { id: 'n' + (++JD.nid), k: tujuan, h: s.h, j: s.j, p: s.p, jn: s.jn, jd: s.jd, m: s.m, g: '', r: '', c: s.c, lk: 0 }; jml++;
-    if (auto && o.m) { const pk = JD.d.pengampu.filter(x => x.k === tujuan && x.m === o.m); if (pk.length === 1) { const R = jdCek(JD.ctx, JD.w, Object.assign({}, o, { g: pk[0].g }), { h: o.h, j: o.j }, {}); if (!R.bad.length) { o.g = pk[0].g; terisi++; } } }
+    if (auto && o.m) { const pk = JD.d.pengampu.filter(x => x.k === tujuan && x.m === o.m); if (pk.length) { const g = jdSatu(pk.map(x => x.g)); const R = jdCek(JD.ctx, JD.w, Object.assign({}, o, { g: g }), { h: o.h, j: o.j }, {}); if (!R.bad.length) { o.g = g; terisi++; } } }
     JD.w.push(o);
   });
   jdTutup(); jdRedraw(); toast(jml + ' kotak disalin' + (auto ? ', ' + terisi + ' guru terisi otomatis' : '') + (lewat ? ', ' + lewat + ' dilewati karena ada kotak terkunci' : ''));
@@ -20878,15 +20917,15 @@ function jdHalamanCetak(apa, id) {
   const kelas = k => {
     const wali = d.wali.filter(x => x.k === k.id).map(x => jdGuru(x.g)).filter(Boolean).join(', ');
     return { nama: k.nama, judul: 'JADWAL PELAJARAN KELAS ' + k.nama, ket: wali ? 'Wali Kelas: ' + wali : '',
-      tabel: [{ judul: '', baris: jdModelTabel(jdJamOf(ctx, k.id), JD.w.filter(s => s.k === k.id), H, s => [jdJudul(s), jdGuru(s.g), s.r, jenis(s)]) }] };
+      tabel: [{ judul: '', baris: jdModelTabel(jdJamOf(ctx, k.id), JD.w.filter(s => s.k === k.id), H, s => [jdJudul(s) + (s.pk ? ' (selang-seling, ' + jdTagPekan(s).slice(2) + ' per ' + jdTglIndo(jdFmt(new Date())) + ')' : ''), jdGuru(s.g), s.r, jenis(s)]) }] };
   };
   const guru = g => {
-    const grup = {}; JD.w.filter(s => s.g === g.id).forEach(s => { (grup[jdGrup(ctx, s.k)] = grup[jdGrup(ctx, s.k)] || []).push(s); });
+    const grup = {}; jdUnik(ctx, JD.w.filter(s => jdPunya(s.g, g.id))).forEach(s => { (grup[jdGrup(ctx, s.k)] = grup[jdGrup(ctx, s.k)] || []).push(s); });
     const kunci = Object.keys(grup).sort(), total = [].concat(...kunci.map(k => grup[k])).reduce((n, s) => n + s.p, 0);
     return { nama: g.nama, judul: 'JADWAL MENGAJAR ' + g.nama.toUpperCase(), ket: total + ' jam pelajaran per minggu',
-      tabel: kunci.map(k => ({ judul: kunci.length > 1 ? (k.indexOf('K:') === 0 ? 'Kelas ' + jdKelas(k.slice(2)) : 'Jenjang ' + k) : '', baris: jdModelTabel(jdJamOf(ctx, grup[k][0].k), grup[k], H, s => [jdJudul(s), jdKelas(s.k), s.r, jenis(s)]) })) };
+      tabel: kunci.map(k => ({ judul: kunci.length > 1 ? (k.indexOf('K:') === 0 ? 'Kelas ' + jdKelas(k.slice(2)) : 'Jenjang ' + k) : '', baris: jdModelTabel(jdJamOf(ctx, grup[k][0].k), grup[k], H, s => [jdJudul(s) + (s.pk ? ' (selang-seling, ' + jdTagPekan(s).slice(2) + ' per ' + jdTglIndo(jdFmt(new Date())) + ')' : ''), jdKelas(s.k), s.r, jenis(s)]) })) };
   };
-  const mengajar = d.guru.filter(g => JD.w.some(s => s.g === g.id));
+  const mengajar = d.guru.filter(g => JD.w.some(s => jdPunya(s.g, g.id)));
   const list = apa === 'kelas' ? d.kelas.filter(k => k.id === id).map(kelas)
     : apa === 'semuakelas' ? d.kelas.filter(k => !id || k.jenjang === id).map(kelas)
       : mengajar.filter(g => apa === 'semuaguru' || g.id === id).map(guru);
@@ -20989,7 +21028,7 @@ function jdCetakBuka() {
   jdCetakForm();
 }
 function jdCetakForm() {
-  const c = JD.ct, d = JD.d, mengajar = d.guru.filter(g => JD.w.some(s => s.g === g.id));
+  const c = JD.ct, d = JD.d, mengajar = d.guru.filter(g => JD.w.some(s => jdPunya(s.g, g.id)));
   if (!mengajar.some(g => g.id === c.guru)) c.guru = (mengajar[0] || {}).id || '';
   const op = (list, v) => list.map(([a, b]) => `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(b)}</option>`).join('');
   jdModal(`<h3>Cetak dan Excel <small>${esc(JD.th)} ${esc(JD.sem)}</small></h3>${jdOps().length ? '<div class="jd-warn">Ada perubahan yang belum disimpan. Hasil cetak mengikuti Papan saat ini, termasuk perubahan itu.</div>' : ''}
@@ -21038,8 +21077,8 @@ function jdCekTab() {
 /* ---------- BEBAN GURU ---------- */
 function jdBebanSet(f, v) { JD.beban[f] = v; jdBebanTab(); }
 function jdBebanBuka(id) {   // loncat ke Papan, tampilan Per Guru
-  const s = JD.w.find(x => x.g === id); if (!s) return;
-  if (!JD.w.some(x => x.g === id && jdJenOf(JD.ctx, x.k) === JD.jen)) JD.jen = jdJenOf(JD.ctx, s.k);
+  const s = JD.w.find(x => jdPunya(x.g, id)); if (!s) return;
+  if (!JD.w.some(x => jdPunya(x.g, id) && jdJenOf(JD.ctx, x.k) === JD.jen)) JD.jen = jdJenOf(JD.ctx, s.k);
   JD.ctx.jam = jdJamAktif(); JD.view = 'guru'; JD.sel = id; jdTab('papan');
 }
 function jdBebanTab() {
@@ -21194,8 +21233,8 @@ function jdMdTanggal() {
   }
   return { list: out, lebih: false };
 }
-const jdMdSlots = tgl => JD.d.slots.filter(s => !jdLiburKelas(JD.d.libur, tgl, s.k, jdJenOf(JD.ctx, s.k)));   // kotak yang tetap KBM pada tanggal itu
-function jdMdBaris(tgl) { const h = jdHariTgl(tgl), g = JD.md.guru; return g ? jdMdSlots(tgl).filter(s => s.g === g && s.h === h).sort((a, b) => ((jdSpan(JD.ctx, a) || { s: 0 }).s - (jdSpan(JD.ctx, b) || { s: 0 }).s) || a.j - b.j) : []; }
+const jdMdSlots = tgl => JD.d.slots.filter(s => jdAktif(s, tgl) && !jdLiburKelas(JD.d.libur, tgl, s.k, jdJenOf(JD.ctx, s.k)));   // kotak yang tetap KBM pada tanggal itu
+function jdMdBaris(tgl) { const h = jdHariTgl(tgl), g = JD.md.guru; return g ? jdMdSlots(tgl).filter(s => jdPunya(s.g, g) && s.h === h).sort((a, b) => ((jdSpan(JD.ctx, a) || { s: 0 }).s - (jdSpan(JD.ctx, b) || { s: 0 }).s) || a.j - b.j) : []; }
 const jdMdKunci = (tgl, s) => tgl + '|' + s.id;
 function jdMdKand(s, tgl, rows) {
   const md = JD.md, ids = new Set(rows.map(x => x.id));
@@ -21206,7 +21245,7 @@ function jdMdKand(s, tgl, rows) {
 function jdMendadak() {
   const d = JD.d, md = JD.md; if (!md.tgl) md.tgl = jdBesok(); if (!md.sampai || md.sampai < md.tgl) md.sampai = md.tgl;
   const T = jdMdTanggal(), rentang = md.mode === 'rentang';
-  const gAda = d.guru.filter(g => T.list.some(t => jdMdSlots(t).some(s => s.g === g.id && s.h === jdHariTgl(t))));
+  const gAda = d.guru.filter(g => T.list.some(t => jdMdSlots(t).some(s => jdPunya(s.g, g.id) && s.h === jdHariTgl(t))));
   if (md.guru && !gAda.some(g => g.id === md.guru)) md.guru = '';
   const pend = jdOps().length ? '<div class="jd-warn">Ada perubahan di Papan yang belum disimpan. Tab ini memakai jadwal yang sudah tersimpan.</div>' : '';
   const lbs = (d.libur || []).filter(x => T.list.some(t => x.dari <= t && t <= x.sampai));
@@ -21260,7 +21299,7 @@ function jdMdAuto() {
   jdMdDraw();
 }
 async function jdMdSimpan() {
-  const md = JD.md, hari = jdMdTanggal().list.map(tgl => ({ Tanggal: tgl, items: jdMdBaris(tgl).filter(s => md.pil[jdMdKunci(tgl, s)]).map(s => { const g = md.pil[jdMdKunci(tgl, s)]; return { Slot_ID: s.id, Guru_Ganti: g === '-' ? '' : g, Keterangan: md.ket }; }) })).filter(x => x.items.length);
+  const md = JD.md, hari = jdMdTanggal().list.map(tgl => ({ Tanggal: tgl, items: jdMdBaris(tgl).filter(s => md.pil[jdMdKunci(tgl, s)]).map(s => { const g = md.pil[jdMdKunci(tgl, s)]; return { Slot_ID: s.id, Guru_Asal: md.guru, Guru_Ganti: g === '-' ? '' : g, Keterangan: md.ket }; }) })).filter(x => x.items.length);
   const jml = hari.reduce((n, x) => n + x.items.length, 0);
   if (!jml) { toast('Pilih pengganti untuk minimal satu jam', 1); return; }
   if (jml > JD_MD_JAM) { toast('Terlalu banyak sekaligus (' + jml + ' jam, maksimal ' + JD_MD_JAM + '). Persempit rentang tanggal.', 1); return; }
@@ -21325,7 +21364,7 @@ function jdPdCek(s, tglB, jamB) {   // alasan jam tujuan tidak bisa dipakai; '' 
   const t = { h: hB, k: s.k, j: jamB, p: s.p };
   for (const x of pakai) {
     if (!jdTumpangC(ctx, { h: hB, k: x.k, j: x.j, p: x.p }, t)) continue;
-    if (x.k === s.k) return 'Kelas sudah ada pelajaran lain'; if (s.g && x.g === s.g) return jdGuru(s.g) + ' mengajar di ' + jdKelas(x.k); if (s.r && x.r === s.r) return 'Ruang ' + s.r + ' dipakai ' + jdKelas(x.k);
+    if (x.k === s.k) return 'Kelas sudah ada pelajaran lain'; if (jdIris(s.g, x.g)) return jdGuru(s.g) + ' mengajar di ' + jdKelas(x.k); if (s.r && x.r === s.r) return 'Ruang ' + s.r + ' dipakai ' + jdKelas(x.k);
   }
   return '';
 }
@@ -21404,8 +21443,7 @@ function jdJamTab() {
 /* Isi jadwal satu kelas langsung dari tabel jam: tiap sel jam pelajaran = dropdown mapel (guru terisi otomatis dari pengampu) atau isi manual */
 function jdGuruOto(o) {
   const pk = JD.d.pengampu.filter(x => x.k === o.k && x.m === o.m).map(x => x.g); if (!pk.length) return o.g || '';
-  if (pk.indexOf(o.g) >= 0) return o.g;
-  return pk.find(g => !jdCek(JD.ctx, JD.w, Object.assign({}, o, { g: g }), { h: o.h, j: o.j }, {}).bad.length) || pk[0];
+  return pk.indexOf(o.g) >= 0 ? o.g : jdSatu(pk);
 }
 function jdIsiGridDraw() {
   const box = $('#jdIsiGrid'); if (!box) return;
@@ -21421,11 +21459,11 @@ function jdIsiGridDraw() {
     h += `<tr><td class="jd-t"><b>${r.n}</b><small>${esc(r.mulai)}</small></td>`;
     for (const d of hr) {
       const tt = jdTetapTeks(jam, d, r.n); if (tt) { h += `<td class="jd-fx">${esc(tt)}</td>`; continue; }
-      const s = JD.w.find(x => x.k === k && x.h === d && x.j <= r.n && r.n < x.j + x.p);
+      const di = JD.w.filter(x => x.k === k && x.h === d && x.j <= r.n && r.n < x.j + x.p), s = di.find(x => jdAktif(x, jdFmt(new Date()))) || di[0];
       if (s && s.j !== r.n) { h += '<td class="jd-c" style="color:#6b8083;font-size:12px">↳ lanjutan</td>'; continue; }
       let sub = '';
       if (s) { const R = jdCek(ctx, JD.w, s, { h: s.h, j: s.j }, {}), lv = jdLevel(R), tip = R.bad.concat(R.warn).join('; ');
-        sub = `<a class="jd-gl ${lv}" title="${esc(tip)}" onclick="jdEdit('${esc(s.id)}')">${s.lk ? '🔒 ' : ''}${lv === 'bad' ? '⛔ ' : lv === 'warn' ? '⚠ ' : ''}${esc(s.g ? jdGuru(s.g) : '(belum ada guru)')}${s.p > 1 ? ' · ' + s.p + ' jam' : ''}</a>`; }
+        sub = `<a class="jd-gl ${lv}" title="${esc(tip)}" onclick="jdEdit('${esc(s.id)}')">${s.lk ? '🔒 ' : ''}${lv === 'bad' ? '⛔ ' : lv === 'warn' ? '⚠ ' : ''}${esc(s.g ? jdGuru(s.g) : '(belum ada guru)')}${s.p > 1 ? ' · ' + s.p + ' jam' : ''}</a>${di.filter(x => x !== s).map(x => `<a class="jd-gl" onclick="jdEdit('${esc(x.id)}')">\u21c4 pekan depan: ${esc(jdJudul(x))}</a>`).join('')}`; }
       h += `<td class="jd-c ${s ? 'has' : ''}"><select ${s && s.lk ? 'disabled title="Terkunci"' : ''} aria-label="${esc(JD_H[d] + ' jam ' + r.n)}" onchange="jdIsiPilih(${d},${r.n},this.value)"><option value="">${s ? '— kosongkan —' : '— kosong —'}</option>${s && !s.m ? `<option value="__cur" selected>✎ ${esc(s.jd || s.jn)}</option>` : ''}${m1.length ? '<optgroup label="Mapel kelas ini">' + m1.map(m => opt(m, s && s.m)).join('') + '</optgroup>' : ''}${m2.length ? '<optgroup label="' + (m1.length ? 'Mapel lain' : 'Semua mapel') + '">' + m2.map(m => opt(m, s && s.m)).join('') + '</optgroup>' : ''}<option value="__manual">✎ Isi manual…</option></select>${sub}</td>`;
     }
     h += '</tr>';
@@ -21440,7 +21478,7 @@ function jdIsiPilih(d, n, v) {
   if (v === '__manual') { jdIsiGridDraw(); if (s) { jdEdit(s.id); jdEdIsi('__manual'); } else { jdTambah(d, n, k); jdEdIsi('__manual'); } return; }
   if (s && s.lk) { toast('Kotak ini terkunci', 1); jdIsiGridDraw(); return; }
   jdPush();
-  if (!v) { if (s) JD.w = JD.w.filter(x => x.id !== s.id); }
+  if (!v) { JD.undo.pop(); if (s) jdHapusKotak(s.id).then(() => { jdIsiGridDraw(); jdTabsGambar(); }); return; }
   else if (s) { s.m = v; if (s.jn === 'Ekskul' || s.jn === 'Kegiatan') s.jn = 'Pelajaran'; if (s.jn === 'Pelajaran') s.jd = ''; const pk = JD.d.pengampu.filter(x => x.k === k && x.m === v).map(x => x.g); if (pk.length && pk.indexOf(s.g) < 0) s.g = jdGuruOto(s); }
   else { const o = { id: 'n' + (++JD.nid), k: k, h: d, j: n, p: 1, jn: 'Pelajaran', jd: '', m: v, g: '', r: '', c: '', lk: 0 }; o.g = jdGuruOto(o); JD.w.push(o); }
   jdIsiGridDraw();
@@ -21540,7 +21578,7 @@ async function jdUrungkan(id) {
 /* ===== TAMPILAN BACA-SAJA: GURU, WALI KELAS, MURID ===== */
 async function vJadwalSaya() {
   M('<div class="jd"><div id="jdBody">' + jdMuatHtml('Memuat jadwal', 'Menyiapkan jadwal Anda') + '</div></div>');
-  try { const d = await api('jd.saya', {}); const kn = {}, gn = {}, mn = {}; d.kelas.forEach(k => kn[k.id] = k.nama); d.guru.forEach(g => gn[g.id] = g.nama); d.mapel.forEach(m => mn[m.id] = m.nama); d.nm = { k: kn, g: gn, m: mn }; JD.saya = d; JD.sayaTab = d.mode === 'guru' ? 'saya' : 'kelas'; jdSayaDraw(); }
+  try { const d = await api('jd.saya', {}); const kn = {}, gn = {}, mn = {}; d.kelas.forEach(k => kn[k.id] = k.nama); d.guru.forEach(g => gn[g.id] = g.nama); d.mapel.forEach(m => mn[m.id] = m.nama); d.slots.forEach(s => { gn[s.g] = jdNm(gn, s.g); }); (d.ubah || []).forEach(u => { gn[u.asal] = jdNm(gn, u.asal); }); d.nm = { k: kn, g: gn, m: mn }; JD.saya = d; JD.sayaTab = d.mode === 'guru' ? 'saya' : 'kelas'; jdSayaDraw(); }
   catch (e) { fail(e); $('#jdBody').innerHTML = '<div class="empty">Jadwal belum bisa dimuat.</div>'; }
 }
 function jdSayaTab(t) { JD.sayaTab = t; jdSayaDraw(); }
@@ -21552,7 +21590,7 @@ function jdSayaDraw() {
   const judul = s => s.jn === 'Pelajaran' ? (n.m[s.m] || 'Pelajaran') : (s.jd || n.m[s.m] || s.jn);
   const ub = {}, pg = {}, dt = []; d.ubah.forEach(u => { if (u.tipe === 'PINDAH') { if (u.tgl === hari) pg[u.slot] = u; if (u.tglBaru === hari) dt.push(u); } else if (u.tgl === hari) ub[u.slot] = u; });
   const saya = d.guruId, kelasTampil = JD.sayaTab === 'saya' ? '' : (JD.sayaTab === 'kelas' ? d.kelasSaya : JD.sayaTab);
-  const slots = JD.sayaTab === 'saya' ? d.slots.filter(s => s.g === saya) : d.slots.filter(s => s.k === kelasTampil);
+  const slots = JD.sayaTab === 'saya' ? d.slots.filter(s => jdPunya(s.g, saya)) : d.slots.filter(s => s.k === kelasTampil);
   const lbK = (tgl, k) => jdLiburKelas(d.libur, tgl, k, jenK[k]);
   const tabs = []; if (d.mode === 'guru') tabs.push(['saya', 'Jadwal mengajar saya']); if (d.mode === 'murid') tabs.push(['kelas', 'Kelas ' + (n.k[d.kelasSaya] || '')]);
   d.binaan.forEach(k => tabs.push([k, 'Kelas binaan ' + (n.k[k] || '')]));
@@ -21567,18 +21605,18 @@ function jdSayaDraw() {
   // kartu hari ini
   let ini = '';
   if (hIni >= 1) {
-    const hs = d.slots.filter(s => s.h === hIni && (JD.sayaTab === 'saya' ? (s.g === saya || (ub[s.id] && ub[s.id].ganti === saya)) : s.k === kelasTampil)).filter(s => !lbK(hari, s.k)).sort((a, b) => ((jdSpan(cx, a) || { s: 0 }).s - (jdSpan(cx, b) || { s: 0 }).s) || a.j - b.j);
+    const hs = d.slots.filter(s => s.h === hIni && jdAktif(s, hari) && (JD.sayaTab === 'saya' ? (jdPunya(s.g, saya) || (ub[s.id] && ub[s.id].ganti === saya)) : s.k === kelasTampil)).filter(s => !lbK(hari, s.k)).sort((a, b) => ((jdSpan(cx, a) || { s: 0 }).s - (jdSpan(cx, b) || { s: 0 }).s) || a.j - b.j);
     // banner: entri hari ini yang mengenai kelas di tampilan ini
-    const kelasIni = JD.sayaTab === 'saya' ? d.slots.filter(s => s.h === hIni && (s.g === saya || (ub[s.id] && ub[s.id].ganti === saya))).map(s => s.k) : [kelasTampil];
+    const kelasIni = JD.sayaTab === 'saya' ? d.slots.filter(s => s.h === hIni && jdAktif(s, hari) && (jdPunya(s.g, saya) || (ub[s.id] && ub[s.id].ganti === saya))).map(s => s.k) : [kelasTampil];
     const banner = (d.libur || []).filter(x => x.dari <= hari && hari <= x.sampai).map(x => { const kena = kelasIni.filter(k => jdLiburKelas([x], hari, k, jenK[k])); if (x.sasaran !== 'ALL' && !kena.length) return '';
       return `<div class="jd-warn"><span>${esc(x.jenis)}: <b>${esc(x.nama)}</b>${x.sasaran === 'ALL' ? '' : ' \u2014 ' + esc(Array.from(new Set(kena)).map(k => n.k[k] || '').join(', '))}. Tidak ada KBM.</span></div>`; }).join('');
     ini = `<div class="jd-hari"><b>Hari ini, ${esc(jdTglIndo(hari))}</b>${d.seragam[hIni] ? `<span class="jd-sr">Seragam: ${esc(d.seragam[hIni])}</span>` : ''}
-      ${banner}${dt.filter(u => { const s = d.slots.find(x => x.id === u.slot); return s && (JD.sayaTab === 'saya' ? s.g === saya : s.k === kelasTampil) && !lbK(hari, s.k); }).map(u => { const s = d.slots.find(x => x.id === u.slot); return `<div class="jd-hr"><span>Jam ${u.jamBaru}${s.p > 1 ? '-' + (u.jamBaru + s.p - 1) : ''}<small>${esc(jdWaktuJam(jdJamOf(cx, s.k), u.jamBaru, s.p))}</small></span><span><b>${esc(judul(s))}</b> \u00b7 ${esc(JD.sayaTab === 'saya' ? (n.k[s.k] || '') : (n.g[s.g] || ''))}<br><em class="ok">Pindahan dari ${esc(jdTglIndo(u.tgl).replace(/ \d{4}$/, ''))} jam ${u.j}</em></span></div>`; }).join('')}${hs.length ? hs.map(s => { const u = ub[s.id]; let tag = '';
+      ${banner}${dt.filter(u => { const s = d.slots.find(x => x.id === u.slot); return s && (JD.sayaTab === 'saya' ? jdPunya(s.g, saya) : s.k === kelasTampil) && !lbK(hari, s.k); }).map(u => { const s = d.slots.find(x => x.id === u.slot); return `<div class="jd-hr"><span>Jam ${u.jamBaru}${s.p > 1 ? '-' + (u.jamBaru + s.p - 1) : ''}<small>${esc(jdWaktuJam(jdJamOf(cx, s.k), u.jamBaru, s.p))}</small></span><span><b>${esc(judul(s))}</b> \u00b7 ${esc(JD.sayaTab === 'saya' ? (n.k[s.k] || '') : (n.g[s.g] || ''))}<br><em class="ok">Pindahan dari ${esc(jdTglIndo(u.tgl).replace(/ \d{4}$/, ''))} jam ${u.j}</em></span></div>`; }).join('')}${hs.length ? hs.map(s => { const u = ub[s.id]; let tag = '';
         if (pg[s.id]) tag = '<em class="warn">Dipindahkan ke ' + esc(jdTglIndo(pg[s.id].tglBaru).replace(/ \d{4}$/, '')) + ' jam ' + pg[s.id].jamBaru + '</em>';
         else if (u) tag = u.ganti === saya && saya ? '<em class="ok">Anda menggantikan ' + esc(n.g[u.asal] || '') + (u.konf === 'Bisa' ? ' (sudah Anda konfirmasi)' : u.konf === 'Tidak' ? ' (Anda menolak)' : '') + '</em>' + jdKonfTombol(u) : u.ganti ? '<em class="warn">Digantikan oleh ' + esc(n.g[u.ganti] || '') + '</em>' : '<em class="bad">Tidak ada guru (tugas mandiri)</em>';
         return `<div class="jd-hr"><span>Jam ${s.j}${s.p > 1 ? '-' + (s.j + s.p - 1) : ''}<small>${esc(jdWaktuJam(jdJamOf(cx, s.k), s.j, s.p))}</small></span><span><b>${esc(judul(s))}</b> \u00b7 ${esc(JD.sayaTab === 'saya' ? (n.k[s.k] || '') : (n.g[s.g] || ''))}${tag ? '<br>' + tag : ''}</span></div>`; }).join('') : banner || dt.length ? '' : '<div class="jd-p">Tidak ada jam pada hari ini.</div>'}</div>`;
   }
-  const akan = d.ubah.filter(u => (u.tgl > hari || (u.tipe === 'PINDAH' && u.tglBaru > hari)) && !lbK(u.tgl, u.k) && (saya ? (u.asal === saya || u.ganti === saya) : true)).slice(0, 8);
+  const akan = d.ubah.filter(u => (u.tgl > hari || (u.tipe === 'PINDAH' && u.tglBaru > hari)) && !lbK(u.tgl, u.k) && (saya ? (jdPunya(u.asal, saya) || u.ganti === saya) : true)).slice(0, 8);
   const ak = akan.length ? `<div class="jd-hari"><b>Perubahan mendatang</b>${akan.map(u => `<div class="jd-hr"><span>${esc(jdTglIndo(u.tgl).replace(/ \d{4}$/, ''))}<small>Jam ${u.j}</small></span><span>${esc(n.k[u.k] || '')}: ${u.tipe === 'PINDAH' ? 'jam ' + u.j + ' dipindah ke ' + esc(jdTglIndo(u.tglBaru).replace(/ \d{4}$/, '')) + ' jam ' + u.jamBaru : u.ganti ? esc(n.g[u.asal] || '') + ' \u2192 ' + esc(n.g[u.ganti] || '') + (u.konf === 'Bisa' ? ' <em class="ok">bisa</em>' : u.konf === 'Tidak' ? ' <em class="bad">tidak bisa</em>' : '') + jdKonfTombol(u) : esc(n.g[u.asal] || '') + ' tidak mengajar'}</span></div>`).join('')}</div>` : '';
   const kelasSemua = JD.sayaTab === 'saya' ? slots.map(s => s.k) : [kelasTampil];
   const mendatang = (d.libur || []).filter(x => x.sampai > hari && (x.sasaran === 'ALL' || kelasSemua.some(k => jdLiburKelas([x], x.dari, k, jenK[k])))).slice(0, 6);
@@ -22709,6 +22747,144 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
   (window.LOGOUT_HOOKS = window.LOGOUT_HOOKS || []).push(() => { S_.cur = {}; hapusBar(); });
   try { if (typeof mnuRedash === 'function') mnuRedash(); } catch (e) { }
 })();
+</script>
+
+<style>
+#dmain .rk{max-width:1040px}
+#dmain .rk-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
+#dmain .rk-head h2{margin:0;font-size:20px}#dmain .rk-head small{display:block;color:#5a7078}#dmain .rk-head>div{flex:1;min-width:200px}
+#dmain .rk svg{width:18px;height:18px;vertical-align:-4px;margin-right:6px;flex:none}
+#dmain .rk-head>svg{width:24px;height:24px;margin:0;padding:10px;border-radius:14px;background:var(--mist);color:var(--teal)}
+#dmain .rk-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+#dmain .rk-card h3{margin:0 0 10px;font-size:16px}
+#dmain .rk-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+#dmain .rk label{display:block;font-size:13px;font-weight:600}
+#dmain .rk input,#dmain .rk select{width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;font-weight:400}
+#dmain .rk-row{display:grid;grid-template-columns:minmax(180px,3fr) 70px 90px 120px 110px minmax(90px,1.5fr) 36px;gap:8px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
+#dmain .rk-row label span{color:#5a7078;font-weight:400}#dmain .rk-row:not(.first) label span{display:none}
+#dmain .rk-row output{display:block;padding:10px 0;font-weight:700;text-align:right;font-size:14px}
+#dmain .rk-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:10px}
+#dmain .rk-actions{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;z-index:2}
+#dmain .rk-item{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#dmain .rk-item>div{flex:1;min-width:200px}
+#dmain .rk-badge{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--mist);font-size:12px;font-weight:600}
+@media(max-width:900px){#dmain .rk-row{grid-template-columns:1fr 1fr}#dmain .rk-row label:first-child{grid-column:1/-1}#dmain .rk-row:not(.first) label span{display:inline}}
+#rk-pv{position:fixed;inset:0;z-index:9999;background:rgba(10,37,64,.75);display:flex;flex-direction:column}
+#rk-pv .rk-pvbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;background:#fff;padding:10px 14px}
+#rk-pv .rk-pvbar span{display:flex;flex-wrap:wrap;gap:6px}#rk-pv svg{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
+#rk-pv .rk-pvisi{flex:1;overflow:auto;padding:12px;text-align:center}
+#rk-pv iframe{width:794px;min-height:1123px;border:0;background:#fff;text-align:left}
+</style>
+<script>
+/* ===== RKBO & RRKBO: menu 'rkbo'. Memakai: M, $, esc, api, toast, fail, VIEWS, MENU, MENU_GRUP (Index). ===== */
+let RK={},RKD=null,RKID='';
+const rkRp=n=>Number(n||0).toLocaleString('id-ID'),rkJml=a=>a.reduce((n,x)=>n+(+x.qty||0)*(+x.harga||0),0);
+const RK_IC={eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',rkbo:'<path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><path d="M16 14h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',save:'<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8M7 21v-7h10v7"/>',print:'<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>',down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'};
+const rkI=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RK_IC[n]}</svg>`;
+const rkB=(ic,l,on,cls)=>`<button type="button" class="btn ${cls||''}" onclick="${on}">${rkI(ic)}${l}</button>`;
+const rkHd=(j,k,extra)=>`<div class="rk-head">${rkI('rkbo')}<div><h2>${j}</h2><small>${k}</small></div>${extra}</div>`;
+const rkTgl=v=>v?v.split('-').reverse().join('-'):'';
+function vRkbo(){M('<p>Memuat...</p>');api('rkbo.list').then(r=>{RK=r;rkDaftar()}).catch(fail)}
+function rkDaftar(){
+  M('<div class="rk">'+rkHd('RKBO dan RRKBO','Pengajuan dan realisasi belanja operasional',rkB('plus','Buat RKBO','rkBuka()'))+
+  (RK.rows.map(r=>`<div class="rk-card rk-item"><div><b>${esc(r.Kegiatan)}</b><br><small>${esc(rkTgl(String(r.Tanggal).slice(0,10)))} · ${esc(r.Unit)} · ${esc(r.Pemilik)}</small></div><span class="rk-badge">${r.Realisasi===''?'Belum realisasi':'Terealisasi Rp '+rkRp(r.Realisasi)}</span><b>Rp ${rkRp(r.Total)}</b><button type="button" class="btn sm ghost" onclick="rkBuka('${esc(r.RKBO_ID)}')">Buka</button></div>`).join('')||'<div class="rk-card">Belum ada pengajuan. Klik <b>Buat RKBO</b> untuk memulai.</div>')+'</div>');
+}
+function rkBuka(id){
+  const r=RK.rows.find(x=>x.RKBO_ID===id);RKID=r?id:'';
+  RKD=r?JSON.parse(r.Data):{format:'smp',tanggal:new Date().toLocaleDateString('en-CA'),items:[{}],real:[],nama:RK.jab.smp.nama.slice()};
+  if(!r)RKD.nama[4]=RKD.nama[4]||RK.saya;
+  rkForm();
+}
+const rkIn=(l,k,t)=>`<label>${l}<input type="${t||'text'}" value="${esc(String(RKD[k]||''))}" oninput="RKD.${k}=this.value"></label>`;
+function rkTabel(k){
+  const F=[['ket','Keterangan','text'],['qty','Unit','number'],['sat','Satuan','text'],['harga','Harga satuan','number']];
+  return RKD[k].map((x,i)=>`<div class="rk-row ${i?'':'first'}">`+F.map(f=>`<label><span>${f[1]}</span><input type="${f[2]}" min="0" value="${esc(String(x[f[0]]||''))}" oninput="rkUbah('${k}',${i},'${f[0]}',this.value)"></label>`).join('')+
+  `<label><span>Total</span><output id="rk-${k}${i}">${rkRp(rkJml([x]))}</output></label><label><span>Ket.</span><input value="${esc(x.cat||'')}" oninput="rkUbah('${k}',${i},'cat',this.value)"></label><button type="button" class="btn sm ghost" title="Hapus baris" aria-label="Hapus baris" onclick="RKD.${k}.splice(${i},1);rkForm()">✕</button></div>`).join('')+
+  `<div class="rk-bar">${rkB('plus','Tambah baris',`RKD.${k}.push({});rkForm()`,'sm ghost')}<b>Jumlah: Rp <span id="rk-j${k}">${rkRp(rkJml(RKD[k]))}</span></b></div>`;
+}
+function rkUbah(k,i,f,v){RKD[k][i][f]=v;$('#rk-'+k+i).textContent=rkRp(rkJml([RKD[k][i]]));$('#rk-j'+k).textContent=rkRp(rkJml(RKD[k]))}
+function rkForm(){
+  const J=RK.jab[RKD.format],adm=S.user.role==='Admin',kartu=(j,isi)=>`<div class="rk-card"><h3>${j}</h3>${isi}</div>`;
+  M('<div class="rk">'+rkHd(RKID?'Ubah RKBO':'Buat RKBO','Isi dari atas ke bawah, lalu simpan atau unduh',rkB('back','Daftar','rkDaftar()','ghost'))+
+  kartu('1. Data pengajuan',`<div class="rk-g"><label>Format<select onchange="rkFormat(this.value)"><option value="smp">SMP/SMA</option><option value="yayasan" ${RKD.format==='yayasan'?'selected':''}>Yayasan</option></select></label>${rkIn('Tanggal','tanggal','date')}${rkIn('Kegiatan','kegiatan')}${rkIn('Unit kerja','unit')}${rkIn('No. Rek RKBO (boleh kosong)','no')}${rkIn('Tanggal pencairan','tglCair','date')}</div>`)+
+  kartu('2. Rencana belanja',rkTabel('items'))+
+  kartu('3. Realisasi (RRKBO), isi setelah dana dipakai',rkB('copy','Salin dari rencana','rkSalin()','sm ghost')+rkTabel('real')+`<div class="rk-g" style="margin-top:12px">${rkIn('Tanggal RRKBO','tglR','date')}${rkIn('No. Rek RRKBO','noR')}${rkIn('Dana dicairkan (kosong = sebesar RKBO)','cair','number')}</div>`)+
+  kartu('4. Penanda tangan',`<div class="rk-g">${J.a.map((j,i)=>`<label>${esc(j)}<input value="${esc(RKD.nama[i]||'')}" oninput="RKD.nama[${i}]=this.value"></label>`).join('')}</div>`+`<p>${rkB('copy','Pakai nama dari pengaturan','rkNamaBawaan()','sm ghost')} ${adm?'<a class="btn sm ghost" href="#/dashboard/rkbo-set">Ubah pengaturan TTD</a>':''}</p>`)+
+  `<div class="rk-actions">${rkB('save','Simpan','rkSimpan()')}${rkB('eye','Pratinjau','rkPratinjau()','ghost')}${rkB('print','Cetak','rkCetak()','ghost')}${rkB('down','PDF',"rkUnduh('pdf')",'ghost')}${rkB('down','Excel',"rkUnduh('xlsx')",'ghost')}${RKID?rkB('trash','Hapus','rkHapus()','bad'):''}</div></div>`);
+}
+function rkFormat(f){RKD.format=f;RKD.nama=RK.jab[f].nama.slice(0,3).concat(RKD.nama[3]||RK.jab[f].nama[3],RKD.nama[4]||RK.saya);rkForm()}
+function rkSalin(){RKD.real=RKD.items.map(x=>Object.assign({},x));rkForm()}
+function rkNamaBawaan(){RKD.nama=RK.jab[RKD.format].nama.slice();if(!RKD.nama[4])RKD.nama[4]=RK.saya;rkForm()}
+let RKS='smp';
+function vRkboSet(){M('<p>Memuat...</p>');api('rkbo.list').then(r=>{RK=r;rkSetForm()}).catch(fail)}
+function rkSetForm(){
+  const J=RK.jab[RKS];
+  M('<div class="rk">'+rkHd('Pengaturan Tanda Tangan','Nama dan jabatan yang tercetak di RKBO dan RRKBO','')+
+  `<div class="rk-card"><label>Format<select onchange="RKS=this.value;rkSetForm()"><option value="smp">SMP/SMA</option><option value="yayasan" ${RKS==='yayasan'?'selected':''}>Yayasan</option></select></label></div>`+
+  [0,1,2,3,4].map(i=>`<div class="rk-card"><h3>Kolom tanda tangan ${i+1}</h3><div class="rk-g"><label>Nama<input id="rks-nama${i}" value="${esc(J.nama[i]||'')}" placeholder="${i===4?'Kosong = nama pembuat':'Kosong = titik-titik'}"></label><label>Jabatan di RKBO<input id="rks-a${i}" value="${esc(J.a[i])}"></label><label>Jabatan di RRKBO<input id="rks-b${i}" value="${esc(J.b[i])}"></label></div></div>`).join('')+
+  `<div class="rk-actions">${rkB('save','Simpan pengaturan','rkSetSimpan()')}</div></div>`);
+}
+function rkSetSimpan(){
+  const a=k=>[0,1,2,3,4].map(i=>$('#rks-'+k+i).value.trim());
+  api('rkbo.ttd',{format:RKS,nama:a('nama'),a:a('a'),b:a('b')}).then(j=>{RK.jab=j;toast('Pengaturan tersimpan')}).catch(fail);
+}
+function rkSimpan(){
+  return api('rkbo.simpan',{id:RKID,data:RKD}).then(id=>{RKID=id;return api('rkbo.list')}).then(r=>{RK=r;toast('Tersimpan');rkForm();return true}).catch(e=>{fail(e);return false});
+}
+function rkUnduh(tipe){
+  toast('Menyiapkan file...');
+  rkSimpan().then(ok=>ok&&api('rkbo.ekspor',{id:RKID,tipe:tipe}).then(f=>{
+    const a=document.createElement('a'),b=Uint8Array.from(atob(f.b64),c=>c.charCodeAt(0));
+    a.href=URL.createObjectURL(new Blob([b],{type:f.mime}));a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+  }).catch(fail));
+}
+function rkHapus(){if(confirm('Hapus RKBO ini?'))api('rkbo.hapus',{id:RKID}).then(vRkbo).catch(fail)}
+function rkLembar(real){
+  const J=RK.jab[RKD.format][real?'b':'a'],a=(real?RKD.real:RKD.items).filter(x=>x.ket),j=rkJml(a),cair=+RKD.cair||rkJml(RKD.items.filter(x=>x.ket)),t=real?'RRKBO':'RKBO';
+  let b='';for(let i=0;i<Math.max(a.length,real?11:12);i++){const x=a[i];b+=x?`<tr><td>${i+1}</td><td class="l">${esc(x.ket)}</td><td>${esc(String(x.qty||''))}</td><td>${esc(x.sat||'')}</td><td class="r">${rkRp(x.harga)}</td><td class="r">${rkRp(rkJml([x]))}</td><td>${esc(x.cat||'')}</td></tr>`:'<tr>'+'<td>&nbsp;</td>'.repeat(7)+'</tr>'}
+  const tot=(l,v)=>`<tr><th colspan="5">${l}</th><th class="r">${rkRp(v)}</th><th></th></tr>`;
+  return `<section><div class="h"><img src="data:image/png;base64,${RK.logo}"><div>No. Dok : Form - Keu - 2.03.1<br>No. Rek : ${esc((real?RKD.noR:RKD.no)||'........'+t+'/......../'+RKD.tanggal.slice(0,4))}</div></div>
+  <h3>${real?'REALISASI ':''}RENCANA KEBUTUHAN BELANJA OPERASIONAL (${t})</h3>${real?`<p class="c">(RKBO NO : ${esc(RKD.no||'................')}, Tgl. Pencairan RKBO : ${rkTgl(RKD.tglCair)||'................'})</p>`:''}
+  <p>Tanggal : ${rkTgl(real?RKD.tglR:RKD.tanggal)}<br>Kegiatan : ${esc(RKD.kegiatan||'')}<br>Unit Kerja : ${esc(RKD.unit||'')}</p>
+  <table class="g"><tr><th>No.</th><th>Keterangan</th><th>Unit</th><th>Satuan</th><th>Harga Satuan (Rp)</th><th>Total (Rp)</th><th>Ket.</th></tr>${b}${tot('Jumlah',j)}${real?tot('RKBO yang dicairkan',cair)+tot('Saldo/Selisih',cair-j):''}</table>
+  <p>${real?'Makassar, '+(rkTgl(RKD.tglR)||'....................'):'dicairkan tanggal '+(rkTgl(RKD.tglCair)||'....................')}</p>
+  <table class="s"><tr>${J.map(x=>`<td>${esc(x)}</td>`).join('')}</tr><tr>${RKD.nama.map(x=>`<td class="n">${esc(x||'(..................)')}</td>`).join('')}</tr></table>
+  <table class="s f"><tr><td>Tanggal dibukukan : ....................<br>Paraf : ....................</td><td>No. Kwitansi : ....................<br>Tgl. Kwitansi : ....................</td></tr></table></section>`;
+}
+function rkDok(){return '<meta charset="utf-8"><title>RKBO</title><style>@page{size:A4;margin:12mm}body{font:10pt Cambria,serif;margin:0}section+section{break-before:page}.h{display:flex;justify-content:space-between;align-items:center}.h img{width:65mm}h3,.c{text-align:center;font-size:11pt}table{width:100%;border-collapse:collapse}.g td,.g th{border:1px solid #000;padding:2px 4px;text-align:center}.g .l{text-align:left}.g .r{text-align:right}.s td{text-align:center;vertical-align:top;width:20%}.s .n{padding-top:55px}.f td{text-align:left;width:50%;padding-top:16px}</style>'+rkLembar(false)+(RKD.real.some(x=>x.ket)?rkLembar(true):'')}
+function rkCetak(){
+  const w=window.open('','_blank');if(!w)return toast('Izinkan pop-up untuk mencetak',1);
+  w.document.write(rkDok());w.document.close();setTimeout(()=>w.print(),600);
+}
+function rkPratinjau(){
+  rkTutup();
+  const o=document.createElement('div');o.id='rk-pv';
+  o.innerHTML=`<div class="rk-pvbar"><b>Pratinjau</b><span>${rkB('print','Cetak','rkCetak()','sm')}${rkB('down','PDF',"rkTutup();rkUnduh('pdf')",'sm ghost')}${rkB('down','Excel',"rkTutup();rkUnduh('xlsx')",'sm ghost')}<button type="button" class="btn sm bad" onclick="rkTutup()">Tutup</button></span></div><div class="rk-pvisi"><iframe title="Pratinjau RKBO"></iframe></div>`;
+  document.body.appendChild(o);
+  const f=o.querySelector('iframe'),skala=Math.min(1,(o.querySelector('.rk-pvisi').clientWidth-24)/794);
+  f.onload=()=>{f.style.height=f.contentDocument.documentElement.scrollHeight+'px'};
+  f.srcdoc=rkDok().replace('</style>','@media screen{html{background:#fff}body{padding:45px;width:704px}section+section{border-top:2px dashed #999;margin-top:30px;padding-top:30px}}</style>');
+  f.style.zoom=skala;
+}
+function rkTutup(){const o=document.getElementById('rk-pv');if(o)o.remove()}
+window.addEventListener('hashchange',rkTutup);
+VIEWS.rkbo=vRkbo;VIEWS['rkbo-set']=vRkboSet;
+MENU.Admin.push(['rkbo-set','Pengaturan TTD']);
+['Admin','Guru','Wali Kelas'].forEach(r=>MENU[r].push(['rkbo','RKBO / RRKBO']));
+/* Grup rail "Keuangan" berikon dompet. File ini harus di-include paling akhir, setelah semua pengatur menu. */
+if(typeof dsGroups==='function'){
+  DS_P.rkbo=RK_IC.rkbo;DS_K.rkbo='rkbo';
+  const rkAsli=dsGroups;
+  DS_K['rkbo-set']='sliders';
+  dsGroups=function(role,menus){
+    const g=rkAsli.apply(this,arguments),it=[];
+    g.forEach(x=>{x.items=x.items.filter(y=>{const k=y[0]==='rkbo'||y[0]==='rkbo-set';if(k)it.push(y);return !k})});
+    if(!it.length)return g;
+    it.sort((a,b)=>a[0].length-b[0].length);
+    const out=g.filter(x=>x.items.length),i=out.findIndex(x=>['maint','bantuan','lain'].includes(x.id));
+    out.splice(i<0?out.length:i,0,{id:'keuangan',l:'Keuangan',i:'rkbo',items:it});
+    return out};
+  if(S&&S.user&&$('#v-dash').classList.contains('on'))openDash(DS.cur);
+}
 </script>
 
 </body>
