@@ -20109,7 +20109,7 @@ const jdPukul = (ctx, o) => { const jam = jdJamOf(ctx, o.k), a = jam.find(x => x
 /* semua pasangan kotak: guru yang sama, jenjang berbeda, jam sebenarnya bersinggungan */
 function jdLintas(ctx, w) {
   const out = [], per = {}; w.forEach(o => { jdGs(o.g).forEach(g => (per[g] = per[g] || []).push(o)); });
-  Object.keys(per).forEach(g => { const a = per[g]; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const x = a[i], y = a[j]; if (jdGrup(ctx, x.k) !== jdGrup(ctx, y.k) && jdTumpangC(ctx, x, y)) out.push({ g: g, a: x, b: y }); } });
+  Object.keys(per).forEach(g => { const a = per[g]; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const x = a[i], y = a[j]; if (jdGrup(ctx, x.k) !== jdGrup(ctx, y.k) && !jdGab(ctx, x, y) && jdTumpangC(ctx, x, y)) out.push({ g: g, a: x, b: y }); } });
   return out.sort((p, q) => p.a.h - q.a.h || (jdSpan(ctx, p.a) || { s: 0 }).s - (jdSpan(ctx, q.a) || { s: 0 }).s);
 }
 function jdTetapTeks(jam, h, n) {   // teks kegiatan tetap pada hari h jam ke-n; '' bila bukan kegiatan tetap
@@ -20591,7 +20591,7 @@ function jdIsiSel() {
 }
 function jdIsiChip() {
   const el = $('#jdChip'); if (!el) return;
-  if (JD.view === 'kelas') el.innerHTML = jdKelasJen().map(k => { const n = JD.w.filter(s => s.k === k.id).length, rd = JD.w.some(s => s.k === k.id && s.g && JD.w.some(o => jdIris(s.g, o.g) && o.id !== s.id && jdGrup(JD.ctx, o.k) !== jdGrup(JD.ctx, k.id) && jdTumpangC(JD.ctx, s, o)));
+  if (JD.view === 'kelas') el.innerHTML = jdKelasJen().map(k => { const n = JD.w.filter(s => s.k === k.id).length, rd = JD.w.some(s => s.k === k.id && s.g && JD.w.some(o => jdIris(s.g, o.g) && o.id !== s.id && !jdGab(JD.ctx, s, o) && jdGrup(JD.ctx, o.k) !== jdGrup(JD.ctx, k.id) && jdTumpangC(JD.ctx, s, o)));
     return `<a class="${k.id === JD.sel ? 'on' : ''}" onclick="jdSetSel('${esc(k.id)}');jdIsiSel()" title="${jdKhusus(JD.ctx, k.id) ? 'Jam khusus kelas ini' : ''}">${esc(k.nama)}${jdKhusus(JD.ctx, k.id) ? ' \u23F1' : ''}<small>${n}</small>${rd ? '<b class="jd-dot"></b>' : ''}</a>`; }).join('');
   else if (JD.view === 'semua') el.innerHTML = [1, 2, 3, 4, 5, 6].filter(h => h <= jdHariMaks()).map(h => `<a class="${h === JD.hari ? 'on' : ''}" onclick="jdSetHari(${h})">${JD_H[h]}</a>`).join('') + (JD.d.seragam[JD.hari] ? `<span class="jd-sr">Seragam: ${esc(JD.d.seragam[JD.hari])}</span>` : '');
   else el.innerHTML = '';
@@ -20612,7 +20612,7 @@ function jdRedraw() {
   const lihat = jdLihat();
   lihat.forEach(o => {
     const R = jdCek(JD.ctx, JD.w, o, { h: o.h, j: o.j }, {}); if (R.bad.length) JD.konf[o.id] = R.bad[0];
-    if (o.g) { const x = JD.w.filter(y => y.id !== o.id && jdIris(o.g, y.g) && jdGrup(JD.ctx, y.k) !== jdGrup(JD.ctx, o.k) && jdTumpangC(JD.ctx, o, y)); if (x.length) JD.lintas[o.id] = x; }
+    if (o.g) { const x = JD.w.filter(y => y.id !== o.id && jdIris(o.g, y.g) && !jdGab(JD.ctx, o, y) && jdGrup(JD.ctx, y.k) !== jdGrup(JD.ctx, o.k) && jdTumpangC(JD.ctx, o, y)); if (x.length) JD.lintas[o.id] = x; }
   });
   const opt = { jam: JD.view === 'kelas' && JD.sel ? jdJamOf(JD.ctx, JD.sel) : jdJamAktif(), slots: lihat, hari: jdHariMaks(), seragam: JD.d.seragam, card: jdCardAdm, adm: true };
   if (jdHp() && JD.view !== 'semua') opt.satuHari = jdHariPilih(opt.hari);
@@ -21386,7 +21386,7 @@ function jdPdCek(s, tglB, jamB) {   // alasan jam tujuan tidak bisa dipakai; '' 
   const t = { h: hB, k: s.k, j: jamB, p: s.p };
   for (const x of pakai) {
     if (!jdTumpangC(ctx, { h: hB, k: x.k, j: x.j, p: x.p }, t)) continue;
-    if (x.k === s.k) return 'Kelas sudah ada pelajaran lain'; if (jdIris(s.g, x.g)) return jdGuru(s.g) + ' mengajar di ' + jdKelas(x.k); if (s.r && x.r === s.r) return 'Ruang ' + s.r + ' dipakai ' + jdKelas(x.k);
+    if (x.k === s.k) return 'Kelas sudah ada pelajaran lain'; if (jdIris(s.g, x.g) && !jdGab(JD.ctx, s, x)) return jdGuru(s.g) + ' mengajar di ' + jdKelas(x.k); if (s.r && x.r === s.r) return 'Ruang ' + s.r + ' dipakai ' + jdKelas(x.k);
   }
   return '';
 }
