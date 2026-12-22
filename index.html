@@ -11075,7 +11075,7 @@ aluLoad();
 
 /* ---------- admin: di dalam Kampus Tujuan > (pilih negara) ---------- */
 if(typeof kDrawKampus==='function'){const o=kDrawKampus;kDrawKampus=function(n,d){const r=o.apply(this,arguments);try{aluAdmin(n)}catch(e){console.warn(e)}return r}}
-function aluAdmin(n){const kt=document.getElementById('kt');if(!kt)return;const box=document.createElement('div');box.id='aluAdm';box.style.marginTop='30px';
+function aluAdmin(n){ALU_HAL=false;const kt=document.getElementById('kt');if(!kt)return;const box=document.createElement('div');box.id='aluAdm';box.style.marginTop='30px';
   box.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Alumni yang kuliah di ${esc(n.Nama_Negara)}</h3><span class="row"><button class="btn ghost" type="button" onclick="aluImpor('${esc(n.Negara_ID)}')">Impor CSV</button><button class="btn" type="button" onclick="formAlumni('','${esc(n.Negara_ID)}')">Tambah alumni</button></span></div>
   <p><small>Kartu alumni tampil di halaman depan di bawah kampus negara ini. Kontak tidak tertulis di halaman; hanya terbuka saat pengunjung menekan "Hubungi".</small></p><div id="aluList">${rxAnim('muat','Memuat data')}</div>`;
   kt.appendChild(box);aluModBuat(kt);aluMuat(n.Negara_ID)}
@@ -11110,7 +11110,7 @@ async function saveAlumni(id,nid){const b=$('#alsv');b.disabled=true;b.textConte
   try{let foto=kV('al_g').trim();const f=$('#al_f').files[0];
     if(f){b.textContent='Mengunggah foto...';const d=await aluResize(f,600);const r=await api('alumni.foto',{data:d});foto=r.url}
     await api('alumni.save',{id,Negara_ID:nid,Nama:kV('al_n'),Kampus:kV('al_k'),Jurusan:kV('al_j'),Tahun:kV('al_t'),Profil:kV('al_p'),Kontak:kV('al_c'),Foto_URL:foto,Urutan:kV('al_u'),Status:kV('al_s')==='1'});
-    toast('Alumni tersimpan');aluSegar();vKampus()}
+    toast('Alumni tersimpan');aluSegar();aluKembali()}
   catch(e){fail(e);b.disabled=false;b.textContent='Simpan'}}
 async function delAlumni(id,nid){const a=(((MEM.alumni||{})[nid])||[]).find(x=>x.Alumni_ID===id);if(!await ask('Hapus alumni "'+(a?a.Nama:'')+'"?'))return;
   try{await api('alumni.delete',{id});toast('Alumni dihapus');aluSegar();aluMuat(nid)}catch(e){fail(e)}}
@@ -11151,7 +11151,7 @@ function aluFotoBtn(a,nid){const id=String(a.Foto_Baru||'');if(!/^[\w-]{10,}$/.t
 async function aluFoto(id,ok,nid,cab){if(!ok&&!await ask('Tolak dan hapus foto ini?'))return;
   try{await api(ok?'alumni.foto_setuju':'alumni.foto_tolak',{id,cab:cab||undefined});toast(ok?'Foto disetujui dan tampil':'Foto ditolak');aluSegar();aluModMuat();if(nid&&document.getElementById('aluList'))aluMuat(nid)}catch(e){fail(e)}}
 function aluModBuat(kt){const o=document.getElementById('aluMod');if(o)o.remove();const d=document.createElement('div');d.id='aluMod';d.style.marginTop='34px';
-  d.innerHTML=`<h3 style="margin:0">Kiriman alumni dari web &amp; alumni kerja/wirausaha</h3><p><small>Berlaku untuk semua negara. Superadmin melihat semua cabang; admin cabang melihat cabangnya. Kiriman baru berstatus <b>Menunggu</b>: periksa isinya, lalu tekan <b>Tampilkan</b>. Foto disetujui terpisah. Isian "tracer" bersifat pribadi dan tidak tampil di web.</small></p><div id="aluModFil" class="row" style="margin:8px 0"></div><div id="aluModList">${rxAnim('muat','Memuat data')}</div>`;
+  d.innerHTML=`<h3 style="margin:0">Semua data alumni</h3><p><small>Semua jalur dan negara. Superadmin melihat semua cabang; admin cabang melihat cabangnya. Kiriman baru berstatus <b>Menunggu</b>: periksa isinya, lalu tekan <b>Tampilkan</b>. Foto disetujui terpisah. Isian "tracer" bersifat pribadi dan tidak tampil di web.</small></p><div id="aluModFil" class="row" style="margin:8px 0"></div><div id="aluModList">${rxAnim('muat','Memuat data')}</div>`;
   kt.appendChild(d);aluModMuat()}
 async function aluModMuat(){const b=document.getElementById('aluModList');if(!b)return;
   try{const l=await api('alumni.list_semua',{});MEM.aluAll=l;aluModFilter();aluModTabel()}
@@ -11162,7 +11162,7 @@ function aluModFilter(){const f=document.getElementById('aluModFil');if(!f)retur
   f.innerHTML=`<label for="aluCabF" style="margin:0">Cabang</label><select id="aluCabF" onchange="ALU_CAB=this.value;aluModTabel()"><option value="">Semua cabang</option>${ks.map(k=>`<option value="${esc(k)}"${k===ALU_CAB?' selected':''}>${esc(cs[k])}</option>`).join('')}</select>`}
 const aluCari=(id,cab)=>(MEM.aluAll||[]).find(x=>x.Alumni_ID===id&&(!cab||x.Cab===cab));
 function aluModTabel(){const b=document.getElementById('aluModList');if(!b)return;const neg=(MEM.kampus&&MEM.kampus.negara)||[];
-  const l=(MEM.aluAll||[]).filter(a=>!ALU_CAB||a.Cab===ALU_CAB).filter(a=>a.Foto_Baru||(a.Jalur&&a.Jalur!=='Kuliah')||(a.Status===false&&a.Dibuat)||String(a.Negara_ID||'').startsWith('N:'))
+  const l=(MEM.aluAll||[]).filter(a=>!ALU_CAB||a.Cab===ALU_CAB)
     .sort((x,y)=>(y.Status===false)-(x.Status===false)||String(y.Dibuat||'').localeCompare(String(x.Dibuat||'')));
   if(!l.length){b.innerHTML='<div class="empty">Belum ada kiriman. Alumni mengisi dari tombol "Alumni? Isi profilmu" di beranda.</div>';return}
   b.innerHTML=`<div class="tw"><table><tr><th></th><th>Nama</th><th>Cabang</th><th>Jalur</th><th>Detail</th><th>Tracer (pribadi)</th><th>Kontak</th><th>Status</th><th></th></tr>`+l.map(a=>{
@@ -11182,10 +11182,23 @@ function formAlumniJ(id,cab){const r=aluCari(id,cab)||{},L=ALU_JL[r.Jalur||'Kuli
   ${f('aj_b','Bidang',r.Bidang,'text','maxlength="80"')}${f('aj_o','Kota',r.Kota,'text','maxlength="80"')}${f('aj_t',L[2],r.Tahun,'text','maxlength="4" inputmode="numeric"')}
   <label for="aj_p">Profil singkat (maks 400 huruf)</label><textarea id="aj_p" maxlength="400" style="min-height:90px">${esc(r.Profil)}</textarea>
   ${f('aj_c','Kontak',r.Kontak,'text','maxlength="300"')}${f('aj_f','Alamat foto (https://...)',r.Foto_URL,'text','maxlength="500"')}${f('aj_u','Urutan tampil',r.Urutan===undefined?'':r.Urutan,'number')}<label>Status</label>${kSel('aj_s',r.Status)}
-  <p class="row"><button class="btn" id="ajsv" type="button" onclick="saveAlumniJ('${esc(id)}','${esc(cab||'')}')">Simpan</button><button class="btn ghost" type="button" onclick="vKampus()">Batal</button></p></div>`)}
+  <p class="row"><button class="btn" id="ajsv" type="button" onclick="saveAlumniJ('${esc(id)}','${esc(cab||'')}')">Simpan</button><button class="btn ghost" type="button" onclick="aluKembali()">Batal</button></p></div>`)}
 async function saveAlumniJ(id,cab){const b=$('#ajsv');b.disabled=true;b.textContent='Menyimpan...';
   try{await api('alumni.save',{id,cab:cab||undefined,Nama:kV('aj_n'),Kampus:kV('aj_k'),Jurusan:kV('aj_j'),Bidang:kV('aj_b'),Kota:kV('aj_o'),Tahun:kV('aj_t'),Profil:kV('aj_p'),Kontak:kV('aj_c'),Foto_URL:kV('aj_f').trim(),Urutan:kV('aj_u'),Status:kV('aj_s')==='1'});
-    toast('Alumni tersimpan');aluSegar();vKampus()}catch(e){fail(e);b.disabled=false;b.textContent='Simpan'}}
+    toast('Alumni tersimpan');aluSegar();aluKembali()}catch(e){fail(e);b.disabled=false;b.textContent='Simpan'}}
+/* ---------- menu Dashboard "Jejak Alumni" (Superadmin: semua cabang; admin cabang: cabangnya) ---------- */
+let ALU_HAL=false;
+function vAlumni(){ALU_HAL=true;M('<h2>Jejak Alumni</h2><p><small>Pengajuan dari web masuk ke sini, yang berstatus Menunggu ada di urutan atas.</small></p><div id="aluHal"></div>');
+  const buat=()=>{const h=document.getElementById('aluHal');if(h&&!h.firstChild)aluModBuat(h)};
+  if(MEM.kampus)return buat();
+  api('kampus.list').then(d=>{MEM.kampus=d}).catch(()=>{}).then(buat)}
+function aluKembali(){ALU_HAL?vAlumni():vKampus()}
+/* dipasang sebelum SuperUI dimuat, sehingga menu ikut tersalin untuk Superadmin dan admin cabang */
+if(typeof MENU==='object'&&MENU.Admin&&!MENU.Admin.some(x=>x[0]==='alumni')){
+  const i=MENU.Admin.findIndex(x=>x[0]==='kampus');MENU.Admin.splice(i<0?MENU.Admin.length:i+1,0,['alumni','Jejak Alumni']);
+  VIEWS.alumni=vAlumni;
+  if(typeof DS_GROUPS!=='undefined'){const g=DS_GROUPS.find(x=>x.id==='global');if(g&&g.k.indexOf('alumni')<0)g.k.splice(1,0,'alumni')}
+}
 </script>
 <style id="mnu-css">
 .nvx{display:none!important}
@@ -16063,6 +16076,10 @@ aktif();
 .alr-more{font-size:14px;font-weight:600;color:var(--teal,#0b7c84)}
 @media(hover:none),(max-width:720px){.alr-hint{display:none}}
 @media(max-width:720px){.alr-tx p{font-size:14px}.alr-tx .chips{gap:6px}.alr-tx .chip{padding:6px 12px;font-size:14px}.alr-in{--hs:1.45}.alr-ini{font-size:30px}.alr-nm{font-size:11px}.alr-an,.alr-kr{font-size:9.5px}}
+/* tombol di bilah bawah jumbotron, serupa tombol Perkembangan Anak */
+.hmstat.al-tab{border:0;cursor:pointer;text-align:left;font:inherit;border-radius:18px;background:var(--grad,var(--teal,#0b7c84));color:#fff;padding:8px 12px;min-width:0}
+.hmstat.al-tab i{color:var(--teal,#0b7c84);background:#fff}.hmstat.al-tab b{font-size:15px}.hmstat.al-tab small{color:#fff;opacity:.9}
+.hmstat.al-tab:hover{filter:brightness(1.1)}.hmstat.al-tab:focus-visible{outline:3px solid var(--lg,#5fd0cf);outline-offset:2px}
 /* formulir (jendela) */
 .alm{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:#12263acc;padding:16px}
 .alm.show{display:flex}
@@ -16290,7 +16307,7 @@ ${cabList().length?`<label>Cabang sekolah *<select name="Cabang"><option value="
     const old=document.querySelector('.hmabout');if(!old||sec)return;
     const host=old.closest('.sec')||old.parentNode;
     sec=document.createElement('div');sec.className='alr';sec.id='alSec';
-    sec.innerHTML=`<div class="alr-ring" role="list" aria-label="Profil singkat alumni"></div><div class="alr-tx"><span class="eyebrow">Profil singkat alumni</span>
+    sec.innerHTML=`<div class="alr-ring" role="list" aria-label="Jejak alumni"></div><div class="alr-tx"><span class="eyebrow">Jejak Alumni</span>
 <h2>Mereka pernah duduk di<em>bangku yang sama</em></h2>
 <p>Kenali alumni kami yang kini kuliah, berkarier, dan berwirausaha. <span class="alr-hint"> Arahkan kursor ke salah satu kartu untuk melihat ceritanya.</span></p>
 <p class="alr-empty" style="display:none">Belum ada profil di kategori ini. Jadilah yang pertama!</p>
@@ -16304,8 +16321,21 @@ ${cabList().length?`<label>Cabang sekolah *<select name="Cabang"><option value="
   }
   function set(rows){all=(rows||[]).map(norm).filter(a=>a.nama);if(sec){off=0;render()}else build()}
   window.alumniShowcase=set;
+
+  /* tombol Jejak Alumni di bilah bawah jumbotron; dipasang ulang setiap bilah digambar ulang */
+  function pasangTombol(){
+    const s=document.getElementById('statBox');if(!s||s.querySelector('.al-tab'))return;
+    const b=document.createElement('button');b.type='button';b.className='hmstat al-tab';
+    b.innerHTML='<i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6"/></svg></i><div><b>Jejak Alumni</b><small>Alumni isi di sini</small></div>';
+    b.onclick=bukaForm;s.appendChild(b);s.parentNode.style.display='';
+  }
+  const bar=document.getElementById('statBox');
+  if(bar){new MutationObserver(pasangTombol).observe(bar,{childList:true});pasangTombol()}
   async function load(){
-    try{if(typeof api==='function')set(await api('public.alumni_semua'))}
+    /* tampilkan dulu salinan dari kunjungan sebelumnya, lalu perbarui di belakang layar */
+    let lama='';try{lama=localStorage.getItem('alsemua')||'';if(lama)set(JSON.parse(lama))}catch(e){}
+    try{if(typeof api!=='function')return;const rows=await api('public.alumni_semua'),baru=JSON.stringify(rows);
+      if(baru!==lama||!sec){set(rows);try{localStorage.setItem('alsemua',baru)}catch(e){}}}
     catch(e){/* API gagal: blok lama "Profil Singkat" tetap tampil */}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
