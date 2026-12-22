@@ -11162,7 +11162,7 @@ function aluModFilter(){const f=document.getElementById('aluModFil');if(!f)retur
   f.innerHTML=`<label for="aluCabF" style="margin:0">Cabang</label><select id="aluCabF" onchange="ALU_CAB=this.value;aluModTabel()"><option value="">Semua cabang</option>${ks.map(k=>`<option value="${esc(k)}"${k===ALU_CAB?' selected':''}>${esc(cs[k])}</option>`).join('')}</select>`}
 const aluCari=(id,cab)=>(MEM.aluAll||[]).find(x=>x.Alumni_ID===id&&(!cab||x.Cab===cab));
 function aluModTabel(){const b=document.getElementById('aluModList');if(!b)return;const neg=(MEM.kampus&&MEM.kampus.negara)||[];
-  const l=(MEM.aluAll||[]).filter(a=>!ALU_CAB||a.Cab===ALU_CAB).filter(a=>a.Foto_Baru||(a.Jalur&&a.Jalur!=='Kuliah')||(a.Status===false&&a.Dibuat))
+  const l=(MEM.aluAll||[]).filter(a=>!ALU_CAB||a.Cab===ALU_CAB).filter(a=>a.Foto_Baru||(a.Jalur&&a.Jalur!=='Kuliah')||(a.Status===false&&a.Dibuat)||String(a.Negara_ID||'').startsWith('N:'))
     .sort((x,y)=>(y.Status===false)-(x.Status===false)||String(y.Dibuat||'').localeCompare(String(x.Dibuat||'')));
   if(!l.length){b.innerHTML='<div class="empty">Belum ada kiriman. Alumni mengisi dari tombol "Alumni? Isi profilmu" di beranda.</div>';return}
   b.innerHTML=`<div class="tw"><table><tr><th></th><th>Nama</th><th>Cabang</th><th>Jalur</th><th>Detail</th><th>Tracer (pribadi)</th><th>Kontak</th><th>Status</th><th></th></tr>`+l.map(a=>{
@@ -11170,7 +11170,7 @@ function aluModTabel(){const b=document.getElementById('aluModList');if(!b)retur
     return `<tr><td>${/^https:\/\//.test(a.Foto_URL||'')?`<img class="ath" src="${esc(a.Foto_URL)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="ath"></span>'}</td>
     <td><b>${esc(a.Nama)}</b>${a.Profil?`<small>${esc(String(a.Profil).slice(0,80))}${String(a.Profil).length>80?'...':''}</small>`:''}</td>
     <td>${esc(a.Cab_Nama||a.Cab||'-')}</td><td><span class="jl">${esc(jl)}</span><small>lulus ${esc(a.Lulus||'-')}</small></td>
-    <td>${esc(a.Kampus)}<small>${esc([a.Jurusan,a.Bidang].filter(Boolean).join(' · '))}</small><small>${esc([n?n.Nama_Negara:'',a.Kota,a.Tahun].filter(Boolean).join(' · '))}</small>${/^https:\/\//.test(a.Link||'')?`<small><a href="${esc(a.Link)}" target="_blank" rel="noopener">Tautan</a></small>`:''}</td>
+    <td>${esc(a.Kampus)}<small>${esc([a.Jurusan,a.Bidang].filter(Boolean).join(' · '))}</small><small>${esc([n?n.Nama_Negara:String(a.Negara_ID||'').replace(/^N:/,''),a.Kota,a.Tahun].filter(Boolean).join(' · '))}</small>${/^https:\/\//.test(a.Link||'')?`<small><a href="${esc(a.Link)}" target="_blank" rel="noopener">Tautan</a></small>`:''}</td>
     <td><small>${esc(tr||'-')}</small></td><td><small>${esc(a.Kontak||'-')}</small></td><td>${aluStatus(a)}${aluFotoBtn(a,'')}</td>
     <td class="row"><button class="btn sm" type="button" onclick="aluTampil('${esc(a.Alumni_ID)}',${a.Status===false?'true':'false'},'${esc(a.Cab||'')}')">${a.Status===false?'Tampilkan':'Sembunyikan'}</button><button class="btn ghost sm" type="button" onclick="formAlumniJ('${esc(a.Alumni_ID)}','${esc(a.Cab||'')}')">Edit</button><button class="btn bad sm" type="button" onclick="aluModHapus('${esc(a.Alumni_ID)}','${esc(a.Cab||'')}')">Hapus</button></td></tr>`}).join('')+'</table></div>'}
 async function aluTampil(id,s,cab){try{await api('alumni.save',{id,Status:s,cab:cab||undefined});toast(s?'Alumni ditampilkan':'Alumni disembunyikan');aluSegar();aluModMuat()}catch(e){fail(e)}}
@@ -16212,49 +16212,10 @@ aktif();
     else inp=`<input name="${n}" maxlength="${t==='u'?300:120}" ${t==='u'?'inputmode="url"':''} placeholder="${E(o||'')}">`;
     return`<label${c}>${E(l)}${r}${n.startsWith('T_')?'<span class="alm-note">(pribadi)</span>':''}${inp}</label>`;
   }
-  const SEMUA_NEGARA=[
-    "Indonesia","Afganistan","Afrika Selatan","Afrika Tengah","Albania","Aljazair","Amerika Serikat",
-    "Andorra","Angola","Antigua dan Barbuda","Arab Saudi","Argentina","Armenia","Australia","Austria",
-    "Azerbaijan","Bahama","Bahrain","Bangladesh","Barbados","Belanda","Belarus","Belgia","Belize",
-    "Benin","Bhutan","Bolivia","Bosnia dan Herzegovina","Botswana","Brasil","Brunei Darussalam",
-    "Bulgaria","Burkina Faso","Burundi","Ceko","Chad","Chili","Denmark","Djibouti","Dominika",
-    "Ekuador","El Salvador","Eritrea","Estonia","Eswatini","Etiopia","Fiji","Filipina","Finlandia",
-    "Gabon","Gambia","Georgia","Ghana","Grenada","Guatemala","Guinea","Guinea-Bissau",
-    "Guinea Khatulistiwa","Guyana","Haiti","Honduras","Hungaria","India","Inggris (Britania Raya)",
-    "Irak","Iran","Irlandia","Islandia","Israel","Italia","Jamaika","Jepang","Jerman","Kamboja",
-    "Kamerun","Kanada","Kazakhstan","Kenya","Kirgizstan","Kiribati","Kolombia","Komoro","Kongo",
-    "Korea Selatan","Korea Utara","Kosta Rika","Kroasia","Kuba","Kuwait","Laos","Latvia","Lebanon",
-    "Lesotho","Liberia","Libya","Liechtenstein","Lituania","Luksemburg","Madagaskar","Maladewa",
-    "Malawi","Malaysia","Mali","Malta","Maroko","Marshall","Mauritania","Mauritius","Meksiko",
-    "Mesir","Mikronesia","Moldova","Monako","Mongolia","Montenegro","Mozambik","Myanmar","Namibia",
-    "Nauru","Nepal","Niger","Nigeria","Nikaragua","Norwegia","Oman","Pakistan","Palau","Palestina",
-    "Panama","Pantai Gading","Papua Nugini","Paraguay","Peru","Polandia","Portugal","Prancis","Qatar",
-    "Republik Dominika","Republik Demokratik Kongo","Rumania","Rusia","Rwanda","Saint Kitts dan Nevis",
-    "Saint Lucia","Saint Vincent dan Grenadines","Samoa","San Marino","Sao Tome dan Principe",
-    "Selandia Baru","Senegal","Serbia","Seychelles","Sierra Leone","Singapura","Siprus","Slovakia",
-    "Slovenia","Solomon","Somalia","Spanyol","Sri Lanka","Sudan","Sudan Selatan","Suriah","Suriname",
-    "Swedia","Swiss","Taiwan","Tajikistan","Tanjung Verde","Tanzania","Thailand","Timor Leste",
-    "Tiongkok (China)","Togo","Tonga","Trinidad dan Tobago","Tunisia","Turki","Turkmenistan","Tuvalu",
-    "Uganda","Ukraina","Uni Emirat Arab","Uruguay","Uzbekistan","Vanuatu","Vatikan","Venezuela",
-    "Vietnam","Yaman","Yordania","Yunani","Zambia","Zimbabwe"
-  ];
-
   let negCache=null;
   async function isiNegara(sel){
-    if(!negCache){
-      let dariApi=[];
-      try{dariApi=await api('public.alumni_negara')||[]}catch(e){}
-      const ada=new Set(dariApi.map(x=>String(x.n||'').trim().toLowerCase()));
-      const tambahan=SEMUA_NEGARA
-        .filter(n=>!ada.has(n.toLowerCase()))
-        .map(n=>({id:n,n:n}));
-      negCache=[...dariApi,...tambahan].sort((a,b)=>{
-        if(a.n==='Indonesia')return -1;
-        if(b.n==='Indonesia')return 1;
-        return a.n.localeCompare(b.n,'id');
-      });
-    }
-    sel.innerHTML='<option value="">Pilih negara</option>'+negCache.map(n=>`<option value="${E(n.id)}">${E(n.n)}</option>`).join('');
+    try{negCache=negCache||await api('public.alumni_negara');sel.innerHTML='<option value="">Pilih negara</option>'+negCache.map(n=>`<option value="${E(n.id)}">${E(n.n)}</option>`).join('')}
+    catch(e){sel.innerHTML='<option value="">Gagal memuat</option>'}
   }
   function welcome(){
     const b=modal.querySelector('.alm-box');
@@ -16306,11 +16267,14 @@ ${cabList().length?`<label>Cabang sekolah *<select name="Cabang"><option value="
       if(!/^\d{4}$/.test(v.Lulus))return err('Tahun lulus harus 4 angka, contoh 2020.');
       if(!f.setuju.checked)return err('Centang persetujuan terlebih dahulu.');
       const p={Jalur:j,setuju:true,Tracer:{}};if(foto)p.Foto=foto;
-      Object.keys(v).forEach(k=>{if(k.startsWith('T_')){if(v[k])p.Tracer[k.slice(2)]=v[k]}else p[k]=v[k]});
-      btn.disabled=true;
-      try{await api('alumni.ajukan',p);f.reset();msg.className='alm-msg good';msg.textContent='Terima kasih! Profilmu akan tampil setelah ditinjau admin.'}
+      Object.keys(v).forEach(k=>{if(k==='setuju')return;if(k.startsWith('T_')){if(v[k])p.Tracer[k.slice(2)]=v[k]}else p[k]=v[k]});
+      btn.disabled=true;btn.textContent='Mengirim…';
+      const anim=typeof rxBusyMulai==='function';
+      if(anim)rxBusyMulai('simpan','Mengirim profilmu',foto?'Data dan foto sedang diunggah':'Data sedang dikirim');
+      try{await api('alumni.ajukan',p);f.reset();foto='';im.classList.remove('show');msg.className='alm-msg good';msg.textContent='Terima kasih! Profilmu akan tampil setelah ditinjau admin.'}
       catch(er){err(er.message||'Gagal mengirim')}
-      btn.disabled=false});
+      finally{if(anim)rxBusySelesai()}
+      btn.disabled=false;btn.textContent='Kirim';msg.scrollIntoView({block:'nearest'})});
   }
   function bukaForm(){
     if(!modal){
