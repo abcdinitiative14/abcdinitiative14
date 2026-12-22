@@ -17464,13 +17464,17 @@ function form(){
   <label for="or-l">Tanggal lahir anak</label><input id="or-l" type="date" required>
   <div id="or-e" role="alert" style="color:var(--bad,#b3261e);font-size:14px;margin-top:8px"></div>
   <button class="btn" id="or-b">Lihat perkembangan</button></form></div></div>`);
-  document.getElementById('or-tt').onclick=()=>go('#/');
+  const batal=()=>{tutup();go('#/')},mo=document.getElementById('mOrtu');
+  document.getElementById('or-tt').onclick=batal;
+  mo.onclick=e=>{if(e.target===mo)batal()};
+  mo.onkeydown=e=>{if(e.key==='Escape')batal()};
+  document.getElementById('or-k').focus();
   document.getElementById('or-f').onsubmit=async e=>{e.preventDefault();
     const c=document.getElementById('or-cb'),b=document.getElementById('or-b'),er=document.getElementById('or-e');
     if(c)OR.cab=c.value;
     OR.kode=document.getElementById('or-k').value;OR.lahir=document.getElementById('or-l').value;b.disabled=true;er.textContent='';
     try{const d=await tunggu('periksa','Memeriksa kode','Menyiapkan data anak Anda',()=>api('ortu.data',Object.assign({kode:OR.kode,lahir:OR.lahir},OR.cab?{cabang:OR.cab}:{})));
-      if(!b.isConnected||baca()===null)return;box();tampil(d);tutup();show('v-ortu')}
+      if(!b.isConnected||!mo.classList.contains('on'))return;box();tampil(d);tutup();show('v-ortu')}
     catch(x){er.textContent=x.message;b.disabled=false}}}
 /* tombol orang tua di bilah bawah jumbotron; dipasang ulang setiap bilah digambar ulang */
 function pasangTab(){const s=document.getElementById('statBox');if(!s||s.querySelector('.or-tab'))return;
