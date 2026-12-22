@@ -11150,8 +11150,24 @@ function aluFotoBtn(a,nid){const id=String(a.Foto_Baru||'');if(!/^[\w-]{10,}$/.t
   return `<br><small>Foto baru menunggu</small><span class="row" style="margin-top:4px"><a class="btn ghost sm" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${esc(id)}/view">Lihat</a><button class="btn sm" type="button" onclick="aluFoto('${esc(a.Alumni_ID)}',1,'${esc(nid||'')}','${esc(a.Cab||'')}')">Setujui</button><button class="btn bad sm" type="button" onclick="aluFoto('${esc(a.Alumni_ID)}',0,'${esc(nid||'')}','${esc(a.Cab||'')}')">Tolak</button></span>`}
 async function aluFoto(id,ok,nid,cab){if(!ok&&!await ask('Tolak dan hapus foto ini?'))return;
   try{await api(ok?'alumni.foto_setuju':'alumni.foto_tolak',{id,cab:cab||undefined});toast(ok?'Foto disetujui dan tampil':'Foto ditolak');aluSegar();aluModMuat();if(nid&&document.getElementById('aluList'))aluMuat(nid)}catch(e){fail(e)}}
-function aluModBuat(kt){const o=document.getElementById('aluMod');if(o)o.remove();const d=document.createElement('div');d.id='aluMod';d.style.marginTop='34px';
-  d.innerHTML=`<h3 style="margin:0">Semua data alumni</h3><p><small>Semua jalur dan negara. Superadmin melihat semua cabang; admin cabang melihat cabangnya. Kiriman baru berstatus <b>Menunggu</b>: periksa isinya, lalu tekan <b>Tampilkan</b>. Foto disetujui terpisah. Isian "tracer" bersifat pribadi dan tidak tampil di web.</small></p><div id="aluModFil" class="row" style="margin:8px 0"></div><div id="aluModList">${rxAnim('muat','Memuat data')}</div>`;
+(function(){if(document.getElementById('alj-css'))return;const st=document.createElement('style');st.id='alj-css';st.textContent=`
+.alj-tab{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+.alj-tab button{text-align:left;font:inherit;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;color:#5b7478;font-size:13px}
+.alj-tab b{display:block;font-size:24px;line-height:1.2;color:var(--ink)}
+.alj-tab button[aria-pressed=true]{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal);background:var(--mist)}
+.alj-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.alj-bar label{display:none}
+#dmain .alj-bar input,#dmain .alj-bar select,.alj-bar input,.alj-bar select{width:auto;margin:0;flex:0 1 220px}.alj-bar input{flex:1 1 240px!important}
+.alj-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.alj-c{display:flex;flex-direction:column;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0;overflow-wrap:anywhere}
+.alj-h{display:flex;gap:12px;align-items:center}.alj-h>div{flex:1;min-width:0}.alj-h b{display:block;font-size:16px}.alj-h small{color:#5b7478}
+.alj-av{flex:none;width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--mist);color:var(--teal);display:grid;place-items:center;font-size:20px;font-weight:700}
+.alj-st{flex:none;align-self:flex-start;font-size:12px}
+.alj-c p{margin:0;font-size:13px;color:#5b7478}.alj-c p strong{display:block;font-size:15px;color:var(--ink)}
+.alj-foto{background:#fff7dc;border-radius:12px;padding:8px 12px;font-size:13px}.alj-foto br{display:none}.alj-foto .row{display:flex;gap:6px;flex-wrap:wrap}
+.alj-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}.alj-act .bad{margin-left:auto}`;document.head.appendChild(st)})();
+let ALU_TAB='semua',ALU_Q='';
+function aluModBuat(kt){const o=document.getElementById('aluMod');if(o)o.remove();const d=document.createElement('div');d.id='aluMod';d.style.marginTop=ALU_HAL?'0':'34px';ALU_TAB='semua';ALU_Q='';
+  d.innerHTML=`${ALU_HAL?'':'<h3 style="margin:0">Semua data alumni</h3>'}<div id="aluTab" class="alj-tab"></div><div class="alj-bar"><input type="search" placeholder="Cari nama, kampus, atau tempat kerja" aria-label="Cari alumni" oninput="ALU_Q=this.value;aluModTabel()"><span id="aluModFil" style="display:contents"></span></div><div id="aluModList">${rxAnim('muat','Memuat data')}</div>`;
   kt.appendChild(d);aluModMuat()}
 async function aluModMuat(){const b=document.getElementById('aluModList');if(!b)return;
   try{const l=await api('alumni.list_semua',{});MEM.aluAll=l;aluModFilter();aluModTabel()}
@@ -11161,18 +11177,25 @@ function aluModFilter(){const f=document.getElementById('aluModFil');if(!f)retur
   if(ks.length<2){f.innerHTML='';ALU_CAB='';return}
   f.innerHTML=`<label for="aluCabF" style="margin:0">Cabang</label><select id="aluCabF" onchange="ALU_CAB=this.value;aluModTabel()"><option value="">Semua cabang</option>${ks.map(k=>`<option value="${esc(k)}"${k===ALU_CAB?' selected':''}>${esc(cs[k])}</option>`).join('')}</select>`}
 const aluCari=(id,cab)=>(MEM.aluAll||[]).find(x=>x.Alumni_ID===id&&(!cab||x.Cab===cab));
-function aluModTabel(){const b=document.getElementById('aluModList');if(!b)return;const neg=(MEM.kampus&&MEM.kampus.negara)||[];
-  const l=(MEM.aluAll||[]).filter(a=>!ALU_CAB||a.Cab===ALU_CAB)
-    .sort((x,y)=>(y.Status===false)-(x.Status===false)||String(y.Dibuat||'').localeCompare(String(x.Dibuat||'')));
-  if(!l.length){b.innerHTML='<div class="empty">Belum ada kiriman. Alumni mengisi dari tombol "Alumni? Isi profilmu" di beranda.</div>';return}
-  b.innerHTML=`<div class="tw"><table><tr><th></th><th>Nama</th><th>Cabang</th><th>Jalur</th><th>Detail</th><th>Tracer (pribadi)</th><th>Kontak</th><th>Status</th><th></th></tr>`+l.map(a=>{
-    const jl=a.Jalur||'Kuliah',n=neg.find(x=>x.Negara_ID===a.Negara_ID);let tr='';try{const t=JSON.parse(a.Tracer||'{}');tr=Object.keys(t).map(k=>k+': '+t[k]).join(' · ')}catch(e){}
-    return `<tr><td>${/^https:\/\//.test(a.Foto_URL||'')?`<img class="ath" src="${esc(a.Foto_URL)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="ath"></span>'}</td>
-    <td><b>${esc(a.Nama)}</b>${a.Profil?`<small>${esc(String(a.Profil).slice(0,80))}${String(a.Profil).length>80?'...':''}</small>`:''}</td>
-    <td>${esc(a.Cab_Nama||a.Cab||'-')}</td><td><span class="jl">${esc(jl)}</span><small>lulus ${esc(a.Lulus||'-')}</small></td>
-    <td>${esc(a.Kampus)}<small>${esc([a.Jurusan,a.Bidang].filter(Boolean).join(' · '))}</small><small>${esc([n?n.Nama_Negara:String(a.Negara_ID||'').replace(/^N:/,''),a.Kota,a.Tahun].filter(Boolean).join(' · '))}</small>${/^https:\/\//.test(a.Link||'')?`<small><a href="${esc(a.Link)}" target="_blank" rel="noopener">Tautan</a></small>`:''}</td>
-    <td><small>${esc(tr||'-')}</small></td><td><small>${esc(a.Kontak||'-')}</small></td><td>${aluStatus(a)}${aluFotoBtn(a,'')}</td>
-    <td class="row"><button class="btn sm" type="button" onclick="aluTampil('${esc(a.Alumni_ID)}',${a.Status===false?'true':'false'},'${esc(a.Cab||'')}')">${a.Status===false?'Tampilkan':'Sembunyikan'}</button><button class="btn ghost sm" type="button" onclick="formAlumniJ('${esc(a.Alumni_ID)}','${esc(a.Cab||'')}')">Edit</button><button class="btn bad sm" type="button" onclick="aluModHapus('${esc(a.Alumni_ID)}','${esc(a.Cab||'')}')">Hapus</button></td></tr>`}).join('')+'</table></div>'}
+function aluPerlu(a){return !!a.Foto_Baru||(a.Status===false&&!!a.Dibuat)}
+function aluModTabel(){const b=document.getElementById('aluModList'),t=document.getElementById('aluTab');if(!b)return;const neg=(MEM.kampus&&MEM.kampus.negara)||[];
+  const semua=(MEM.aluAll||[]).filter(a=>!ALU_CAB||a.Cab===ALU_CAB);
+  const TAB={perlu:['Perlu ditinjau',aluPerlu],tampil:['Tampil',a=>a.Status!==false],sembunyi:['Disembunyikan',a=>a.Status===false&&!a.Dibuat],semua:['Semua alumni',()=>true]};
+  if(t)t.innerHTML=Object.keys(TAB).map(k=>`<button type="button" aria-pressed="${k===ALU_TAB}" onclick="ALU_TAB='${k}';aluModTabel()"><b>${semua.filter(TAB[k][1]).length}</b>${TAB[k][0]}</button>`).join('');
+  const q=ALU_Q.trim().toLowerCase();
+  const l=semua.filter(TAB[ALU_TAB][1]).filter(a=>!q||[a.Nama,a.Kampus,a.Jurusan,a.Kota].join(' ').toLowerCase().includes(q))
+    .sort((x,y)=>aluPerlu(y)-aluPerlu(x)||String(y.Dibuat||'').localeCompare(String(x.Dibuat||'')));
+  if(!l.length){b.innerHTML=`<div class="empty">${semua.length?'Tidak ada data yang cocok dengan pilihan ini.':'Belum ada kiriman. Alumni mengisi dari tombol Jejak Alumni di beranda.'}</div>`;return}
+  const NM={JalurMasuk:'Jalur masuk',Tunggu:'Waktu tunggu kerja',Relevansi:'Relevansi bekal sekolah',Skala:'Skala usaha'};
+  b.innerHTML='<div class="alj-list">'+l.map(a=>{
+    const n=neg.find(x=>x.Negara_ID===a.Negara_ID),id=esc(a.Alumni_ID),cab=esc(a.Cab||'');let tr='';try{const o=JSON.parse(a.Tracer||'{}');tr=Object.keys(o).map(k=>(NM[k]||k)+': '+o[k]).join(', ')}catch(e){}
+    const foto=aluFotoBtn(a,'');
+    return `<article class="alj-c"><div class="alj-h">${/^https:\/\//.test(a.Foto_URL||'')?`<img class="alj-av" src="${esc(a.Foto_URL)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="alj-av">${esc(String(a.Nama||'?').charAt(0).toUpperCase())}</span>`}
+    <div><b>${esc(a.Nama)}</b><small>${esc([a.Jalur||'Kuliah',a.Cab_Nama||a.Cab,a.Lulus?'lulus '+a.Lulus:''].filter(Boolean).join(' · '))}</small></div><span class="alj-st">${aluStatus(a)}</span></div>
+    <p><strong>${esc(a.Kampus)}</strong>${esc([a.Jurusan,a.Bidang].filter(Boolean).join(' · '))}<br>${esc([n?n.Nama_Negara:String(a.Negara_ID||'').replace(/^N:/,''),a.Kota,a.Tahun].filter(Boolean).join(' · '))}</p>
+    ${a.Profil?`<p>${esc(a.Profil)}</p>`:''}<p>Kontak: ${esc(a.Kontak||'tidak diisi')}${tr?`<br>Pribadi: ${esc(tr)}`:''}${/^https:\/\//.test(a.Link||'')?`<br><a href="${esc(a.Link)}" target="_blank" rel="noopener">Buka tautan</a>`:''}</p>
+    ${foto?`<div class="alj-foto">${foto}</div>`:''}
+    <div class="alj-act"><button class="btn sm" type="button" onclick="aluTampil('${id}',${a.Status===false},'${cab}')">${a.Status===false?'Tampilkan':'Sembunyikan'}</button><button class="btn ghost sm" type="button" onclick="formAlumniJ('${id}','${cab}')">Edit</button><button class="btn bad sm" type="button" onclick="aluModHapus('${id}','${cab}')">Hapus</button></div></article>`}).join('')+'</div>'}
 async function aluTampil(id,s,cab){try{await api('alumni.save',{id,Status:s,cab:cab||undefined});toast(s?'Alumni ditampilkan':'Alumni disembunyikan');aluSegar();aluModMuat()}catch(e){fail(e)}}
 async function aluModHapus(id,cab){const a=aluCari(id,cab);if(!await ask('Hapus alumni "'+(a?a.Nama:'')+'"?'))return;
   try{await api('alumni.delete',{id,cab:cab||undefined});toast('Alumni dihapus');aluSegar();aluModMuat()}catch(e){fail(e)}}
@@ -11188,7 +11211,7 @@ async function saveAlumniJ(id,cab){const b=$('#ajsv');b.disabled=true;b.textCont
     toast('Alumni tersimpan');aluSegar();aluKembali()}catch(e){fail(e);b.disabled=false;b.textContent='Simpan'}}
 /* ---------- menu Dashboard "Jejak Alumni" (Superadmin: semua cabang; admin cabang: cabangnya) ---------- */
 let ALU_HAL=false;
-function vAlumni(){ALU_HAL=true;M('<h2>Jejak Alumni</h2><p><small>Pengajuan dari web masuk ke sini, yang berstatus Menunggu ada di urutan atas.</small></p><div id="aluHal"></div>');
+function vAlumni(){ALU_HAL=true;M('<h2>Jejak Alumni</h2><p>Tinjau kiriman alumni, lalu tekan Tampilkan. Foto disetujui terpisah.</p><div id="aluHal"></div>');
   const buat=()=>{const h=document.getElementById('aluHal');if(h&&!h.firstChild)aluModBuat(h)};
   if(MEM.kampus)return buat();
   api('kampus.list').then(d=>{MEM.kampus=d}).catch(()=>{}).then(buat)}
@@ -11197,6 +11220,7 @@ function aluKembali(){ALU_HAL?vAlumni():vKampus()}
 if(typeof MENU==='object'&&MENU.Admin&&!MENU.Admin.some(x=>x[0]==='alumni')){
   const i=MENU.Admin.findIndex(x=>x[0]==='kampus');MENU.Admin.splice(i<0?MENU.Admin.length:i+1,0,['alumni','Jejak Alumni']);
   VIEWS.alumni=vAlumni;
+  if(typeof DS_K!=='undefined')DS_K.alumni='cap';
   if(typeof DS_GROUPS!=='undefined'){const g=DS_GROUPS.find(x=>x.id==='global');if(g&&g.k.indexOf('alumni')<0)g.k.splice(1,0,'alumni')}
 }
 </script>
@@ -16080,6 +16104,30 @@ aktif();
 .hmstat.al-tab{border:0;cursor:pointer;text-align:left;font:inherit;border-radius:18px;background:var(--grad,var(--teal,#0b7c84));color:#fff;padding:8px 12px;min-width:0}
 .hmstat.al-tab i{color:var(--teal,#0b7c84);background:#fff}.hmstat.al-tab b{font-size:15px}.hmstat.al-tab small{color:#fff;opacity:.9}
 .hmstat.al-tab:hover{filter:brightness(1.1)}.hmstat.al-tab:focus-visible{outline:3px solid var(--lg,#5fd0cf);outline-offset:2px}
+/* profil lengkap */
+.alr-c.hv{will-change:auto}
+.alm-box.alm-d{width:min(760px,100%);display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.alm-d>a{flex:1 1 260px;max-width:340px;margin:0 auto}.alm-d img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px}
+.alm-d>div{flex:1 1 280px;min-width:0;overflow-wrap:anywhere}.alm-d .alm-sec{border:0;padding:0;margin:0;display:block}
+.alm-d dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0}.alm-d dt{color:#62787c;font-size:13px}.alm-d dd{margin:0;font-weight:600;font-size:14px}
+.alm-d .alm-act{flex-wrap:wrap}
+/* kedua tombol di bilah disamakan: tinggi, ikon, jarak, dan huruf */
+#statBox .hmstat.al-tab,#statBox .hmstat.or-tab{align-self:stretch;width:100%;min-height:72px;gap:10px;padding:10px 12px;line-height:1.25}
+#statBox .al-tab i,#statBox .or-tab i{width:44px;height:44px}
+#statBox .al-tab b,#statBox .or-tab b{font-size:14px;line-height:1.25}
+#statBox .al-tab small,#statBox .or-tab small{display:block;font-size:12px;line-height:1.3;margin-top:2px}
+/* ucapan terima kasih */
+.alm-box.alm-tq{text-align:center;width:min(460px,100%);padding:32px 28px}
+#alSec{scroll-margin-top:80px}
+.alm-tq h3{font-size:24px;margin:14px 0 12px;outline:none}
+.alm-box.alm-tq>p{font-size:15px;line-height:1.65;margin:0 0 12px}
+.alm-box.alm-tq>p.alm-next{background:var(--mist,#eaf7f7);border-radius:12px;padding:10px 14px;font-size:13px}
+.alm-tq .alm-act{justify-content:center;flex-wrap:wrap}
+.alm-ok{width:72px;height:72px;fill:none;stroke:var(--teal,#0b7c84);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.alm-ok circle{fill:var(--mist,#eaf7f7);stroke:none}
+.alm-ok path{stroke-dasharray:40;animation:almCek .6s .15s ease-out both}
+@keyframes almCek{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.alm-ok path{animation:none}}
 /* formulir (jendela) */
 .alm{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:#12263acc;padding:16px}
 .alm.show{display:flex}
@@ -16114,11 +16162,12 @@ aktif();
 (function(){
   /* Sumber: api('public.alumni_semua') (AlumniTracer.gs) -> {i,jl(jalur),n(negara),kt(kota),a(nama),k(kampus/instansi/usaha),j(jurusan/posisi/peran),b(bidang),t,p,f,l,h} */
   const pick=(o,ks)=>{for(const k of ks){if(o[k]!=null&&String(o[k]).trim()!=='')return String(o[k]).trim()}return''};
-  function norm(r){return{jalur:pick(r,['jl','jalur'])||'Kuliah',negara:pick(r,['n','negara']),kota:pick(r,['kt','kota']),bidang:pick(r,['b','bidang']),
+  function norm(r){return{ki:pick(r,['ki']),cabang:pick(r,['cb']),beasiswa:pick(r,['bs']),adaKontak:!!r.h,jalur:pick(r,['jl','jalur'])||'Kuliah',negara:pick(r,['n','negara']),kota:pick(r,['kt','kota']),bidang:pick(r,['b','bidang']),
     nama:pick(r,['a','nama']),lulus:pick(r,['lu','lulus']),angkatan:pick(r,['t','tahun']),foto:pick(r,['f','foto']),peran:pick(r,['j','jurusan']),instansi:pick(r,['k','kampus']),ringkas:pick(r,['p','profil']),link:pick(r,['l','link'])}}
   const E=s=>(window.esc?window.esc(s):String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
   const TINT=['#0b7c84','#12a0a0','#2b8f9c','#0f6f78','#3aa6a0','#1b8790'];
   const LBL={Kuliah:'Kuliah',Kerja:'Bekerja',Wirausaha:'Wirausaha'};
+  const fz=(u,w)=>String(u).replace(/=w\d+$/,'=w'+w);
   let all=[],vis=[],flt='',sec=null,modal=null;
   const tag=a=>[LBL[a.jalur]||'Alumni',a.jalur==='Kuliah'?a.negara:a.kota].filter(Boolean).join(' · ');
   const sub=a=>[a.peran,a.instansi].filter(Boolean).join(' · ');
@@ -16139,10 +16188,10 @@ aktif();
     seq.forEach((a,i)=>{
       const b=document.createElement('button');b.type='button';b.className='alr-c';const [jl,k]=kar(a);
       b.setAttribute('aria-label',[a.nama,angk(a),jl,k].filter(Boolean).join(', '));
-      const bg=a.foto?`background-image:url('${E(a.foto).replace(/'/g,'%27')}')`:`background:linear-gradient(160deg,${TINT[i%TINT.length]},#085c64)`;
+      const bg=a.foto?`background-image:url('${E(fz(a.foto,600)).replace(/'/g,'%27')}')`:`background:linear-gradient(160deg,${TINT[i%TINT.length]},#085c64)`;
       b.innerHTML=`<span class="alr-in"><span class="alr-ph" style="${bg}"></span>${a.foto?'':`<span class="alr-ini">${E(a.nama.trim().charAt(0).toUpperCase())}</span>`}<span class="alr-vg"></span>
 <span class="alr-inf"><span class="alr-tag">${E(jl)}</span><span class="alr-nm">${E(a.nama)}</span>${angk(a)?`<span class="alr-an">${E(angk(a))}</span>`:''}${k?`<span class="alr-kr">${E(k)}</span>`:''}</span></span>`;
-      ring.appendChild(b);els.push(b)});
+      b._a=a;ring.appendChild(b);els.push(b)});
     layout();
   }
   /* elips lebar & rendah; kartu diletakkan dengan jarak SAMA di sepanjang lengkungan (panjang busur), bukan sudut sama */
@@ -16190,6 +16239,22 @@ aktif();
   }
   function start(){if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}
   function setHv(c){if(hov&&hov!==c)hov.classList.remove('hv');hov=c;if(c)c.classList.add('hv')}
+  /* jendela profil lengkap: hanya isian yang memang publik */
+  function detail(c){
+    const a=c._a,asal=document.activeElement,m=document.createElement('div');pin=c;setHv(null);
+    m.className='alm show';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label','Profil '+a.nama);
+    const J={Kuliah:['Kampus','Jurusan','Tahun masuk'],Kerja:['Tempat kerja','Posisi','Mulai bekerja'],Wirausaha:['Nama usaha','Peran','Mulai usaha']}[a.jalur]||['Tempat','Peran','Tahun'];
+    const isi=[['Tahun lulus',a.lulus],['Cabang sekolah',a.cabang],[J[0],a.instansi],[J[1],a.peran],['Bidang',a.bidang],[a.jalur==='Kuliah'?'Negara':'Kota',a.jalur==='Kuliah'?a.negara:a.kota],[J[2],a.angkatan],['Beasiswa',a.beasiswa]].filter(x=>x[1]);
+    m.innerHTML=`<div class="alm-box alm-d">${a.foto?`<a href="${E(fz(a.foto,1600))}" target="_blank" rel="noopener" title="Buka foto ukuran penuh"><img src="${E(fz(a.foto,1200))}" alt="Foto ${E(a.nama)}" referrerpolicy="no-referrer"></a>`:''}
+<div><span class="alm-sec">${E(LBL[a.jalur]||'Alumni')}</span><h3>${E(a.nama)}</h3><dl>${isi.map(x=>`<dt>${x[0]}</dt><dd>${E(x[1])}</dd>`).join('')}</dl>${a.ringkas?`<p>${E(a.ringkas)}</p>`:''}
+<div class="alm-act">${/^https:\/\//i.test(a.link)?`<a class="btn ghost" href="${E(a.link)}" target="_blank" rel="noopener">Kunjungi tautan</a>`:''}${a.adaKontak&&a.ki&&window.aluHubungi?'<button type="button" class="btn hub">Hubungi</button>':''}<button type="button" class="btn ghost x">Tutup</button></div></div></div>`;
+    document.body.appendChild(m);
+    const tutup=()=>{m.remove();pin=null;document.removeEventListener('keydown',esc_);if(asal&&asal!==c&&asal.focus)asal.focus()},esc_=e=>{if(e.key==='Escape')tutup()};
+    document.addEventListener('keydown',esc_);
+    m.onclick=e=>{if(e.target===m||e.target.closest('.x'))tutup()};
+    const h=m.querySelector('.hub');if(h)h.onclick=()=>window.aluHubungi(a.ki,h);
+    m.querySelector('.x').focus();
+  }
   function wire(){
     const ring=sec.querySelector('.alr-ring');
     ring.addEventListener('pointerdown',e=>{ptr=e.pointerType||'mouse'});
@@ -16197,9 +16262,7 @@ aktif();
     ring.addEventListener('pointerout',e=>{if(e.pointerType==='touch')return;const c=e.target.closest('.alr-c');if(c&&!c.contains(e.relatedTarget))setHv(null)});
     ring.addEventListener('focusin',e=>{const c=e.target.closest('.alr-c');if(c)setHv(c)});
     ring.addEventListener('focusout',e=>{const c=e.target.closest('.alr-c');if(c&&!c.contains(e.relatedTarget))setHv(null)});
-    ring.addEventListener('click',e=>{const c=e.target.closest('.alr-c');if(!c||ptr!=='touch'&&ptr!=='pen')return;
-      if(pin===c){pin=null;setHv(null)}else{pin=c;setHv(c)}});
-    document.addEventListener('pointerdown',e=>{if(pin&&!e.target.closest('.alr-c')){pin=null;setHv(null)}});
+    ring.addEventListener('click',e=>{const c=e.target.closest('.alr-c');if(c)detail(c)});
     if('IntersectionObserver' in window)new IntersectionObserver(en=>{inView=en[0].isIntersecting;if(inView)start()},{threshold:0}).observe(sec);
     if('ResizeObserver' in window)new ResizeObserver(()=>layout()).observe(sec);else window.addEventListener('resize',layout);
   }
@@ -16242,6 +16305,21 @@ aktif();
 <div class="alm-act"><button type="button" class="btn ghost tutup">Nanti saja</button></div>`;
     b.querySelectorAll('.alm-pick button').forEach(x=>x.onclick=()=>form(x.dataset.j));
   }
+  /* layar setelah data terkirim */
+  function makasih(nama){
+    const b=modal.querySelector('.alm-box'),panggil=String(nama||'').trim().split(/\s+/)[0];
+    b.className='alm-box alm-tq';b.scrollTop=0;
+    b.innerHTML=`<svg class="alm-ok" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M19 33l9 9 17-19"/></svg>
+<h3 tabindex="-1">Makasih, Kak ${E(panggil)}! 🙌</h3>
+<p><b>Ceritamu sudah kami terima.</b> Kamu baru saja ikut bantu adik-adik kelas dan sesama alumni berkembang.</p>
+<p>Buat kamu mungkin ini cuma isi form beberapa menit. Buat mereka yang masih bingung mau lanjut ke mana, jejakmu bisa jadi bukti kalau <b>mereka juga bisa</b>.</p>
+<p>Nggak harus sudah “sukses” dulu untuk menginspirasi. Proses yang lagi kamu jalani juga berarti.</p>
+<p class="alm-next">Profilmu akan tampil di Jejak Alumni setelah dicek admin.</p>
+<p>Semoga langkahmu lancar terus. Sampai ketemu lagi, ya! ✨</p>
+<div class="alm-act"><button type="button" class="btn ghost lihat">Lihat Jejak Alumni</button><button type="button" class="btn tutup">Selesai</button></div>`;
+    b.querySelector('.lihat').onclick=()=>{modal.classList.remove('show');if(location.hash&&location.hash!=='#/'&&window.go)go('#/');setTimeout(()=>{if(sec)sec.scrollIntoView({behavior:REDUCE?'auto':'smooth'})},100)};
+    b.querySelector('h3').focus();
+  }
   function form(j){
     const J=JAL[j],b=modal.querySelector('.alm-box');b.className='alm-box';
     b.innerHTML=`<form novalidate><button type="button" class="alm-back">&larr; Ganti pilihan</button><h3>${J.ic} ${J.h}</h3><p>Profil tampil setelah ditinjau admin.</p>
@@ -16267,12 +16345,13 @@ ${cabList().length?`<label>Cabang sekolah *<select name="Cabang"><option value="
       if(!/^image\/(jpeg|png|webp)$/.test(x.type)){msg.className='alm-msg err';msg.textContent='Foto harus JPG, PNG, atau WebP.';return}
       if(x.size>12e6){msg.className='alm-msg err';msg.textContent='Foto terlalu besar (maks 12 MB).';return}
       const u=URL.createObjectURL(x),g=new Image();
-      g.onload=()=>{const W=600,H=800,r=Math.min(1,Math.max(W/g.width,H/g.height)),c=document.createElement('canvas');
+      g.onload=()=>{const W=900,H=1200,r=Math.min(1,Math.max(W/g.width,H/g.height)),c=document.createElement('canvas');
         /* potong ke rasio 3:4 dari tengah, lalu kecilkan */
         const tw=Math.min(g.width,g.height*3/4),th=tw*4/3,sx=(g.width-tw)/2,sy=(g.height-th)/2;
         c.width=Math.min(W,Math.round(tw));c.height=Math.round(c.width*4/3);
-        const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);cx.drawImage(g,sx,sy,tw,th,0,0,c.width,c.height);
-        foto=c.toDataURL('image/jpeg',.82);im.src=foto;im.classList.add('show');URL.revokeObjectURL(u)};
+        const cx=c.getContext('2d');cx.imageSmoothingQuality='high';cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);cx.drawImage(g,sx,sy,tw,th,0,0,c.width,c.height);
+        let q=.9;do{foto=c.toDataURL('image/jpeg',q);q-=.06}while(foto.length>880000&&q>.5);
+        msg.className='alm-msg'+(tw<600?' err':'');msg.textContent=tw<600?'Foto ini kecil sehingga bisa tampak buram. Sebaiknya pakai foto asli dari kamera.':'';im.src=foto;im.classList.add('show');URL.revokeObjectURL(u)};
       g.onerror=()=>{msg.className='alm-msg err';msg.textContent='Foto tidak bisa dibaca.';URL.revokeObjectURL(u)};g.src=u};
     const ns=f.querySelector('select[name=Negara_ID]');if(ns)isiNegara(ns);
     const err=t=>{msg.className='alm-msg err';msg.textContent=t};
@@ -16288,7 +16367,7 @@ ${cabList().length?`<label>Cabang sekolah *<select name="Cabang"><option value="
       btn.disabled=true;btn.textContent='Mengirim…';
       const anim=typeof rxBusyMulai==='function';
       if(anim)rxBusyMulai('simpan','Mengirim profilmu',foto?'Data dan foto sedang diunggah':'Data sedang dikirim');
-      try{await api('alumni.ajukan',p);f.reset();foto='';im.classList.remove('show');msg.className='alm-msg good';msg.textContent='Terima kasih! Profilmu akan tampil setelah ditinjau admin.'}
+      try{await api('alumni.ajukan',p);f.reset();foto='';im.classList.remove('show');makasih(v.Nama)}
       catch(er){err(er.message||'Gagal mengirim')}
       finally{if(anim)rxBusySelesai()}
       btn.disabled=false;btn.textContent='Kirim';msg.scrollIntoView({block:'nearest'})});
@@ -16309,7 +16388,7 @@ ${cabList().length?`<label>Cabang sekolah *<select name="Cabang"><option value="
     sec=document.createElement('div');sec.className='alr';sec.id='alSec';
     sec.innerHTML=`<div class="alr-ring" role="list" aria-label="Jejak alumni"></div><div class="alr-tx"><span class="eyebrow">Jejak Alumni</span>
 <h2>Mereka pernah duduk di<em>bangku yang sama</em></h2>
-<p>Kenali alumni kami yang kini kuliah, berkarier, dan berwirausaha. <span class="alr-hint"> Arahkan kursor ke salah satu kartu untuk melihat ceritanya.</span></p>
+<p>Kenali alumni kami yang kini kuliah, berkarier, dan berwirausaha. <span class="alr-hint"> Klik salah satu kartu untuk melihat profil lengkapnya.</span></p>
 <p class="alr-empty" style="display:none">Belum ada profil di kategori ini. Jadilah yang pertama!</p>
 <div class="chips"><button type="button" class="chip" data-f="">Semua</button><button type="button" class="chip" data-f="Kuliah">Kuliah</button><button type="button" class="chip" data-f="Kerja">Bekerja</button><button type="button" class="chip" data-f="Wirausaha">Wirausaha</button></div>
 <div class="alr-cta"><button type="button" class="btn alr-add">Alumni? Isi profilmu &rarr;</button><a class="alr-more" href="#/profil">Visi, misi &amp; kontak &rarr;</a></div></div>`;
@@ -16341,7 +16420,6 @@ ${cabList().length?`<label>Cabang sekolah *<select name="Cabang"><option value="
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
 })();
 </script>
-
 <style id="nd-css">
 /* ===== MENU ATAS: beberapa tautan digabung jadi satu dropdown "Kampus" ===== */
 .nav .nd{position:relative;display:inline-flex}
