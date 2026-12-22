@@ -16333,7 +16333,7 @@ ${cabList().length?`<label>Cabang sekolah *<select name="Cabang"><option value="
 <div class="alm-ph"><img alt=""><div><button type="button" class="btn ghost sm pilih">Pilih foto</button><small>Potret, wajah terlihat jelas. JPG/PNG, otomatis dikecilkan.</small></div><input type="file" accept="image/jpeg,image/png,image/webp" hidden></div>
 <label>Cerita singkat<textarea name="Profil" maxlength="400" placeholder="Apa yang paling membantumu sampai di sini? Pesan untuk adik kelas?"></textarea></label>
 <label>Kontak (WhatsApp, email, atau tautan https)<input name="Kontak" maxlength="300" placeholder="08123456789"></label>
-<input class="hp" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
+<input class="hp" name="xq_jebak" tabindex="-1" autocomplete="off" readonly aria-hidden="true">
 <label class="alm-chk"><input type="checkbox" name="setuju"><span>Saya setuju nama, ${j==='Kuliah'?'kampus, jurusan':j==='Kerja'?'tempat kerja, posisi':'usaha'}, dan cerita saya ditampilkan di situs ini. Kontak hanya terlihat saat pengunjung menekan "Hubungi". Isian bertanda (pribadi) hanya untuk statistik sekolah.</span></label>
 <div class="alm-msg" role="status"></div><div class="alm-act"><button type="button" class="btn ghost tutup">Tutup</button><button type="submit" class="btn ok">Kirim</button></div></form>`;
     const f=b.querySelector('form'),msg=f.querySelector('.alm-msg'),btn=f.querySelector('.ok');
@@ -16420,6 +16420,7 @@ ${cabList().length?`<label>Cabang sekolah *<select name="Cabang"><option value="
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
 })();
 </script>
+
 <style id="nd-css">
 /* ===== MENU ATAS: beberapa tautan digabung jadi satu dropdown "Kampus" ===== */
 .nav .nd{position:relative;display:inline-flex}
