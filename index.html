@@ -16212,10 +16212,49 @@ aktif();
     else inp=`<input name="${n}" maxlength="${t==='u'?300:120}" ${t==='u'?'inputmode="url"':''} placeholder="${E(o||'')}">`;
     return`<label${c}>${E(l)}${r}${n.startsWith('T_')?'<span class="alm-note">(pribadi)</span>':''}${inp}</label>`;
   }
+  const SEMUA_NEGARA=[
+    "Indonesia","Afganistan","Afrika Selatan","Afrika Tengah","Albania","Aljazair","Amerika Serikat",
+    "Andorra","Angola","Antigua dan Barbuda","Arab Saudi","Argentina","Armenia","Australia","Austria",
+    "Azerbaijan","Bahama","Bahrain","Bangladesh","Barbados","Belanda","Belarus","Belgia","Belize",
+    "Benin","Bhutan","Bolivia","Bosnia dan Herzegovina","Botswana","Brasil","Brunei Darussalam",
+    "Bulgaria","Burkina Faso","Burundi","Ceko","Chad","Chili","Denmark","Djibouti","Dominika",
+    "Ekuador","El Salvador","Eritrea","Estonia","Eswatini","Etiopia","Fiji","Filipina","Finlandia",
+    "Gabon","Gambia","Georgia","Ghana","Grenada","Guatemala","Guinea","Guinea-Bissau",
+    "Guinea Khatulistiwa","Guyana","Haiti","Honduras","Hungaria","India","Inggris (Britania Raya)",
+    "Irak","Iran","Irlandia","Islandia","Israel","Italia","Jamaika","Jepang","Jerman","Kamboja",
+    "Kamerun","Kanada","Kazakhstan","Kenya","Kirgizstan","Kiribati","Kolombia","Komoro","Kongo",
+    "Korea Selatan","Korea Utara","Kosta Rika","Kroasia","Kuba","Kuwait","Laos","Latvia","Lebanon",
+    "Lesotho","Liberia","Libya","Liechtenstein","Lituania","Luksemburg","Madagaskar","Maladewa",
+    "Malawi","Malaysia","Mali","Malta","Maroko","Marshall","Mauritania","Mauritius","Meksiko",
+    "Mesir","Mikronesia","Moldova","Monako","Mongolia","Montenegro","Mozambik","Myanmar","Namibia",
+    "Nauru","Nepal","Niger","Nigeria","Nikaragua","Norwegia","Oman","Pakistan","Palau","Palestina",
+    "Panama","Pantai Gading","Papua Nugini","Paraguay","Peru","Polandia","Portugal","Prancis","Qatar",
+    "Republik Dominika","Republik Demokratik Kongo","Rumania","Rusia","Rwanda","Saint Kitts dan Nevis",
+    "Saint Lucia","Saint Vincent dan Grenadines","Samoa","San Marino","Sao Tome dan Principe",
+    "Selandia Baru","Senegal","Serbia","Seychelles","Sierra Leone","Singapura","Siprus","Slovakia",
+    "Slovenia","Solomon","Somalia","Spanyol","Sri Lanka","Sudan","Sudan Selatan","Suriah","Suriname",
+    "Swedia","Swiss","Taiwan","Tajikistan","Tanjung Verde","Tanzania","Thailand","Timor Leste",
+    "Tiongkok (China)","Togo","Tonga","Trinidad dan Tobago","Tunisia","Turki","Turkmenistan","Tuvalu",
+    "Uganda","Ukraina","Uni Emirat Arab","Uruguay","Uzbekistan","Vanuatu","Vatikan","Venezuela",
+    "Vietnam","Yaman","Yordania","Yunani","Zambia","Zimbabwe"
+  ];
+
   let negCache=null;
   async function isiNegara(sel){
-    try{negCache=negCache||await api('public.alumni_negara');sel.innerHTML='<option value="">Pilih negara</option>'+negCache.map(n=>`<option value="${E(n.id)}">${E(n.n)}</option>`).join('')}
-    catch(e){sel.innerHTML='<option value="">Gagal memuat</option>'}
+    if(!negCache){
+      let dariApi=[];
+      try{dariApi=await api('public.alumni_negara')||[]}catch(e){}
+      const ada=new Set(dariApi.map(x=>String(x.n||'').trim().toLowerCase()));
+      const tambahan=SEMUA_NEGARA
+        .filter(n=>!ada.has(n.toLowerCase()))
+        .map(n=>({id:n,n:n}));
+      negCache=[...dariApi,...tambahan].sort((a,b)=>{
+        if(a.n==='Indonesia')return -1;
+        if(b.n==='Indonesia')return 1;
+        return a.n.localeCompare(b.n,'id');
+      });
+    }
+    sel.innerHTML='<option value="">Pilih negara</option>'+negCache.map(n=>`<option value="${E(n.id)}">${E(n.n)}</option>`).join('');
   }
   function welcome(){
     const b=modal.querySelector('.alm-box');
