@@ -18475,62 +18475,6 @@ Object.assign(VIEWS,{'w-progres':vWTugasBulan});
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{TBL.kelas='';TBL.d=null;TBL.req++});
 </script>
 
-/** PROGRES TUGAS PER BULAN (menu Wali Kelas "Tugas per Bulan", ProgresUI.html) dan bahan kedisiplinan tugas untuk orang tua.
- *  Hanya tugas yang sudah lewat tenggat. Status: ok = tepat waktu, t = terlambat, x = belum dikumpulkan. */
-const PGT_BULAN_ = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-
-function routesProgres_() {
-  return {
-    'pg.data': { roles: ['Wali Kelas'], fn: (p, s) => {
-      const g = guruRow_(s), kl = all_('KELAS');
-      const kelas = all_('WALI_KELAS').filter(w => w.Guru_ID === g.Guru_ID).map(w => {
-        const k = kl.filter(x => x.Kelas_ID === w.Kelas_ID)[0];
-        return { id: w.Kelas_ID, nama: k ? k.Nama_Kelas + ' (' + w.Tahun_Ajaran + ')' : '(kelas dihapus)' };
-      });
-      const kid = kelas.some(k => k.id === p.Kelas_ID) ? p.Kelas_ID : (kelas[0] ? kelas[0].id : '');
-      const sem = p.Semester === 'Genap' || p.Semester === 'Ganjil' ? p.Semester : pgSemIni_();
-      if (!kid) return { kelas: kelas, Kelas_ID: '', Semester: sem, bulan: [], siswa: [] };
-      const h = pgHitung_(kid, sem, '');
-      return { kelas: kelas, Kelas_ID: kid, Semester: sem, bulan: h.bulan.map(b => ({ nama: b.nama, tugas: b.tugas, mapel: b.mapel })), siswa: h.siswa.map(x => ({ nama: x.nama, b: x.b })) };
-    } }
-  };
-}
-
-function pgSemIni_() { return Number(Utilities.formatDate(new Date(), TZ, 'M')) >= 7 ? 'Ganjil' : 'Genap'; }
-
-function pgHitung_(kelasId, sem, siswaId) {
-  const kelas = all_('KELAS').filter(k => k.Kelas_ID === kelasId)[0] || {};
-  const th = parseInt(String(kelas.Tahun_Ajaran || ''), 10) || Number(Utilities.formatDate(new Date(), TZ, 'yyyy'));
-  const th0 = sem === 'Ganjil' ? th : th + 1, m0 = sem === 'Ganjil' ? 7 : 1, idx = {}, bulan = [];
-  for (let i = 0; i < 6; i++) { const m = m0 + i, key = th0 + '-' + ('0' + m).slice(-2); idx[key] = i; bulan.push({ key: key, nama: PGT_BULAN_[m - 1], tugas: 0, mapel: [] }); }
-  const now = new Date(), subs = {};
-  all_('PENGUMPULAN_TUGAS').forEach(u => { subs[u.Tugas_ID + '|' + u.Siswa_ID] = u; });
-  const tugas = all_('TUGAS').filter(t => t.Kelas_ID === kelasId && t.Tenggat && new Date(t.Tenggat) < now)
-    .map(t => ({ t: t, i: idx[Utilities.formatDate(new Date(t.Tenggat), TZ, 'yyyy-MM')] })).filter(x => x.i !== undefined);
-  tugas.forEach(x => { const b = bulan[x.i], mn = mapelName_(x.t.Mapel_ID); b.tugas++; if (b.mapel.indexOf(mn) < 0) b.mapel.push(mn); });
-  const siswa = all_('SISWA').filter(x => x.Kelas_ID === kelasId && (!siswaId || x.Siswa_ID === siswaId))
-    .sort((a, c) => String(a.Nama_Siswa).localeCompare(String(c.Nama_Siswa)))
-    .map(x => {
-      const b = bulan.map(() => []);
-      tugas.forEach(y => {
-        const u = subs[y.t.Tugas_ID + '|' + x.Siswa_ID], ada = u && u.Waktu_Kumpul;
-        const st = !ada ? 'x' : new Date(u.Waktu_Kumpul) > new Date(y.t.Tenggat) ? 't' : 'ok';
-        b[y.i].push([String(y.t.Judul || ''), mapelName_(y.t.Mapel_ID), st, u && u.Nilai !== '' && u.Nilai != null ? Number(u.Nilai) : null]);
-      });
-      return { id: x.Siswa_ID, nama: x.Nama_Siswa, b: b };
-    });
-  return { bulan: bulan, siswa: siswa };
-}
-
-// Ringkasan tugas satu siswa untuk semester berjalan. null bila belum ada tugas yang lewat tenggat.
-function pgTugasAnak_(sis) {
-  const sem = pgSemIni_(), h = pgHitung_(sis.Kelas_ID, sem, sis.Siswa_ID), sw = h.siswa[0];
-  if (!sw || !h.bulan.some(b => b.tugas)) return null;
-  return { sem: sem, bulan: h.bulan.map((b, i) => {
-    const l = sw.b[i], n = l.filter(x => x[3] !== null).map(x => x[3]);
-    return { n: b.nama, t: l.length, k: l.filter(x => x[2] !== 'x').length, l: l.filter(x => x[2] === 't').length, r: n.length ? Math.round(n.reduce((a, c) => a + c, 0) / n.length) : null };
-  }) };
-}
 <script>
 /* Halaman orang tua (publik): #/ortu atau #/ortu/<kode cabang>. Server: Ortu.gs (rute ortu.data). Data hanya di memori halaman. */
 (function(){
