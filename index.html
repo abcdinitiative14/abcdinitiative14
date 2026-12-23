@@ -14888,6 +14888,29 @@ ol.mmal b{display:block;color:var(--teal)}
 })();
 </script>
 <script>
+/* Ikon menu Jurusan Dalam Negeri. Ditambahkan di akhir MixMatchUI. */
+(function(){
+  if(typeof DS_P!=='object'||typeof DS_K!=='object')return;
+  const IKON={
+    // Pengajuan Jurusan: orang + tanda centang
+    'jr-masuk':'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 11l2 2 4-4"/>',
+    // Data Jurusan: buku terbuka
+    'jr-admin':'<path d="M12 7c-2-2-5-2.5-9-2v13c4-.5 7 0 9 2 2-2 5-2.5 9-2V5c-4-.5-7 0-9 2z"/><path d="M12 7v13"/>',
+    // Jalur & Tenggat: kalender + jam
+    'jr-jalur':'<path d="M21 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h5"/><path d="M16 2v4M8 2v4M3 10h7"/><circle cx="17" cy="17" r="5"/><path d="M17 14.5V17l1.8 1"/>',
+    // Eligibilitas SNBP: perisai + centang
+    'jr-elig':'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    // Data Prodi PTN: gedung kampus
+    'jr-prodi':'<path d="M3 9l9-6 9 6z"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18"/>',
+    // Menu murid: Jurusan Dalam Negeri (kompas) dan Rencana Jalur Kuliah (rute)
+    'jr':'<circle cx="12" cy="12" r="9"/><path d="M16 8l-2.5 5.5L8 16l2.5-5.5z"/>',
+    'jr-rencana':'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H17a3.5 3.5 0 0 0 0-7H7a3.5 3.5 0 0 1 0-7h8.5"/>'
+  };
+  Object.keys(IKON).forEach(k=>{const n='i_'+k.replace('-','_');DS_P[n]=IKON[k];DS_K[k]=n});
+  if(typeof S==='object'&&S&&S.user&&typeof openDash==='function'&&$('#v-dash').classList.contains('on'))openDash(DS.cur);
+})();
+</script>
+<script>
 /* PAKET AKSES (4.5). Sisipkan include_('PaketUI') SEBELUM include_('SuperUI'). Memakai $, esc, api, M, toast, fail, S, MENU, VIEWS, openDash dari Index. */
 (function () {
   'use strict';
@@ -18474,7 +18497,122 @@ rlMenu('Wali Kelas','w-progres','Tugas per Bulan','w-binaan');
 Object.assign(VIEWS,{'w-progres':vWTugasBulan});
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{TBL.kelas='';TBL.d=null;TBL.req++});
 </script>
-
+<script>
+/* Menu wali kelas "Akses Orang Tua": buat, ganti, dan cabut kode akses per anak. Server: Ortu.gs */
+const OW={kelas:'',d:null,pilih:new Set(),req:0};
+(function(){const st=document.createElement('style');st.textContent=`
+.ow-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.ow-bar select{width:auto;max-width:100%;margin:0}
+.ow-wrap{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:10px;background:#fff}
+.ow-tb{width:100%;border-collapse:collapse;font-size:13px}.ow-tb th,.ow-tb td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+.ow-tb th{position:sticky;top:0;background:var(--mist)}.ow-tb input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--teal)}
+.ow-bar select{min-height:36px;border-radius:10px}.ow-wrap{border-radius:12px!important}.ow-tb tbody tr:hover{background:var(--mist)}
+.ow-s{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px}.ow-ada{background:#e3f4e8;color:#17602f}.ow-belum{background:#eaf2fb;color:#244a73}.ow-no{background:#fff1d6;color:#7a5300}
+#ow-hasil{position:fixed;inset:0;z-index:9999;background:#fff;overflow:auto;padding:14px}
+.ow-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
+.ow-k{border:1px dashed #8fa5ad;border-radius:10px;padding:8px 10px;break-inside:avoid;font-size:13px}.ow-k b.kd{display:block;font-family:monospace;font-size:20px;letter-spacing:1px;margin:2px 0}
+@media print{body.ow-cetak>*:not(#ow-hasil){display:none!important}body.ow-cetak #ow-hasil{position:static;overflow:visible;padding:0}.ow-nocetak{display:none!important}}`;document.head.appendChild(st)})();
+DS_P.w_ortu='<circle cx="8" cy="7" r="3"/><path d="M2 21v-2a5 5 0 0 1 5-5h2"/><circle cx="17" cy="14" r="3"/><path d="M17 17v5M17 20h2.500"/>';DS_K['w-ortu']='w_ortu';
+function vWOrtu(){MT(`<h2>Akses Orang Tua</h2><p style="margin:2px 0"><small>Buat kode akses per anak. Orang tua masuk memakai kode dan tanggal lahir anak, hanya untuk melihat perkembangan anaknya.</small></p><div id="ow-body"></div>`);owMuat()}
+async function owMuat(){
+  const no=++OW.req;if(!$('#ow-body'))return;rxIsi('#ow-body','muat','Memuat daftar siswa');
+  try{const d=await api('ortu.kelas',{Kelas_ID:OW.kelas});if(no!==OW.req||!$('#ow-body'))return;OW.d=d;OW.kelas=d.Kelas_ID||'';OW.pilih=new Set();owGambar()}
+  catch(e){if(no===OW.req&&$('#ow-body'))$('#ow-body').innerHTML='<div class="empty">Data belum bisa dimuat. <button class="btn ghost sm" onclick="owMuat()">Coba lagi</button></div>';fail(e)}}
+const OW_S={ada:['Kode aktif','ow-ada'],belum:['Belum ada kode','ow-belum'],nolahir:['Tanggal lahir kosong','ow-no']};
+function owGambar(){const d=OW.d,el=$('#ow-body');if(!el)return;
+  if(!d.kelas.length){el.innerHTML='<div class="empty">Anda belum ditetapkan sebagai wali kelas.</div>';return}
+  const n=OW.pilih.size;
+  el.innerHTML=`<div class="ow-bar"><select aria-label="Kelas" onchange="OW.kelas=this.value;owMuat()">${d.kelas.map(k=>`<option value="${esc(k.id)}" ${k.id===d.Kelas_ID?'selected':''}>${esc(k.nama)}</option>`).join('')}</select>
+  <button class="btn sm" ${n?'':'disabled'} onclick="owBuat()">Buat kode (${n})</button><button class="btn ghost sm" ${n?'':'disabled'} onclick="owCabut()">Cabut kode (${n})</button></div>
+  <div class="ow-wrap"><table class="ow-tb"><thead><tr><th style="width:30px"><input type="checkbox" aria-label="Pilih semua" onchange="owSemua(this.checked)"></th><th>Siswa</th><th>Status</th><th>Dibuat</th></tr></thead><tbody>
+  ${d.siswa.map(s=>`<tr><td><input type="checkbox" aria-label="Pilih ${esc(s.nama)}" ${s.status==='nolahir'?'disabled':''} ${OW.pilih.has(s.id)?'checked':''} onchange="owPilih('${esc(s.id)}',this.checked)"></td><td><b>${esc(s.nama)}</b> <small>${esc(s.nis||'')}</small></td><td><span class="ow-s ${OW_S[s.status][1]}">${OW_S[s.status][0]}</span></td><td>${esc(s.dibuat)}</td></tr>`).join('')}</tbody></table></div>
+  <p style="margin:6px 0"><small>Kode hanya tampil sekali saat dibuat, jadi bagikan langsung. Membuat kode lagi untuk anak yang sama mengganti kode lama. Siswa tanpa tanggal lahir perlu dilengkapi dulu di data siswa. Kode ini untuk membuka halaman dan berbeda dengan kode konfirmasi bulanan di menu Perkembangan Siswa, yang dipakai orang tua untuk menandai laporan sudah dibaca.</small></p>`}
+function owPilih(id,on){on?OW.pilih.add(id):OW.pilih.delete(id);owGambar()}
+function owSemua(on){OW.pilih=new Set(on?OW.d.siswa.filter(s=>s.status!=='nolahir').map(s=>s.id):[]);owGambar()}
+async function owBuat(){
+  const ids=[...OW.pilih],ganti=OW.d.siswa.filter(s=>OW.pilih.has(s.id)&&s.status==='ada').length;
+  if(ganti&&!confirm(ganti+' siswa sudah punya kode aktif. Kode lama mereka akan tidak berlaku. Lanjutkan?'))return;
+  try{const r=await owTunggu('Membuat kode akses',ids.length+' siswa',()=>api('ortu.buat',{Kelas_ID:OW.kelas,ids}));owHasil(r);owMuat()}catch(e){fail(e)}}
+async function owCabut(){
+  const ids=[...OW.pilih];if(!confirm('Cabut kode akses '+ids.length+' siswa? Orang tua mereka tidak bisa masuk lagi.'))return;
+  try{const r=await owTunggu('Mencabut kode',ids.length+' siswa',()=>api('ortu.cabut',{Kelas_ID:OW.kelas,ids}));toast(r.jumlah+' kode dicabut');owMuat()}catch(e){fail(e)}}
+function owTunggu(judul,teks,fn){return typeof rxJalan==='function'?rxJalan('simpan',judul,teks,fn):fn()}
+function owHasil(r){
+  const tautan=location.origin+location.pathname+'#/ortu/'+r.kode,kelas=(OW.d.kelas.find(k=>k.id===OW.kelas)||{}).nama||'';
+  const teks=r.hasil.map(h=>`${h.nama}\nKode: ${h.kode}`).join('\n\n')+`\n\nBuka ${tautan}, lalu masukkan kode dan tanggal lahir anak.`;
+  const d=document.createElement('div');d.id='ow-hasil';
+  d.innerHTML=`<div class="ow-nocetak" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><h2 style="margin:0;flex:1">Kode akses orang tua, ${esc(kelas)}</h2><button class="btn sm" id="ow-s">Salin teks</button><button class="btn sm" id="ow-p">Cetak</button><button class="btn ghost sm" id="ow-t">Tutup</button></div>
+  <p class="ow-nocetak" style="margin:6px 0"><small>Simpan atau bagikan sekarang. Kode tidak bisa ditampilkan lagi setelah halaman ini ditutup.${r.lewat.length?' Dilewati karena tanggal lahir kosong: '+esc(r.lewat.join(', '))+'.':''}</small></p>
+  <div class="ow-g">${r.hasil.map(h=>`<div class="ow-k"><span>${esc(h.nama)}</span><b class="kd">${esc(h.kode)}</b><small>${esc(tautan)}</small></div>`).join('')}</div>`;
+  document.body.appendChild(d);
+  $('#ow-t').onclick=()=>d.remove();
+  $('#ow-s').onclick=async()=>{try{await navigator.clipboard.writeText(teks);toast('Teks disalin')}catch(e){toast('Gagal menyalin. Gunakan Cetak.',1)}};
+  $('#ow-p').onclick=()=>{document.body.classList.add('ow-cetak');addEventListener('afterprint',()=>document.body.classList.remove('ow-cetak'),{once:true});try{window.print()}catch(e){document.body.classList.remove('ow-cetak');toast('Cetak diblokir peramban. Tekan Ctrl+P.',1)}}}
+rlMenu('Wali Kelas','w-ortu','Akses Orang Tua','w-binaan');
+Object.assign(VIEWS,{'w-ortu':vWOrtu});
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{OW.kelas='';OW.d=null;OW.pilih=new Set();OW.req++;const h=document.getElementById('ow-hasil');if(h)h.remove()});
+</script>
+<script>
+/* Menu wali kelas "Laporan Bulanan": impor massal (semua mapel + presensi), status, tampil/sembunyi presensi, terbitkan. Server: ortu.* dan pk.pres.save */
+const LB={kelas:'',bulan:new Date().toISOString().slice(0,7),d:null,sh:[],req:0};
+const LB_BLN=['januari','februari','maret','april','mei','juni','juli','agustus','september','oktober','november','desember'];
+function vWLap(){MT('<h2>Laporan Bulanan</h2><div id="lb"></div>');LB.sh=[];lbMuat()}
+async function lbMuat(){const no=++LB.req;if(!$('#lb'))return;rxIsi('#lb','muat','Memuat status laporan');
+  try{const d=await api('ortu.bulan',{Kelas_ID:LB.kelas,Bulan:LB.bulan});if(no!==LB.req||!$('#lb'))return;LB.d=d;LB.kelas=d.Kelas_ID;lbGambar()}catch(e){fail(e)}}
+function lbGambar(){const d=LB.d,n=d.siswa.length,el=$('#lb');if(!el)return;
+  if(!d.kelas.length){el.innerHTML='<div class="empty">Anda belum ditetapkan sebagai wali kelas.</div>';return}
+  const st=x=>x>=n&&n?'&#9989; Lengkap':x?x+' dari '+n+' siswa':'Belum diisi';
+  el.innerHTML=`<div class="ow-bar"><select id="lb-k" aria-label="Kelas">${d.kelas.map(k=>`<option value="${esc(k.id)}"${k.id===d.Kelas_ID?' selected':''}>${esc(k.nama)}</option>`).join('')}</select><input type="month" id="lb-b" value="${LB.bulan}" aria-label="Bulan" style="width:auto;margin:0"></div>
+  <div class="dcard"><h3>1. Impor dari Excel</h3><p><small>Pilih satu atau beberapa berkas: nilai semua mapel (satu lembar per mapel) atau satu mapel saja, dan presensi. Guru mapel tetap bisa mengisi sendiri; hasilnya langsung muncul di status di bawah.</small></p>
+    <button class="btn sm" id="lb-p">Pilih berkas</button> <button class="btn ghost sm" id="lb-t">Templat presensi (CSV)</button><input type="file" id="lb-f" accept=".xlsx,.csv" multiple hidden><div id="lb-h"></div></div>
+  <div class="dcard"><h3>2. Periksa kelengkapan</h3><div class="ow-wrap"><table class="ow-tb"><tbody>${d.mapel.map(m=>`<tr><td>${esc(m.nama)}</td><td>${st(m.isi)}</td></tr>`).join('')}<tr><td><b>Presensi</b></td><td>${st(d.presensi)}</td></tr></tbody></table></div>
+    <p><button class="btn ghost sm" id="lb-pr" aria-pressed="${d.tampil}">${d.tampil?'&#9745; Presensi disertakan dalam laporan':'&#9744; Presensi tidak disertakan'}</button></p></div>
+  <div class="dcard"><h3>3. Terbitkan ke orang tua</h3><p>${d.terbit?'&#9989; Sudah terbit. Orang tua bisa melihatnya.':'Belum terbit.'}</p><button class="btn sm" id="lb-ok">${d.terbit?'Tarik kembali':'Terbitkan'}</button></div>`;
+  const ganti=()=>{LB.kelas=$('#lb-k').value;LB.bulan=$('#lb-b').value||LB.bulan;LB.sh=[];lbMuat()};
+  $('#lb-k').onchange=$('#lb-b').onchange=ganti;
+  $('#lb-p').onclick=()=>$('#lb-f').click();$('#lb-f').onchange=e=>{const fl=[...e.target.files];e.target.value='';lbBaca(fl)};
+  $('#lb-t').onclick=()=>pkAlat().templatPres(LB.kelas,LB.bulan);
+  const kirim=async(r,p)=>{try{await api(r,Object.assign({Kelas_ID:LB.kelas,Bulan:LB.bulan},p));lbMuat()}catch(e){fail(e)}};
+  $('#lb-pr').onclick=()=>kirim('ortu.presensi',{tampil:!d.tampil});
+  $('#lb-ok').onclick=()=>kirim('ortu.terbit',{batal:d.terbit});lbPratinjau()}
+async function lbBaca(files){if(!files.length)return;
+  try{const A=pkAlat(),sh=[];
+    for(const fl of files){if(fl.size>5*1024*1024)throw new Error(fl.name+' terlalu besar (maksimal 5 MB)');
+      const L=/\.csv$/i.test(fl.name)?[{nama:'CSV',g:pkCsv(await fl.text())}]:await pkXlsxSheets(await fl.arrayBuffer());
+      L.forEach(s=>{const h=pkHeader(s.g),hd=h?(s.g[h.r]||[]).map(pkN):[],nilai=hd.some(x=>/^(kemampuan siswa|jumlah bab tuntas|materi pembelajaran)$/.test(x));
+        let R=nilai?null:pkBacaPresensi(s.g);const pres=!!R&&!R.err;if(!pres)R=pkBacaSheet(s.g,'otomatis');
+        if(!R.err)sh.push({nama:s.nama,file:fl.name,R,pres,ke:''})})}
+    if(!sh.length)throw new Error('Tidak ada lembar yang bisa dibaca. Pastikan ada kolom "Nama Siswa".');
+    // Lembar dipasangkan otomatis ke mapel dengan nama paling mirip; satu mapel hanya dipakai sekali.
+    const pakai={},calon=[];sh.forEach((s,i)=>s.pres||LB.d.mapel.forEach(m=>{const k=A.skorSheet(s.nama,m.nama);if(k>=2)calon.push([k,i,m.id])}));
+    calon.sort((a,b)=>b[0]-a[0]).forEach(([,i,id])=>{if(!sh[i].ke&&!pakai[id]){sh[i].ke=id;pakai[id]=1}});
+    const P=sh.filter(s=>s.pres),bl=LB_BLN[+LB.bulan.slice(5)-1],p=P.find(s=>pkN(s.nama).startsWith(bl.slice(0,3)))||(P.length===1?P[0]:null);if(p)p.ke='P';
+    LB.sh=sh;lbPratinjau()}catch(e){toast(e.message,1)}}
+function lbCocok(rows){const A=pkAlat(),ada={},out=[],tak=[];
+  rows.forEach(w=>{let c=LB.d.siswa.filter(x=>pkN(x.nama)===pkN(w.nama));if(!c.length)c=LB.d.siswa.filter(x=>A.cocok(x.nama,w.nama));
+    if(c.length===1&&!ada[c[0].id]){ada[c[0].id]=1;out.push([c[0].id,w])}else tak.push(w.nama)});
+  return{out,tak}}
+function lbPratinjau(){const el=$('#lb-h');if(!el||!LB.sh.length)return;
+  el.innerHTML=`<div class="ow-wrap" style="margin-top:8px"><table class="ow-tb"><thead><tr><th>Lembar</th><th>Masukkan sebagai</th><th>Siswa cocok</th></tr></thead><tbody>${LB.sh.map((s,i)=>{const c=lbCocok(s.R.rows);
+    return `<tr><td>${esc(s.nama)}<br><small>${esc(s.file)}</small></td><td><select data-i="${i}" aria-label="Tujuan ${esc(s.nama)}"><option value="">Lewati</option>${s.pres?`<option value="P"${s.ke==='P'?' selected':''}>Presensi</option>`:LB.d.mapel.map(m=>`<option value="${esc(m.id)}"${m.id===s.ke?' selected':''}>${esc(m.nama)}</option>`).join('')}</select></td><td>${c.out.length} dari ${s.R.rows.length}${c.tak.length?`<br><small>Dilewati: ${c.tak.map(esc).join(', ')}</small>`:''}</td></tr>`}).join('')}</tbody></table></div><p><button class="btn" id="lb-s">Simpan semua yang dipilih</button></p>`;
+  el.querySelectorAll('select').forEach(x=>x.onchange=()=>LB.sh[+x.dataset.i].ke=x.value);
+  $('#lb-s').onclick=lbSimpan}
+async function lbSimpan(){const pilih=LB.sh.filter(s=>s.ke),ke=pilih.map(s=>s.ke);
+  if(!pilih.length)return toast('Belum ada lembar yang dipilih',1);
+  if(new Set(ke).size!==ke.length)return toast('Satu mapel atau presensi dipilih lebih dari sekali',1);
+  if(!confirm('Simpan '+pilih.length+' lembar untuk bulan '+LB.bulan+'? Data lama pada kolom yang sama akan ditimpa.'))return;
+  const gagal=[],tujuan={Kelas_ID:LB.kelas,Bulan:LB.bulan};$('#lb-s').disabled=true;
+  for(const s of pilih){const c=lbCocok(s.R.rows).out,nm=s.ke==='P'?'Presensi':LB.d.mapel.find(m=>m.id===s.ke).nama;$('#lb-s').textContent='Menyimpan '+nm+'...';
+    try{if(!c.length)throw new Error('tidak ada siswa yang cocok');
+      if(s.ke==='P')await api('pk.pres.save',Object.assign({Hari:s.R.hari,items:c.map(([id,w])=>({id,h:w.h,s:w.s,i:w.i,a:w.a,t:w.t,cat:w.cat}))},tujuan));
+      else await api('ortu.impor',Object.assign({Mapel_ID:s.ke,units:s.R.units,items:c.map(([id,w])=>({id,bt:w.bt,bb:w.bb,kem:w.kem,mat:w.materi,info:w.info,cat:w.cat,skor:w.nilai,ket:w.ket}))},tujuan));
+      s.ke=''}
+    catch(e){if(e.message==='SESI_HABIS')return fail(e);gagal.push(nm+': '+e.message)}}
+  if(gagal.length)alert('Sebagian gagal disimpan:\n'+gagal.join('\n'));else{LB.sh=[];toast('Semua data tersimpan')}
+  lbMuat()}
+rlMenu('Wali Kelas','w-lapbulan','Laporan Bulanan','w-ortu');
+Object.assign(VIEWS,{'w-lapbulan':vWLap});
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{LB.kelas='';LB.d=null;LB.sh=[];LB.req++});
+</script>
 <script>
 /* Halaman orang tua (publik): #/ortu atau #/ortu/<kode cabang>. Server: Ortu.gs (rute ortu.data). Data hanya di memori halaman. */
 (function(){
