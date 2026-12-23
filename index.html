@@ -18562,19 +18562,20 @@ function box(){let v=document.getElementById('v-ortu');
   if(!v){const a=document.getElementById('v-article')||document.querySelector('.view');
     a.insertAdjacentHTML('afterend','<section class="view" id="v-ortu"><div class="sec wrap"><div class="or-w" id="ortuBox"></div></div></section>');v=document.getElementById('v-ortu')}
   return document.getElementById('ortuBox')}
-function form(pesan){
-  OR.kode='';OR.lahir='';
+function form(pesan,isian){
+  OR.kode='';OR.lahir='';OR.d=null;
   box().innerHTML=`<form class="or-c" id="or-f" autocomplete="off"><svg class="or-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="7" r="3"/><path d="M2 21v-2a5 5 0 0 1 5-5h3M13 18l3 3 6-7"/></svg><h1>Pantau Perkembangan Anak</h1>
   <p>Masukkan kode akses dari wali kelas dan tanggal lahir anak. Halaman ini hanya menampilkan data anak Anda.</p>
   <label for="or-k">Kode akses</label><input id="or-k" placeholder="contoh: AB3CD-EF4GH" autocapitalize="characters" spellcheck="false" required>
   <label for="or-l">Tanggal lahir anak</label><input id="or-l" type="date" required>
   <div id="or-e" role="alert" style="color:#b3261e;font-size:14px;margin-top:8px">${pesan?esc(pesan):''}</div>
   <button class="btn" id="or-b">Lihat perkembangan</button></form>`;
+  if(isian){document.getElementById('or-k').value=isian.kode;document.getElementById('or-l').value=isian.lahir}
   document.getElementById('or-f').onsubmit=async e=>{e.preventDefault();
     OR.kode=document.getElementById('or-k').value;OR.lahir=document.getElementById('or-l').value;
     const b=document.getElementById('or-b');b.disabled=true;b.textContent='Memeriksa...';
     try{const d=await tunggu('periksa','Memeriksa kode','Menyiapkan data anak Anda',()=>api('ortu.data',Object.assign({kode:OR.kode,lahir:OR.lahir},OR.cab?{cabang:OR.cab}:{})));tampil(d)}
-    catch(er){form(er.message==='Cabang belum dipilih'?'Buka tautan yang diberikan sekolah (tautan memuat nama cabang).':er.message)}}}
+    catch(er){form(er.message==='Cabang belum dipilih'?'Buka tautan yang diberikan sekolah (tautan memuat nama cabang).':er.message,{kode:OR.kode,lahir:OR.lahir})}}}
 const KEM=['Beginner','Low','Middle','High'],WRN=['#d9534f','#e08a00','#3a86c8','#2b9e72'];
 const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const bln=m=>BLN[+m.slice(5)-1]+' '+m.slice(0,4);
@@ -18696,24 +18697,27 @@ function tampil(d,sel,i){
   <button class="btn ghost or-wide" id="or-u">&#11015; Unduh laporan ${sel<0?'semua mapel':esc(d.mapel[sel].n)} (PDF)</button>
   ${kv?`<div class="or-c or-ok">&#10003; Laporan ${bln(b)} sudah Anda konfirmasi. Terima kasih.</div>`:`<button class="btn or-wide" id="or-kb">Saya sudah membaca laporan ${bln(b)}</button>`}
   <p class="or-n" style="text-align:center">Ada pertanyaan? Silakan hubungi wali kelas.</p>`:'<div class="or-c"><p style="margin:0">Laporan belum tersedia. Wali kelas akan menerbitkannya.</p></div>'}`;
+  box().querySelectorAll('.or-chips').forEach(c=>{const t=c.querySelector('[aria-pressed=true]');if(t)c.scrollLeft+=t.getBoundingClientRect().left-c.getBoundingClientRect().left-(c.clientWidth-t.offsetWidth)/2});
   const $i=id=>document.getElementById(id),ke=(s2,i2)=>{tampil(d,s2,i2);if(s2!==sel)window.scrollTo(0,0)};
   $i('or-x').onclick=()=>form();if(!n)return;
   box().querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>ke(sel,+e.dataset.b));box().querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>ke(+e.dataset.s,i));
   $i('or-u').onclick=()=>{const nama=sel<0?'Laporan umum':d.mapel[sel].n,a=document.createElement('a'),blok=isiLaporan(d,sel,i).concat({h:'Arti kategori'},KEM.map(k=>({p:k+': '+ARTI[k][1]})));
     a.href=URL.createObjectURL(buatPdf(gambarPdf([{h:d.nama+', Kelas '+d.kelas},{p:(d.sekolah?d.sekolah+' | ':'')+nama+' | '+bln(b)}].concat(blok))));
     a.download=(nama+' '+d.nama+' '+b).replace(/[^\w -]+/g,'').replace(/ +/g,'_')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
-  if($i('or-kb'))$i('or-kb').onclick=async e=>{e.target.disabled=true;
-    try{const r=await api('ortu.konfirmasi',Object.assign({kode:OR.kode,lahir:OR.lahir,Bulan:b},OR.cab?{cabang:OR.cab}:{}));d.konf[b]=r.konf;tampil(d,sel,i)}
-    catch(er){e.target.disabled=false;toast(er.message,1)}}}
+  if($i('or-kb'))$i('or-kb').onclick=async e=>{const tombol=e.currentTarget;tombol.disabled=true;
+    try{const r=await api('ortu.konfirmasi',Object.assign({kode:OR.kode,lahir:OR.lahir,Bulan:b},OR.cab?{cabang:OR.cab}:{}));(d.konf=d.konf||{})[b]=r.konf;if(tombol.isConnected)tampil(d,sel,i)}
+    catch(er){tombol.disabled=false;toast(er.message,1)}}}
 window.ortuPublik=function(cab){
   const key=String(cab||'');if(OR.key===key&&Date.now()-OR.t<5000){show('v-ortu');return}
   OR.key=key;OR.t=Date.now();OR.cab=/^[a-z0-9_-]{2,30}$/i.test(key)?key:'';box();show('v-ortu');form()};
-window.ortuKe=function(e){if(e)e.preventDefault();const s=document.getElementById('lc'),w=document.getElementById('lcw');
+window.ortuKe=function(e){if(e){e.preventDefault();e.stopPropagation()}const s=document.getElementById('lc'),w=document.getElementById('lcw');
   const c=s&&w&&w.style.display!=='none'?s.value:'';go('#/ortu'+(c?'/'+c:''))};
 const baca=()=>{let h='';try{h=decodeURIComponent(location.hash||'')}catch(e){h=location.hash||''}
   const m=/^#\/?ortu(?:\/([^\/?#]+))?/.exec(h);return m?(m[1]||''):null};
 const jalan=()=>{const c=baca();if(c!==null)window.ortuPublik(c)};
+const awal=baca();
 jalan();addEventListener('hashchange',()=>setTimeout(jalan,0));
+if(awal!==null)addEventListener('load',()=>{if(baca()===null)go('#/ortu'+(awal?'/'+awal:''))});
 })();
 </script>
 <script>
@@ -18722,21 +18726,21 @@ jalan();addEventListener('hashchange',()=>setTimeout(jalan,0));
   const kotak = document.getElementById('statBox');
   if (!kotak) return;
   const css = document.createElement('style');
-  css.textContent = '#ortuCek{order:99;display:flex;align-items:center;gap:12px;min-width:0;padding:10px 12px;border-radius:14px;color:#fff;text-decoration:none;background:linear-gradient(135deg,#0a6a72,#14979b)}' +
-    '#ortuCek i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;color:#0a6a72}' +
-    '#ortuCek svg{width:18px;height:18px}#ortuCek b{display:block;font-size:13px}#ortuCek small{display:block;font-size:11px;color:#fff}';
+  // ukuran diatur bersama .al-tab (aturan .or-tab di halaman utama); di sini hanya warna dan bentuk
+  css.textContent = '#ortuCek{order:99;display:flex;align-items:center;min-width:0;border-radius:18px;color:#fff;text-decoration:none;background:var(--grad,var(--teal,#0b7c84))}' +
+    '#ortuCek i{color:var(--teal,#0b7c84);background:#fff}#ortuCek small{color:#fff}' +
+    '#ortuCek:hover{filter:brightness(1.1)}#ortuCek:focus-visible{outline:3px solid var(--lg,#5fd0cf);outline-offset:2px}';
   document.head.appendChild(css);
   // isi kotak digambar ulang oleh halaman, jadi kartu dipasang kembali setiap kali hilang
   const pasang = () => {
     if (document.getElementById('ortuCek')) return;
-    kotak.insertAdjacentHTML('beforeend', '<a id="ortuCek" href="#/ortu"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="7" r="3"/><path d="M2 21v-2a5 5 0 0 1 5-5h3M13 18l3 3 6-7"/></svg></i><span><b>Cek Anak</b><small>Orang tua cek di sini</small></span></a>');
+    kotak.insertAdjacentHTML('beforeend', '<a id="ortuCek" class="hmstat or-tab" href="#/ortu"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="22" height="22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="7" r="3"/><path d="M2 21v-2a5 5 0 0 1 5-5h3M13 18l3 3 6-7"/></svg></i><div><b>Cek Anak</b><small>Orang tua cek di sini</small></div></a>');
     kotak.parentNode.style.display = '';
   };
   pasang();
   new MutationObserver(pasang).observe(kotak, { childList: true });
 })();
 </script>
-
 <script>
 /* Menu wali kelas: Impor Presensi Bulanan dan Impor Keterlambatan. Server: Disiplin.gs */
 (function(){
