@@ -11169,20 +11169,27 @@ async function aluFoto(id,ok,nid,cab){if(!ok&&!await ask('Tolak dan hapus foto i
 .alj-foto{background:#fff7dc;border-radius:12px;padding:8px 12px;font-size:13px}.alj-foto br{display:none}.alj-foto .row{display:flex;gap:6px;flex-wrap:wrap}
 .alj-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}.alj-act .bad{margin-left:auto}`;document.head.appendChild(st)})();
 let ALU_TAB='semua',ALU_Q='';
-function aluModBuat(kt){const o=document.getElementById('aluMod');if(o)o.remove();const d=document.createElement('div');d.id='aluMod';d.style.marginTop=ALU_HAL?'0':'34px';ALU_TAB='semua';ALU_Q='';
+function aluModBuat(kt){const o=document.getElementById('aluMod');if(o)o.remove();const d=document.createElement('div');d.id='aluMod';d.style.marginTop=ALU_HAL?'0':'34px';ALU_TAB='semua';ALU_Q='';ALU_ST='';ALU_TH='';ALU_CAB='';
   d.innerHTML=`${ALU_HAL?'':'<h3 style="margin:0">Semua data alumni</h3>'}<div id="aluTab" class="alj-tab"></div><div class="alj-bar"><input type="search" placeholder="Cari nama, kampus, atau tempat kerja" aria-label="Cari alumni" oninput="ALU_Q=this.value;aluModTabel()"><span id="aluModFil" style="display:contents"></span></div><div id="aluModList">${rxAnim('muat','Memuat data')}</div>`;
   kt.appendChild(d);aluModMuat()}
 async function aluModMuat(){const b=document.getElementById('aluModList');if(!b)return;
   try{const l=await api('alumni.list_semua',{});MEM.aluAll=l;aluModFilter();aluModTabel()}
   catch(e){b.innerHTML=`<div class="empty">Tidak bisa memuat (${esc(e.message)}). Pasang AlumniTracer.gs dan deploy versi baru.</div>`}}
 let ALU_CAB='';
-function aluModFilter(){const f=document.getElementById('aluModFil');if(!f)return;const cs={};(MEM.aluAll||[]).forEach(a=>{if(a.Cab)cs[a.Cab]=a.Cab_Nama||a.Cab});const ks=Object.keys(cs);
-  if(ks.length<2){f.innerHTML='';ALU_CAB='';return}
-  f.innerHTML=`<label for="aluCabF" style="margin:0">Cabang</label><select id="aluCabF" onchange="ALU_CAB=this.value;aluModTabel()"><option value="">Semua cabang</option>${ks.map(k=>`<option value="${esc(k)}"${k===ALU_CAB?' selected':''}>${esc(cs[k])}</option>`).join('')}</select>`}
+let ALU_ST='',ALU_TH='';
+const ALU_STAT={Kuliah:'Mahasiswa',Kerja:'Kerja',Wirausaha:'Wirausaha'};
+const aluCocok=a=>(!ALU_CAB||a.Cab===ALU_CAB)&&(!ALU_ST||(a.Jalur||'Kuliah')===ALU_ST)&&(!ALU_TH||String(a.Lulus||'-')===ALU_TH);
+function aluModFilter(){const f=document.getElementById('aluModFil');if(!f)return;const l=MEM.aluAll||[],cs={};l.forEach(a=>{if(a.Cab)cs[a.Cab]=a.Cab_Nama||a.Cab});
+  if(ALU_CAB&&!cs[ALU_CAB])ALU_CAB='';
+  const th=[...new Set(l.map(a=>String(a.Lulus||'-')))].sort().reverse();if(ALU_TH&&th.indexOf(ALU_TH)<0)ALU_TH='';
+  const pil=(id,label,v,semua,opsi,set)=>`<label for="${id}" style="margin:0">${label}</label><select id="${id}" onchange="${set}=this.value;aluModTabel()" style="width:auto;max-width:100%;margin:0"><option value="">${semua}</option>${opsi.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+  f.innerHTML=pil('aluThF','Tahun keluar',ALU_TH,'Semua tahun',th.map(x=>[x,x==='-'?'Belum diisi':x]),'ALU_TH')
+    +pil('aluStF','Status',ALU_ST,'Semua status',Object.entries(ALU_STAT),'ALU_ST')
+    +pil('aluCabF','Cabang sekolah',ALU_CAB,'Semua cabang',Object.entries(cs),'ALU_CAB')}
 const aluCari=(id,cab)=>(MEM.aluAll||[]).find(x=>x.Alumni_ID===id&&(!cab||x.Cab===cab));
 function aluPerlu(a){return !!a.Foto_Baru||(a.Status===false&&!!a.Dibuat)}
 function aluModTabel(){const b=document.getElementById('aluModList'),t=document.getElementById('aluTab');if(!b)return;const neg=(MEM.kampus&&MEM.kampus.negara)||[];
-  const semua=(MEM.aluAll||[]).filter(a=>!ALU_CAB||a.Cab===ALU_CAB);
+  const semua=(MEM.aluAll||[]).filter(aluCocok);
   const TAB={perlu:['Perlu ditinjau',aluPerlu],tampil:['Tampil',a=>a.Status!==false],sembunyi:['Disembunyikan',a=>a.Status===false&&!a.Dibuat],semua:['Semua alumni',()=>true]};
   if(t)t.innerHTML=Object.keys(TAB).map(k=>`<button type="button" aria-pressed="${k===ALU_TAB}" onclick="ALU_TAB='${k}';aluModTabel()"><b>${semua.filter(TAB[k][1]).length}</b>${TAB[k][0]}</button>`).join('');
   const q=ALU_Q.trim().toLowerCase();
@@ -11206,11 +11213,12 @@ function formAlumniJ(id,cab){const r=aluCari(id,cab)||{},L=ALU_JL[r.Jalur||'Kuli
   const f=(i,l,v,t,x)=>`<label for="${i}">${l}</label><input id="${i}" type="${t||'text'}" value="${esc(v)}" ${x||''}>`;
   M(`<h2>Edit alumni (${esc(r.Jalur||'Kuliah')}${r.Cab_Nama?' · '+esc(r.Cab_Nama):''})</h2><div style="max-width:560px">${f('aj_n','Nama',r.Nama,'text','maxlength="80"')}${f('aj_k',L[0],r.Kampus,'text','maxlength="120"')}${f('aj_j',L[1],r.Jurusan,'text','maxlength="120"')}
   ${f('aj_b','Bidang',r.Bidang,'text','maxlength="80"')}${f('aj_o','Kota',r.Kota,'text','maxlength="80"')}${f('aj_t',L[2],r.Tahun,'text','maxlength="4" inputmode="numeric"')}
+  ${f('aj_l','Tahun keluar (lulus)',r.Lulus,'text','maxlength="4" inputmode="numeric"')}
   <label for="aj_p">Profil singkat (maks 400 huruf)</label><textarea id="aj_p" maxlength="400" style="min-height:90px">${esc(r.Profil)}</textarea>
   ${f('aj_c','Kontak',r.Kontak,'text','maxlength="300"')}${f('aj_f','Alamat foto (https://...)',r.Foto_URL,'text','maxlength="500"')}${f('aj_u','Urutan tampil',r.Urutan===undefined?'':r.Urutan,'number')}<label>Status</label>${kSel('aj_s',r.Status)}
   <p class="row"><button class="btn" id="ajsv" type="button" onclick="saveAlumniJ('${esc(id)}','${esc(cab||'')}')">Simpan</button><button class="btn ghost" type="button" onclick="aluKembali()">Batal</button></p></div>`)}
 async function saveAlumniJ(id,cab){const b=$('#ajsv');b.disabled=true;b.textContent='Menyimpan...';
-  try{await api('alumni.save',{id,cab:cab||undefined,Nama:kV('aj_n'),Kampus:kV('aj_k'),Jurusan:kV('aj_j'),Bidang:kV('aj_b'),Kota:kV('aj_o'),Tahun:kV('aj_t'),Profil:kV('aj_p'),Kontak:kV('aj_c'),Foto_URL:kV('aj_f').trim(),Urutan:kV('aj_u'),Status:kV('aj_s')==='1'});
+  try{await api('alumni.save',{id,cab:cab||undefined,Nama:kV('aj_n'),Kampus:kV('aj_k'),Jurusan:kV('aj_j'),Bidang:kV('aj_b'),Kota:kV('aj_o'),Tahun:kV('aj_t'),Lulus:kV('aj_l'),Profil:kV('aj_p'),Kontak:kV('aj_c'),Foto_URL:kV('aj_f').trim(),Urutan:kV('aj_u'),Status:kV('aj_s')==='1'});
     toast('Alumni tersimpan');aluSegar();aluKembali()}catch(e){fail(e);b.disabled=false;b.textContent='Simpan'}}
 /* ---------- menu Dashboard "Jejak Alumni" (Superadmin: semua cabang; admin cabang: cabangnya) ---------- */
 let ALU_HAL=false;
@@ -11264,6 +11272,43 @@ bungkusForm('formAlumniJ','aj_f',()=>document.querySelector('label[for="aj_f"]')
 bungkusForm('formAlumni','al_g',()=>{const lama=document.querySelector('.alfoto');if(!lama)return null;lama.style.display='none';lama.previousElementSibling.style.display='none';return lama});
 const bungkusSimpan=(nama,urlId)=>{const asli=window[nama];window[nama]=async function(){try{await unggah(urlId)}catch(x){fail(x);return}return asli.apply(this,arguments)}};
 bungkusSimpan('saveAlumniJ','aj_f');bungkusSimpan('saveAlumni','al_g');
+})();
+
+/* ---------- Peta Jejak Alumni: ringkasan jalur, negara, kampus, jurusan, dan angkatan ---------- */
+(function(){
+if(typeof MENU!=='object'||!MENU.Admin||MENU.Admin.some(x=>x[0]==='alumni-peta'))return;
+const st=document.createElement('style');st.textContent=`.pa-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.pa-f select{width:auto;max-width:100%;margin:0;border-radius:10px}.pa-f label{display:flex;gap:6px;align-items:center;margin:0}.pa-f input{width:auto;margin:0}
+.pa-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.pa-k div,.pa-c{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px}.pa-k b{display:block;font-size:26px;color:var(--teal)}
+.pa-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;margin:10px 0}.pa-c h3{margin:0 0 8px;font-size:15px}
+.pa-r{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;border:0;background:none;padding:5px 0;font:inherit;font-size:13px;text-align:left;cursor:pointer;color:var(--ink)}
+.pa-r span{overflow-wrap:anywhere}.pa-r i{grid-column:1/-1;height:8px;border-radius:6px;background:var(--mist);overflow:hidden}.pa-r i em{display:block;height:100%;background:var(--teal)}`;document.head.appendChild(st);
+const F={cab:'',jalur:'',lulus:'',tampil:false};let data=[],neg=[];
+const jl=a=>a.Jalur||'Kuliah',bersih=v=>String(v||'').trim().replace(/\s+/g,' ')||'Tidak diisi';
+const negara=a=>{const id=String(a.Negara_ID||''),n=neg.find(x=>x.Negara_ID===id);return n?n.Nama_Negara:id.indexOf('N:')===0?id.slice(2):'Tidak diisi'};
+function kelompok(l,fn){const m=new Map();l.forEach(a=>{const n=bersih(fn(a)),k=n.toLowerCase();if(!m.has(k))m.set(k,{n,d:[]});m.get(k).d.push(a)});return[...m.values()].sort((a,b)=>b.d.length-a.d.length||a.n.localeCompare(b.n))}
+function batang(judul,l,fn){const g=kelompok(l,fn),max=g.length?g[0].d.length:1;
+  return{g,html:t=>`<div class="pa-c"><h3>${judul}</h3>${g.slice(0,10).map((x,i)=>`<button type="button" class="pa-r" data-g="${t}" data-i="${i}"><span>${esc(x.n)}</span><b>${x.d.length}</b><i><em style="width:${x.d.length/max*100}%"></em></i></button>`).join('')||'<small>Belum ada data.</small>'}${g.length>10?`<small>Menampilkan 10 teratas dari ${g.length}.</small>`:''}</div>`}}
+function gambar(){const el=document.getElementById('pa-body');if(!el)return;
+  const l=data.filter(a=>(!F.cab||(a.Cab_Nama||a.Cab)===F.cab)&&(!F.jalur||jl(a)===F.jalur)&&(!F.lulus||String(a.Lulus||'')===F.lulus)&&(!F.tampil||a.Status!==false));
+  const unik=fn=>[...new Set(data.map(fn).filter(Boolean).map(String))].sort();
+  const pilih=(k,semua,opsi)=>`<select data-f="${k}" aria-label="${semua}"><option value="">${semua}</option>${opsi.map(o=>`<option value="${esc(o)}" ${F[k]===o?'selected':''}>${esc(k==='jalur'&&o==='Kuliah'?'Mahasiswa':o)}</option>`).join('')}</select>`;
+  const cabang=unik(a=>a.Cab_Nama||a.Cab),B=[batang('Negara tujuan',l,negara),batang('Kampus, instansi, atau usaha',l,a=>a.Kampus),batang('Jurusan, posisi, atau peran',l,a=>a.Jurusan)];
+  const ang=kelompok(l,a=>a.Lulus).sort((a,b)=>b.n.localeCompare(a.n)),J=['Kuliah','Kerja','Wirausaha'],n=(d,j)=>d.filter(a=>jl(a)===j).length;
+  el.innerHTML=`<div class="pa-f">${pilih('lulus','Semua tahun keluar',unik(a=>a.Lulus))}${pilih('jalur','Semua status',J)}${pilih('cab','Semua cabang sekolah',cabang)}<label><input type="checkbox" data-f="tampil" ${F.tampil?'checked':''}>Hanya yang sudah ditampilkan</label></div>
+  <div class="pa-k"><div><b>${l.length}</b>Alumni terdata</div>${J.map(j=>`<div><b>${n(l,j)}</b>${j}${l.length?' ('+Math.round(n(l,j)/l.length*100)+'%)':''}</div>`).join('')}</div>
+  <div class="pa-g">${B.map((b,i)=>b.html(i)).join('')}<div class="pa-c"><h3>Per angkatan lulus</h3><div style="overflow-x:auto"><table><tr><th>Lulus</th>${J.map(j=>`<th>${j}</th>`).join('')}<th>Total</th></tr>${ang.map(x=>`<tr><td>${esc(x.n)}</td>${J.map(j=>`<td>${n(x.d,j)}</td>`).join('')}<td><b>${x.d.length}</b></td></tr>`).join('')}</table></div></div></div>
+  <div class="pa-c" id="pa-nama" role="status"><small>Klik salah satu batang untuk melihat nama alumninya. Angka hanya mencakup alumni yang datanya sudah terkumpul.</small></div>`;
+  el.querySelectorAll('[data-f]').forEach(s=>s.onchange=()=>{F[s.dataset.f]=s.type==='checkbox'?s.checked:s.value;gambar()});
+  el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const x=B[b.dataset.g].g[b.dataset.i],h=document.getElementById('pa-nama');
+    h.innerHTML=`<h3>${esc(x.n)} (${x.d.length})</h3>${x.d.map(a=>`<div><b>${esc(a.Nama)}</b> <small>${esc([jl(a),a.Jurusan,a.Lulus?'lulus '+a.Lulus:'',a.Cab_Nama].filter(Boolean).join(' · '))}</small></div>`).join('')}`;h.scrollIntoView({behavior:'smooth',block:'nearest'})})}
+async function muat(){rxIsi('#pa-body','muat','Menyusun peta alumni');
+  try{const[l,k]=await Promise.all([api('alumni.list_semua',{}),MEM.kampus||api('kampus.list').catch(()=>null)]);if(k)MEM.kampus=k;data=l;neg=(k&&k.negara)||[];gambar()}
+  catch(e){const el=document.getElementById('pa-body');if(el){el.innerHTML='<div class="empty">Data belum bisa dimuat. <button class="btn ghost sm" id="pa-u">Coba lagi</button></div>';document.getElementById('pa-u').onclick=muat}fail(e)}}
+MENU.Admin.splice(MENU.Admin.findIndex(x=>x[0]==='alumni')+1,0,['alumni-peta','Peta Jejak Alumni']);
+VIEWS['alumni-peta']=()=>{MT('<h2>Peta Jejak Alumni</h2><div id="pa-body"></div>');muat()};
+DS_P.i_petaalu='<path d="M12 22s7-6.200 7-12a7 7 0 0 0-14 0c0 5.800 7 12 7 12z"/><circle cx="12" cy="10" r="2.500"/>';DS_K['alumni-peta']='i_petaalu';
+const g=DS_GROUPS.find(x=>x.id==='global');if(g&&g.k.indexOf('alumni-peta')<0)g.k.splice(g.k.indexOf('alumni')+1,0,'alumni-peta');
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{data=[];Object.assign(F,{cab:'',jalur:'',lulus:'',tampil:false})});
 })();
 </script>
 <style id="mnu-css">
@@ -16112,6 +16157,12 @@ aktif();
 }
 </style>
 <style id="al-css">
+/* blok profil lama tidak sempat berkedip sebelum Jejak Alumni terpasang */
+.sec:has(>.hmabout){display:none}
+.alr-c.alr-sk{pointer-events:none}.alr-sk .alr-inf,.alr-sk .alr-ini,.alr-sk .alr-vg{display:none}
+.alr-sk .alr-ph{animation:alrDenyut 1.2s ease-in-out infinite alternate}
+@keyframes alrDenyut{from{opacity:.25}to{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.alr-sk .alr-ph{animation:none;opacity:.4}}
 /* Mengikuti tema situs: warna dari :root, radius dari --r (tema publik = 6px), tombol/chip memakai class .btn/.chip/.carnav bawaan */
 .alr{--rr:calc(var(--r,14px)*3);position:relative;width:100vw;margin-left:calc(50% - 50vw);overflow:hidden;background:linear-gradient(180deg,#fff 0,var(--mist,#eaf7f7) 55%,#fff 100%);padding:0}
 .alr-ring{position:absolute;inset:0}
@@ -16214,6 +16265,7 @@ aktif();
   const TINT=['#0b7c84','#12a0a0','#2b8f9c','#0f6f78','#3aa6a0','#1b8790'];
   const LBL={Kuliah:'Kuliah',Kerja:'Bekerja',Wirausaha:'Wirausaha'};
   const fz=(u,w)=>String(u).replace(/=w\d+$/,'=w'+w);
+  let muat=false;
   let all=[],vis=[],flt='',sec=null,modal=null;
   const tag=a=>[LBL[a.jalur]||'Alumni',a.jalur==='Kuliah'?a.negara:a.kota].filter(Boolean).join(' · ');
   const sub=a=>[a.peran,a.instansi].filter(Boolean).join(' · ');
@@ -16226,6 +16278,8 @@ aktif();
   const angk=a=>a.lulus?('Angkatan '+a.lulus):(a.angkatan?('Masuk '+a.angkatan):'');
   function render(){
     vis=all.filter(a=>!flt||a.jalur===flt);
+    if(muat)vis=Array.from({length:8},()=>({nama:' ',jalur:'',foto:'',bayang:1}));   /* kartu bayangan selagi memuat */
+    sec.setAttribute('aria-busy',muat);
     const ring=sec.querySelector('.alr-ring');ring.innerHTML='';els=[];seq=[];hov=pin=null;
     sec.querySelectorAll('.chips .chip').forEach(b=>b.classList.toggle('on',b.dataset.f===flt));
     sec.querySelector('.alr-empty').style.display=vis.length?'none':'block';
@@ -16237,7 +16291,7 @@ aktif();
       const bg=a.foto?`background-image:url('${E(fz(a.foto,600)).replace(/'/g,'%27')}')`:`background:linear-gradient(160deg,${TINT[i%TINT.length]},#085c64)`;
       b.innerHTML=`<span class="alr-in"><span class="alr-ph" style="${bg}"></span>${a.foto?'':`<span class="alr-ini">${E(a.nama.trim().charAt(0).toUpperCase())}</span>`}<span class="alr-vg"></span>
 <span class="alr-inf"><span class="alr-tag">${E(jl)}</span><span class="alr-nm">${E(a.nama)}</span>${angk(a)?`<span class="alr-an">${E(angk(a))}</span>`:''}${k?`<span class="alr-kr">${E(k)}</span>`:''}</span></span>`;
-      b._a=a;ring.appendChild(b);els.push(b)});
+      b._a=a;if(a.bayang){b.classList.add('alr-sk');b.disabled=true;b.setAttribute('aria-label','Memuat')}ring.appendChild(b);els.push(b)});
     layout();
   }
   /* elips lebar & rendah; kartu diletakkan dengan jarak SAMA di sepanjang lengkungan (panjang busur), bukan sudut sama */
@@ -16445,8 +16499,13 @@ ${cabList().length?`<label>Cabang sekolah *<select name="Cabang"><option value="
     sec.querySelector('.chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){flt=b.dataset.f;off=0;render()}});
     wire();render();start();
   }
-  function set(rows){all=(rows||[]).map(norm).filter(a=>a.nama);if(sec){off=0;render()}else build()}
+  function set(rows){muat=false;all=(rows||[]).map(norm).filter(a=>a.nama);if(sec){off=0;render()}else build()}
   window.alumniShowcase=set;
+  function batal(){
+    muat=false;const old=document.querySelector('.hmabout'),host=old&&(old.closest('.sec')||old.parentNode);
+    if(host){host.classList.remove('kb-gone');host.style.display='block'}
+    if(sec){sec.remove();sec=null}
+  }
 
   /* pratinjau foto di halaman yang sama; tutup dengan klik di mana saja atau Esc */
   window.alZoom=(src,alt)=>{
@@ -16469,14 +16528,14 @@ ${cabList().length?`<label>Cabang sekolah *<select name="Cabang"><option value="
   async function load(){
     /* tampilkan dulu salinan dari kunjungan sebelumnya, lalu perbarui di belakang layar */
     let lama='';try{lama=localStorage.getItem('alsemua')||'';if(lama)set(JSON.parse(lama))}catch(e){}
+    if(!sec&&typeof api==='function'){muat=true;build()}   /* belum ada salinan: langsung tempati posisi blok profil lama */
     try{if(typeof api!=='function')return;const rows=await api('public.alumni_semua'),baru=JSON.stringify(rows);
-      if(baru!==lama||!sec){set(rows);try{localStorage.setItem('alsemua',baru)}catch(e){}}}
-    catch(e){/* API gagal: blok lama "Profil Singkat" tetap tampil */}
+      if(baru!==lama||!sec||muat){set(rows);try{localStorage.setItem('alsemua',baru)}catch(e){}}}
+    catch(e){if(muat)batal()}   /* API gagal dan tak ada salinan: kembalikan blok profil lama */
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
 })();
 </script>
-
 <style id="nd-css">
 /* ===== MENU ATAS: beberapa tautan digabung jadi satu dropdown "Kampus" ===== */
 .nav .nd{position:relative;display:inline-flex}
@@ -22915,7 +22974,7 @@ VIEWS['m-perkembangan']=viewMurid;
   /* ---- susunan kelompok ---- */
   /* fitur kelas yang ditempatkan di "Penilaian Mapel"; bila wali tidak mengampu mapel (kelompok itu disembunyikan) ia pindah ke kelompok Wali Kelas agar tidak hilang */
   const WALI_PEN=['w-kesiapan','w-tempel','w-salin','w-pengingat'];
-  const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-progres','w-ortu','w-data','w-status','w-impor','w-bersih','w-presensi','w-ekskul','w-capaian','w-pilmapel','w-cetak','w-icp','w-erapor']};
+  const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-progres','w-hadirbln','w-telat','w-ortu','w-data','w-status','w-impor','w-bersih','w-presensi','w-ekskul','w-capaian','w-pilmapel','w-cetak','w-icp','w-erapor']};
   const SUSUN=[
     {id:'g-penilaian',l:'Penilaian',i:'g_nilai',k:['g-tp','g-status','g-impor'].concat(WALI_PEN)},
     {id:'g-komentar',l:'Komentar ICP',i:'g_icp',k:['g-icp']},
@@ -23239,6 +23298,23 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
     ['fitur','Rapor Tahfidz','tahfidz,tahfiz,quran,jilid,kelompok','## Alur\n1. Admin menempatkan murid ke guru kelompok dan jilid.\n2. Buka Rapor Tahfidz.\n3. Isi rapor tiap murid.\n## Fitur\n- Satu rapor per murid per semester.\n## Perhatikan\n- Untuk pengampu Al-Qur’an atau Tahfidz.\n## Jika bermasalah\n- Menu atau murid tidak muncul: muat ulang halaman, lalu hubungi admin.'],
     ['fitur','Komentar ICP dan Rapor ICP','icp,komentar icp,teacher comment','## Fitur\n- Komentar ICP: pengampu Math, Science, atau English di kelas ICP.\n- Rapor ICP: wali kelas ICP.\n## Perhatikan\n- SMA tidak punya ICP.'],
     ['fitur','Alur dan fitur wali kelas','wali kelas,kelas binaan,ringkasan kelas,ekskul,e rapor,erapor','## Alur\n1. Pantau Ringkasan Kelas.\n2. Terima atau Kembalikan nilai.\n3. Lengkapi presensi, catatan, dan ekskul.\n4. Cek Kesiapan Rapor.\n5. Cetak PDF atau DOCX.\n## Fitur\n- Kelas Binaan, Impor Presensi dan Ekskul, Pilihan Mapel, Capaian Otomatis.\n- Tempel dari Excel, Salin Semester, Pengingat, Bantuan e-Rapor.','wali'],
+    ['fitur','Melihat jadwal mengajar saya','jadwal,jadwal mengajar,jadwal saya,jam mengajar,hari ini mengajar,jadwal hari ini','## Alur\n1. Buka Jadwal Mengajar.\n2. Tab Jadwal mengajar saya menampilkan kartu Hari ini, perubahan yang akan datang, dan tabel mingguan.\n3. Wali kelas punya tab tambahan Kelas binaan untuk melihat jadwal kelasnya.\n## Perhatikan\n- Jadwal diatur oleh bagian kurikulum (admin). Guru tidak mengisi dari nol.\n- Banner libur, ujian, kegiatan, dan catatan guru pengganti ikut tampil.\n- Jika muncul Jadwal belum tersedia, hubungi bagian kurikulum.'],
+    ['fitur','Menukar jadwal dengan guru lain','tukar jadwal,ajukan tukar,tukar jam,tukar jam mengajar,tukar sementara,tukar permanen,batalkan pengajuan','## Alur\n1. Buka Jadwal Mengajar, tab Jadwal mengajar saya.\n2. Tekan Ajukan tukar jadwal, atau tombol ubah pada kotak jadwal Anda.\n3. Pilih kotak jadwal guru tujuan.\n4. Pilih Permanen (tanpa tanggal) atau Hanya tanggal tertentu.\n5. Kirim. Guru tujuan memilih Setuju atau Tolak.\n6. Setelah guru tujuan setuju, admin kurikulum menyetujui.\n## Perhatikan\n- Jadwal baru berubah setelah kurikulum menyetujui.\n- Tukar sementara: kedua kotak harus berada di hari yang sama.\n- Pengajuan yang belum diproses bisa dibatalkan lewat Batalkan pengajuan.'],
+    ['fitur','Menjadi guru pengganti (konfirmasi)','guru pengganti,menggantikan,konfirmasi pengganti,bisa menggantikan,pengganti','## Alur\n1. Buka Jadwal Mengajar. Kartu perubahan menampilkan Anda menggantikan guru lain.\n2. Tekan Bisa bila sanggup, atau Tidak bila berhalangan.\n## Perhatikan\n- Jawab secepatnya agar kurikulum dapat mencari pengganti lain.'],
+    ['fitur','Mengisi perkembangan siswa per bulan','perkembangan siswa,perkembangan,laporan bulanan,nilai bulanan,input nilai bulanan,status materi,tuntas,sub bab','## Alur\n1. Buka Perkembangan Siswa, tab Input nilai (hanya mapel yang Anda ampu).\n2. Pilih kelas, mapel, dan bulan.\n3. Tekan Atur daftar materi. Tulis satu sub bab per baris, awali # untuk judul bab. Simpan daftar materi.\n4. Bulan baru bisa memakai Salin dari bulan lalu.\n5. Isi nilai tiap siswa. Klik kotak materi untuk mengganti status: tuntas, berjalan, dikecualikan, atau kosong.\n6. Tekan Simpan.\n## Perhatikan\n- Impor dari Excel: berkas harus punya kolom Nama Siswa. Lalu tekan Terapkan ke tabel dan Simpan.\n- Tab Laporan menampilkan hasil dan grafik analisis.\n- Format Excel laporan diatur admin per cabang.'],
+    ['fitur','Kode konfirmasi perkembangan untuk orang tua','kode konfirmasi,kode bulanan,kode orang tua,buat kode semua siswa,cetak perkembangan,pdf perkembangan,konfirmasi orang tua','## Alur\n1. Wali kelas membuka Perkembangan Siswa, tab Kode konfirmasi.\n2. Tekan Buat kode untuk semua siswa.\n3. Bagikan kode tiap siswa ke orang tua, misalnya lewat WhatsApp.\n4. Orang tua memasukkan kode di menu Perkembangan Anak.\n5. Tab Cetak/PDF dipakai untuk mencetak laporan.\n## Perhatikan\n- Kode berlaku per bulan.\n- Salah memasukkan kode 5 kali akan mengunci. Wali kelas membuat kode baru.\n- Ini berbeda dari kode akses orang tua (menu Akses Orang Tua).','wali'],
+    ['fitur','Akses orang tua (kode dan tanggal lahir)','akses orang tua,kode akses,akses ortu,ortu,login orang tua,orang tua login,tautan orang tua,cabut akses','## Alur\n1. Buka Akses Orang Tua.\n2. Pilih kelas, lalu buat kode akses per anak.\n3. Salin atau cetak kode saat muncul.\n4. Berikan kode ke orang tua. Orang tua masuk dengan kode dan tanggal lahir anak.\n## Perhatikan\n- Kode hanya tampil sekali saat dibuat. Hilang: buat ulang (kode lama diganti).\n- Murid yang belum punya tanggal lahir dilewati. Lengkapi data dulu (hubungi admin).\n- Akses orang tua hanya bisa melihat, tidak bisa mengubah.\n- Kode bisa dicabut kapan saja.','wali'],
+    ['fitur','Memantau tugas per bulan (wali kelas)','tugas per bulan,progres tugas,progres,pengumpulan tugas bulanan,tren tugas,rekap tugas','## Alur\n1. Buka Tugas per Bulan.\n2. Pilih kelas dan semester.\n3. Baca tabel: tiap kotak berisi jumlah dikumpulkan dari total tugas.\n4. Klik nama siswa untuk melihat detail. Kotak pencarian membantu menemukan siswa.\n## Perhatikan\n- Hanya tugas yang sudah lewat tenggat yang dihitung.\n- Hijau 80% ke atas, kuning 50 sampai 79%, merah di bawah 50%.\n- Panah naik atau turun muncul bila dua bulan sama-sama punya minimal 3 tugas.','wali'],
+    ['rapor','Impor presensi bulanan (wali kelas)','presensi bulanan,hadir bulanan,hari efektif,sakit izin alpa,impor presensi bulanan,absensi bulanan','## Alur\n1. Buka Impor Presensi Bulanan.\n2. Pilih kelas dan bulan.\n3. Unduh template.\n4. Isi Hari efektif, Sakit, Izin, Alpa. Kolom Hadir terhitung otomatis.\n5. Pilih berkas (.csv atau .xlsx), periksa tabel, lalu Simpan.\n## Perhatikan\n- Data dicocokkan lewat NIS.\n- Sakit + izin + alpa tidak boleh melebihi hari efektif. Hari efektif wajib diisi.\n- Judul kolom tidak cocok: pakai template dari halaman itu.\n- Bisa juga diketik langsung di tabel.\n- Orang tua melihatnya di halaman perkembangan.\n- Berbeda dari Impor Presensi Rapor (semester) dan Presensi Mapel.','wali'],
+    ['rapor','Impor keterlambatan siswa (wali kelas)','keterlambatan,terlambat,telat,impor telat,total menit,disiplin','## Alur\n1. Buka Impor Keterlambatan.\n2. Pilih kelas dan bulan.\n3. Unduh template.\n4. Isi Terlambat (kali) dan Total menit, lalu pilih berkas.\n5. Periksa tabel, lalu Simpan.\n## Perhatikan\n- Data dicocokkan lewat NIS. Angka berupa bilangan bulat.\n- Judul kolom tidak cocok: pakai template dari halaman itu.\n- Orang tua melihatnya di halaman perkembangan.','wali'],
+    ['rapor','Data Rapor Murid (absensi, ekskul, kokurikuler)','data rapor murid,data rapor,isi 0,absensi rapor,ekskul rapor,kokurikuler,ringkasan data rapor','## Alur\n1. Buka Data Rapor Murid (admin: Data Rapor).\n2. Pilih kelas. Ada tab Ringkasan, Absensi, Ekskul, Kokurikuler.\n3. Hasil impor presensi, ekskul, kokurikuler, dan catatan wali kelas tampil otomatis.\n4. Perbaiki atau lengkapi, lalu tekan Simpan.\n## Perhatikan\n- Belum tersimpan sebelum Simpan. Batalkan perubahan tersedia.\n- Isi 0 yang kosong: absensi kosong tercetak sebagai titik-titik. Isi 0 bila siswa tidak pernah absen.\n- Nilai mapel berasal dari Impor Nilai, bukan dari sini.\n- Batas ekskul: nama maksimal 60 huruf, keterangan 400 huruf.','wali'],
+    ['fitur','Presensi Mapel (guru)','presensi mapel,absen mapel,presensi per mapel,kehadiran mapel','## Alur\n1. Buka Presensi Mapel.\n2. Pilih kelas dan mapel.\n3. Impor atau isi kehadiran, periksa, lalu Simpan.\n## Perhatikan\n- Data dicocokkan lewat NISN.\n- Berbeda dari Impor Presensi Bulanan (wali kelas).'],
+    ['fitur','Membuat flyer atau poster','flyer,poster,desain,canva,template flyer,instagram,story,jadikan template,aset sekolah','## Alur\n1. Buka Flyer, tekan Mulai mendesain.\n2. Pilih ukuran: A4, A5, A3, Instagram persegi atau potret, atau Story 9:16. Atau mulai dari template aktif.\n3. Tambah teks, bentuk, dan gambar (JPG, PNG, WebP).\n4. Atur lapisan. Ctrl+Z batal, Ctrl+Y ulang, Ctrl+D gandakan.\n5. Simpan, lalu unduh sebagai PNG, JPG, atau PDF.\n## Perhatikan\n- Gambar maksimal sekitar 2 MB. Perpustakaan gambar pribadi maksimal 40.\n- Gambar yang masih dipakai tidak bisa dihapus.\n- Maksimal 60 desain per pengguna dan 60 lapisan per desain.\n- Template dan Aset sekolah dibuat admin.'],
+    ['fitur','Ringkasan Guru (halaman awal)','ringkasan guru,ringkasan,beranda guru,belum dinilai,segarkan,halo,kartu kelas','## Fungsi\n- Menampilkan kartu tiap kelas: tugas belum dinilai, jumlah siswa yang mengumpulkan, ujian yang sudah mulai atau selesai, dan jumlah materi dan tugas.\n## Alur\n1. Buka Ringkasan.\n2. Klik kartu untuk menuju pekerjaannya.\n3. Tekan Segarkan bila data baru belum tampil.'],
+    ['ujian','Melihat siswa yang keluar halaman saat ujian','keluar halaman,pindah tab,keluar ujian,pindah aplikasi,tercatat keluar,tab lain,curang','## Alur\n1. Buka ujian di tab Ujian pada mapel.\n2. Lihat kolom keluar halaman: berapa kali dan total detik.\n## Perhatikan\n- Keluar 3 detik atau lebih dicatat.\n- Ini petunjuk, bukan bukti. Jaringan buruk atau notifikasi juga bisa menyebabkannya.\n- Catatan ikut direset saat Anda mengizinkan ulang siswa.'],
+    ['murid','Apa itu jadwal pelajaran?','jadwal,jadwal pelajaran,jadwal sekolah,pelajaran hari ini,jam pelajaran','## Langkah\n1. Buka menu Jadwal Pelajaran.\n2. Lihat jadwal hari ini dan tabel mingguan.\n## Ingat\n- Hanya untuk dilihat, tidak bisa diubah.\n- Jadwal kosong atau salah: beri tahu wali kelas.','murid'],
+    ['murid','Bagaimana melihat perkembangan belajar saya?','perkembangan,perkembangan anak,kode konfirmasi,kode,laporan bulanan,nilai bulanan','## Langkah\n1. Buka menu Perkembangan Anak.\n2. Masukkan kode konfirmasi bulan ini dari wali kelas.\n3. Lihat nilai dan materi yang sudah tuntas.\n## Ingat\n- Kode berlaku per bulan.\n- Salah 5 kali akan terkunci. Minta wali kelas membuat kode baru.','murid'],
+    ['murid','Koneksi putus atau halaman ujian tertutup, bagaimana melanjutkan?','lanjutkan ujian,lanjut ujian,internet putus,koneksi putus,halaman tertutup,soal terakhir,reload ujian,mati lampu','## Langkah\n1. Buka kembali LMS dengan akun yang sama di perangkat yang sama.\n2. Masuk ke mata pelajaran, lalu ujian tadi.\n3. Tekan Lanjutkan. Anda kembali ke soal terakhir yang dibuka.\n## Ingat\n- Waktu tetap berjalan selama terputus.\n- Fitur ini berlaku sampai 12 jam, hanya di perangkat yang sama.\n- Tidak bisa lanjut: beri tahu guru.','murid'],
     ['kendala','Tampilan belum berubah atau data lama masih muncul (muat ulang)','muat ulang,refresh,reload,cache,chace,tampilan lama,belum berubah,belum update,perubahan,tidak muncul,blank,putih,macet,loading','## Alur\n1. Simpan pekerjaan dulu; isian yang belum disimpan hilang saat muat ulang.\n2. Laptop: tekan Ctrl+F5 (Mac: Cmd+Shift+R).\n3. HP: tutup tab, lalu buka lagi alamat LMS.\n4. Masih sama: keluar, lalu masuk lagi.\n5. Coba jendela penyamaran (incognito) atau bersihkan cache peramban.\n## Perhatikan\n- Lakukan juga setelah admin memberi tahu ada pembaruan aplikasi atau mengubah peran/penugasan Anda.\n## Jika bermasalah\n- Bila data diubah langsung di Google Sheets, minta admin menyegarkan cache server.\n- Masih sama: hubungi admin dengan tangkapan layar.'],
     ['kendala','Saya tiba-tiba keluar atau tidak bisa masuk','keluar sendiri,tiba tiba keluar,logout,sesi,login,password,lupa,akun','## Alur\n1. Masuk lagi.\n2. Lupa password: minta admin mereset.\n3. Setelah direset, ganti password dulu.\n## Perhatikan\n- Sesi berakhir paling lama 6 jam setelah masuk.\n- Sesi juga berakhir bila password direset atau peran diubah.\n- Salah password berkali-kali: tunggu beberapa menit.'],
     ['kendala','Berkas gagal diunggah','gagal unggah,gagal diunggah,gagal upload,berkas,file,ukuran,mb','## Alur\n1. Cek jenis: PDF, gambar, Word, Excel, PowerPoint.\n2. Cek ukuran: materi 8 MB per berkas (20 MB sekali simpan), audio soal 8 MB, gambar soal 4 MB.\n3. Muat ulang halaman, lalu coba lagi.'],
@@ -23344,7 +23420,7 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
     'w-status': ['Terima Nilai','Menerima atau mengembalikan nilai.','Wali kelas.','Guru sudah Kirim Nilai.','Periksa, lalu Terima atau Kembalikan.','Nilai Diterima terkunci.','Belum ada: cek Pantau Kirim Nilai.','rapor'],
     'w-impor': ['Impor Nilai Mapel Lain','Mengunggah form nilai guru mapel.','Wali kelas.','Form nilai dari guru.','Unggah, periksa, impor.','','Guru tetap harus menekan Kirim Nilai.','rapor'],
     'w-kesiapan': ['Kesiapan Rapor','Cek kekurangan sebelum cetak.','Wali kelas.','','Buka, lengkapi yang merah, cek ulang.','','Kuning boleh dicetak.','rapor'],
-    'w-presensi': ['Impor Presensi','Mengisi kehadiran dari Excel.','Wali kelas.','NISN siswa terisi.','Unggah, periksa, simpan.','','Tidak cocok: cek NISN.','rapor'],
+    'w-presensi': ['Impor Presensi Rapor','Mengisi kehadiran dari Excel.','Wali kelas.','NISN siswa terisi.','Unggah, periksa, simpan.','','Tidak cocok: cek NISN.','rapor'],
     'w-ekskul': ['Impor Nilai Ekskul','Mengisi ekskul dari Excel.','Wali kelas.','Berkas ekskul.','Unggah, periksa, simpan.','','Tidak cocok: cek nama.','rapor'],
     'g-mapel': ['Mata Pelajaran','Materi, tugas, bank soal, dan ujian.','Guru dan wali kelas pengampu.','Sudah ada penugasan pengampu.','Pilih kelas, klik kartu mapel, pilih tab.','Tugas berpengumpulan tidak bisa kembali ke draft; ujian terkunci setelah ada murid mulai.','Mapel tidak ada: hubungi admin.','ajar'],
     'g-tp': ['Tujuan Pembelajaran','Tambah, salin, atau impor TP.','Guru mapel.','Sudah ada penugasan pengampu.','Pilih mapel, isi TP, simpan.','TP dipakai bersama guru mapel yang sama di tingkat itu, jadi perubahan memengaruhi mereka.','','rapor'],
@@ -23357,6 +23433,16 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
     'artikel': ['Artikel','Menulis Berita, Beasiswa, atau Jalur Kampus.','Guru dan wali kelas.','','Tulis, lalu publikasikan.','','Publikasi tampil di halaman umum.','fitur'],
     'w-ringkasan': ['Ringkasan Kelas','Kelengkapan nilai dan siswa yang perlu perhatian.','Wali kelas.','Sudah ditunjuk sebagai wali.','Buka, lalu tindaklanjuti yang belum lengkap.','','','rapor'],
     'w-binaan': ['Kelas Binaan','Daftar siswa, nilai semua mapel, dan cetak rapor.','Wali kelas.','Sudah ditunjuk sebagai wali.','Pilih siswa atau tab yang diperlukan.','','','rapor'],
+    'g-jadwal': ['Jadwal Mengajar','Melihat jadwal sendiri dan mengajukan tukar jadwal.','Guru dan wali kelas. Murid memakai Jadwal Pelajaran.','Jadwal sudah diatur kurikulum.','Buka, lihat kartu Hari ini, lalu ajukan tukar bila perlu.','Jadwal baru berubah setelah kurikulum menyetujui.','Jadwal kosong: hubungi bagian kurikulum.','fitur'],
+    'g-perkembangan': ['Perkembangan Siswa','Nilai dan status materi per bulan.','Guru dan wali kelas.','Sudah ada penugasan pengampu.','Atur materi, isi nilai, simpan. Wali kelas membuat kode konfirmasi.','Kode salah 5 kali terkunci.','Data salah atau tidak terbaca: hubungi admin.','fitur'],
+    'g-presensi': ['Presensi Mapel','Kehadiran per mata pelajaran.','Guru mapel.','NISN siswa terisi.','Pilih kelas dan mapel, isi, simpan.','','Tidak cocok: cek NISN.','fitur'],
+    'g-flyer': ['Flyer','Mendesain flyer atau poster.','Guru, wali kelas, admin.','','Mulai mendesain, pilih ukuran, simpan, unduh.','Gambar yang dipakai tidak bisa dihapus.','','fitur'],
+    'g-ringkasan': ['Ringkasan Guru','Ringkasan per kelas.','Guru.','','Buka, lalu tekan Segarkan bila perlu.','','','fitur'],
+    'w-progres': ['Tugas per Bulan','Pengumpulan tugas per bulan.','Wali kelas.','Ada tugas lewat tenggat.','Pilih kelas dan semester, baca tabel.','','Kosong: belum ada tugas lewat tenggat.','fitur'],
+    'w-ortu': ['Akses Orang Tua','Kode akses untuk orang tua.','Wali kelas.','Tanggal lahir murid terisi.','Buat kode, salin atau cetak, berikan ke orang tua.','Kode hanya tampil sekali.','Tanggal lahir kosong: hubungi admin.','fitur'],
+    'w-data': ['Data Rapor Murid','Satu layar untuk isian rapor.','Wali kelas dan admin.','','Pilih kelas, lengkapi tab, tekan Simpan.','','Data salah atau tidak terbaca: hubungi admin.','rapor'],
+    'w-hadirbln': ['Impor Presensi Bulanan','Kehadiran bulanan dari Excel.','Wali kelas.','NIS siswa terisi.','Pilih kelas dan bulan, unduh template, isi, periksa, simpan.','','Judul kolom tidak cocok: pakai template.','rapor'],
+    'w-telat': ['Impor Keterlambatan','Keterlambatan dari Excel.','Wali kelas.','NIS siswa terisi.','Pilih kelas dan bulan, unduh template, isi, periksa, simpan.','','Judul kolom tidak cocok: pakai template.','rapor'],
     'w-cetak': ['Cetak Rapor','Unduh rapor PDF atau DOCX.','Wali kelas.','Nilai Diterima dan indikator merah Kesiapan Rapor beres.','Cek Kesiapan, pilih siswa atau kelas, cetak.','','Data kurang: cek Kesiapan Rapor.','rapor']
   };
   const BT_LABEL = ['Fungsi','Siapa','Syarat','Alur','Yang mengunci','Jika bermasalah'];
@@ -23427,7 +23513,7 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
     'Bagaimana memakai Bank Materi?': ['Bank Materi','g-bmateri'],
     'Menerima atau mengembalikan nilai (wali kelas)': ['Terima Nilai','w-status'],
     'Apa arti merah dan kuning di Kesiapan Rapor?': ['Kesiapan Rapor','w-kesiapan'],
-    'Mengimpor presensi dan nilai ekskul': ['Impor Presensi','w-presensi'],
+    'Mengimpor presensi dan nilai ekskul': ['Impor Presensi Rapor','w-presensi'],
     'Menghapus nilai mapel yang salah impor': ['Bersihkan Nilai Mapel','w-bersih'],
     'Mengatur mapel rapor dan capaian otomatis': ['Capaian Otomatis','w-capaian'],
     'Mengisi cepat dengan Tempel dari Excel atau Salin Semester': ['Tempel dari Excel','w-tempel'],
@@ -23463,7 +23549,20 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
     'Bagaimana Nilai Akhir rapor semester dihitung?': ['Pengaturan Rapor','w-binaan','set'],
     'Bagaimana mengisi catatan wali kelas dan kehadiran?': ['Catatan Wali Kelas','w-binaan','cat'],
     'Guru mapel belum mengirim nilai': ['Pantau Kirim Nilai','w-pengingat'],
-    'Salah impor nilai mapel lain': ['Bersihkan Nilai Mapel','w-bersih']
+    'Salah impor nilai mapel lain': ['Bersihkan Nilai Mapel','w-bersih'],
+    'Menukar jadwal dengan guru lain': ['Jadwal Mengajar','g-jadwal'],
+    'Mengisi perkembangan siswa per bulan': ['Perkembangan Siswa','g-perkembangan'],
+    'Kode konfirmasi perkembangan untuk orang tua': ['Perkembangan Siswa','g-perkembangan'],
+    'Akses orang tua (kode dan tanggal lahir)': ['Akses Orang Tua','w-ortu'],
+    'Memantau tugas per bulan (wali kelas)': ['Tugas per Bulan','w-progres'],
+    'Impor presensi bulanan (wali kelas)': ['Impor Presensi Bulanan','w-hadirbln'],
+    'Impor keterlambatan siswa (wali kelas)': ['Impor Keterlambatan','w-telat'],
+    'Data Rapor Murid (absensi, ekskul, kokurikuler)': ['Data Rapor Murid','w-data'],
+    'Presensi Mapel (guru)': ['Presensi Mapel','g-presensi'],
+    'Membuat flyer atau poster': ['Flyer','g-flyer'],
+    'Ringkasan Guru (halaman awal)': ['Ringkasan Guru','g-ringkasan'],
+    'Melihat jadwal mengajar saya': ['Jadwal Mengajar','g-jadwal'],
+    'Menjadi guru pengganti (konfirmasi)': ['Jadwal Mengajar','g-jadwal']
   };
   Object.keys(BT_MENU).forEach(k => { BT_ARAH[BT_MENU[k][0]] = [BT_MENU[k][0], k]; });
   /* boleh dibuka = ada di sidebar pengguna (dsGroups sudah menyaring Tahfidz, ICP, dan menu per peran) */
