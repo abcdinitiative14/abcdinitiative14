@@ -17222,12 +17222,20 @@ aktif();
   ['pointerdown','touchstart','wheel'].forEach(ev=>host.addEventListener(ev,jeda,{passive:true}));
   addEventListener('resize',()=>{if(S.items.length){tandai();ketengah(Math.max(0,S.act),true)}});
 
+  // roda mouse di atas deretan tanggal = geser satu tanggal; di ujung deretan, halaman bergulir seperti biasa
+  let roda=0;
+  host.addEventListener('wheel',e=>{
+    if(!e.target.closest('.bk-strip')||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
+    const n=S.act+(e.deltaY>0?1:-1);if(n<0||n>=S.items.length)return;
+    e.preventDefault();if(Date.now()-roda<250)return;roda=Date.now();jeda();ketengah(n);
+  },{passive:false});
+
   // gulir otomatis ke tenggat berikutnya. Keadaan diperiksa langsung setiap putaran (bukan penanda tersimpan), jadi tidak bisa "macet".
   function alasan(){          // daftar alasan gulir otomatis tertahan; kosong = boleh jalan
     const r=[],N=S.items.length,v=host.closest('.view'),b=host.getBoundingClientRect();
     if(N<2)r.push('item kurang dari 2');
     if(document.hidden)r.push('tab tidak aktif');
-    if(RM())r.push('sistem meminta kurangi gerakan (prefers-reduced-motion)');
+    /* "kurangi gerakan": tetap bergulir, tetapi pindah langsung tanpa animasi (lihat ketengah) */
     if(v&&!v.classList.contains('on'))r.push('bukan halaman beranda');
     if(!(b.height>0&&b.bottom>0&&b.top<innerHeight))r.push('di luar layar');
     if(window.matchMedia&&matchMedia('(hover:hover)').matches&&host.matches(':hover'))r.push('kursor berada di atas kalender');
