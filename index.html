@@ -17647,6 +17647,10 @@ aktif();
 /* dua baris kartu bergerak, teks di tengah */
 #alSec.alr{height:auto!important;min-height:0!important;padding:24px 0;overflow:hidden}
 #alSec .alg-row{overflow:hidden;padding:8px 0}
+#alSec .alg{background:radial-gradient(ellipse at 50% 40%,#0d6670 0,#073b43 55%,#031d22 100%)}
+#alSec .alg-tx{background:radial-gradient(ellipse at 50% 30%,#0a4a52 0,#052a30 60%,#031d22 100%);height:auto;flex:1;min-height:104px;overflow:visible;text-align:center}
+#alSec .alg-tx strong{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}
+#alSec .alg-tx em,#alSec .alg-tx small{display:block;overflow:visible}
 #alSec .alg-tr{display:flex;gap:14px;width:max-content;padding-right:14px;animation:alg-jalan linear infinite}
 #alSec .balik .alg-tr{animation-direction:reverse}
 #alSec .alg-row:hover .alg-tr,#alSec .alg-row:focus-within .alg-tr{animation-play-state:paused}
@@ -17713,7 +17717,7 @@ aktif();
       if(muat){for(let i=0;i<10;i++){const s=document.createElement('span');s.className='alg alg-sk';tr.appendChild(s)}return}
       if(!vis.length)return;
       let l=vis.length>7?vis.filter((a,i)=>i%2===n):vis.slice();if(n&&vis.length<=7)l.reverse();
-      const isi=[];while(isi.length<10)isi.push(...l);
+      const isi=[];while(isi.length<Math.max(10,Math.ceil(Math.max(innerWidth,screen.width)/178)+1))isi.push(...l);
       isi.forEach((a,i)=>tr.appendChild(kartu(a,i>=l.length)));
       isi.forEach(a=>tr.appendChild(kartu(a,true)));   /* salinan kedua agar geraknya tersambung */
       tr.style.animationDuration=isi.length*5+'s'})}
@@ -25821,6 +25825,26 @@ html body #v-home > #homeKampusSec{margin:0;padding:130px 0 0;background:linear-
 html body #v-home #kjHome.kj::before{background:linear-gradient(180deg,var(--bl-dark),transparent)}
 html body #v-home #kjHome.kj .kj-bg,html body #v-home #kjHome.kj .kj-ov{-webkit-mask-image:linear-gradient(180deg,transparent,#000 120px,#000 calc(100% - 160px),transparent);mask-image:linear-gradient(180deg,transparent,#000 120px,#000 calc(100% - 160px),transparent)}
 #brSos{background:var(--bl-dark,#052a30)!important}
+/* kotak Instagram: di tengah, pas dengan isi, sedikit transparan */
+#brBox{margin:auto;background:rgba(6,60,67,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#brBox::backdrop{background:rgba(2,24,28,.35)}
+#brBox header{background:transparent}
+#brBox:has(.tp-igp){width:min(580px,94vw)}
+#brIsi .tp-igg.tp-igp{display:block}
+#brIsi .tp-igg.tp-igp iframe{display:block;margin:0 auto;width:100%;max-width:540px;height:calc(158px + min(540px,94vw - 40px) / 3)}
+/* sambungan bagian terakhir ke jumbotron */
+html body #v-home #hero::before{height:340px;background:linear-gradient(180deg,#052a30 0,rgba(5,42,48,.92) 18%,rgba(5,42,48,.66) 42%,rgba(5,42,48,.32) 68%,rgba(5,42,48,.1) 86%,transparent)}
+html body #v-home > #homeKampusSec{padding-top:180px;background:linear-gradient(180deg,var(--paper,#f4f9f9) 0,#a9cfd0 45px,#4d858a 90px,#19535a 135px,#052a30 180px)}
+html body #v-home #kjHome.kj .kj-bg,html body #v-home #kjHome.kj .kj-ov{-webkit-mask-image:linear-gradient(180deg,transparent,#000 140px,#000 calc(100% - 300px),transparent);mask-image:linear-gradient(180deg,transparent,#000 140px,#000 calc(100% - 300px),transparent)}
+#brSos{padding:0 16px 8px}
+/* bagian "Jelajahi Beasiswa" dihilangkan */
+#v-home .hmbs{display:none!important}
+/* tombol perkembangan anak di samping Jejak Alumni */
+#statBox{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))!important}
+#statBox .or-tab{border:0;cursor:pointer;text-align:left;font:inherit;color:#fff;border-radius:18px;background:var(--teal,#0b7c84)}
+#statBox .or-tab i{display:grid;place-items:center;border-radius:50%;background:#fff;font-style:normal;flex:none}
+#statBox .or-tab small{color:#fff}
+.bk-strip{cursor:grab}.bk-strip.br-tarik{cursor:grabbing;scroll-snap-type:none}
 </style>
 <script>
 (function(){
@@ -25902,6 +25926,38 @@ html body #v-home #kjHome.kj .kj-bg,html body #v-home #kjHome.kj .kj-ov{-webkit-
   addEventListener('scroll',minta,{passive:true});
   addEventListener('resize',minta);
   new MutationObserver(minta).observe(home,{attributes:true,attributeFilter:['class']});
+  /* tombol Perkembangan Anak */
+  const bilah=document.getElementById('statBox');
+  function tombolOrtu(){
+    if(!bilah||!bilah.children.length||bilah.querySelector('.or-tab'))return;
+    const b=document.createElement('button');b.type='button';b.className='hmstat or-tab';
+    b.innerHTML='<i>&#128200;</i><span><b>Perkembangan Anak</b><small>Untuk orang tua</small></span>';
+    bilah.appendChild(b);
+  }
+  if(bilah){new MutationObserver(tombolOrtu).observe(bilah,{childList:true});
+    bilah.addEventListener('click',e=>{if(e.target.closest('.or-tab')){if(window.ortuKe)ortuKe(e);else location.hash='#/ortu'}});tombolOrtu()}
+
+  /* kalender beasiswa: panah, tarik dengan mouse, dan tombol "Lihat semua" */
+  let tarik=null,geser=false;
+  home.addEventListener('click',e=>{
+    if(geser){geser=false;e.preventDefault();e.stopPropagation();return}
+    const ar=e.target.closest('.bk-ar');if(!ar)return;
+    const st=ar.parentNode.querySelector('.bk-strip'),d=st&&st.querySelector('.bk-d');if(!d)return;
+    e.stopPropagation();
+    st.scrollBy({left:(ar.classList.contains('n')?1:-1)*(d.offsetWidth+16),behavior:'smooth'});
+  },true);
+  home.addEventListener('pointerdown',e=>{const st=e.target.closest('.bk-strip');geser=false;
+    if(st&&e.pointerType==='mouse')tarik={st:st,x:e.clientX,a:st.scrollLeft}});
+  addEventListener('pointermove',e=>{if(!tarik)return;const d=e.clientX-tarik.x;
+    if(Math.abs(d)>5){geser=true;tarik.st.classList.add('br-tarik')}
+    if(geser)tarik.st.scrollLeft=tarik.a-d});
+  addEventListener('pointerup',()=>{if(tarik){tarik.st.classList.remove('br-tarik');tarik=null}});
+  function tombolBea(){
+    const h=home.querySelector('.bk-hr');
+    if(h&&!h.querySelector('.bk-all'))h.insertAdjacentHTML('beforeend','<a class="btn bk-all" href="#/kategori/Beasiswa">Lihat semua beasiswa &rarr;</a>');
+  }
+  new MutationObserver(tombolBea).observe(home,{childList:true,subtree:true});tombolBea();
+
   urutkan();isiSos();minta();
 })();
 </script>
@@ -25931,6 +25987,7 @@ html body header.top .nav .cta{background:#fff;color:#06383e}
   html body.pl-lebar header.top .nav{left:0;right:0;border-radius:0}
 }
 @media(prefers-reduced-motion:reduce){html body header.top > .wrap{transition:none}}
+html body header.top.top .nav :is(a,button,span,b){text-shadow:none!important}
 </style>
 <script>
 (function(){
