@@ -17938,7 +17938,8 @@ if(!home)return;
 const tenang=matchMedia('(prefers-reduced-motion:reduce)').matches;
 if(hero&&!tenang){let antre=false;
   const atur=()=>{antre=false;const k=hero.getBoundingClientRect();if(!k.height)return;   /* beranda sedang tersembunyi */
-    const lewat=Math.max(0,-k.top),p=Math.min(1,lewat/(k.height*.5)),kepala=parseFloat(getComputedStyle(hero).getPropertyValue('--tp-tinggi'))||64;
+    const lewat=Math.max(0,-k.top),p=lewat>=k.height?0:Math.min(1,lewat/(k.height*.5)),   /* jumbotron sudah lewat seluruhnya: kembali layar penuh */
+    kepala=parseFloat(getComputedStyle(hero).getPropertyValue('--tp-tinggi'))||64;
     hero.style.setProperty('--p',p.toFixed(3));hero.style.setProperty('--atas',(p*(Math.min(lewat,k.height*.5)+kepala+8)).toFixed(1)+'px')};
   const minta=()=>{if(!antre){antre=true;requestAnimationFrame(atur)}};
   addEventListener('scroll',minta,{passive:true});addEventListener('resize',minta);atur()}
@@ -17954,29 +17955,22 @@ const muncul=new IntersectionObserver(es=>es.forEach(e=>{const el=e.target;
   else if(e.boundingClientRect.top>innerHeight*.9){el.classList.remove('gl-t');el.classList.add('gl-r')}   /* sudah lewat ke bawah layar: siap diputar lagi */
 }),{threshold:0,rootMargin:'0px 0px -8% 0px'});
 const daftar=()=>[...home.children].forEach(el=>{
-  if(el.dataset.gl||el.id==='hero'||el.id==='homeKampusSec'||el.classList.contains('hmstats')||/^(STYLE|SCRIPT)$/.test(el.tagName))return;
+  if(el.dataset.gl||el.id==='hero'||el.id==='homeKampusSec'||el.id==='brSos'||el.id==='brLanjut'||el.classList.contains('hmstats')||/^(STYLE|SCRIPT)$/.test(el.tagName))return;
   el.dataset.gl='1';muncul.observe(el)});
 new MutationObserver(daftar).observe(home,{childList:true});daftar();
 })();
 
-/* urutan bagian beranda. Jejak Alumni dikenali dari judulnya, jadi aman walau bagian itu dibuat belakangan oleh file lain. */
+/* urutan bagian beranda. Bagian Kampus TIDAK dipindah dari sini (posisinya di ekor diatur BerandaPutarUI);
+   yang dipindah hanya buku, ke tepat di atasnya. Dua pengatur yang sama-sama memindahkan Kampus akan saling berebut tanpa henti. */
 (function(){
   const home=document.getElementById('v-home');if(!home)return;
-  const anak=el=>{while(el&&el.parentElement!==home)el=el.parentElement;return el};
-  function alumni(){
-    const j=[...home.querySelectorAll('h1,h2,h3,.eyebrow')].filter(x=>!x.closest('#hero,.hmstats,.hmabout,.hmctab,#homeKampusSec,#homeBeasiswa,.hmband:has(#kbHost),.bp-band'));
-    const h=j.find(x=>/jejak\s*alumni/i.test(x.textContent))||j.find(x=>/alumni/i.test(x.textContent));
-    return h?anak(h):null}
-  let antre=false;
-  function susun(){antre=false;
-    const stat=anak(document.getElementById('statBox')),buku=home.querySelector('.bp-band')||anak(document.getElementById('kbHost'));
-    let sebelum=stat;if(!sebelum)return;
-    [alumni(),document.getElementById('homeBeasiswa'),buku,document.getElementById('homeKampusSec')].forEach(el=>{
-      if(!el||el===sebelum)return;
-      if(sebelum.nextElementSibling!==el)sebelum.after(el);
-      sebelum=el})}
-  const minta=()=>{if(!antre){antre=true;requestAnimationFrame(susun)}};
-  new MutationObserver(minta).observe(home,{childList:true,subtree:true});susun();
+  const anak=q=>home.querySelector(':scope > '+q);
+  function susun(){
+    const stat=anak('.hmstats'),al=anak('#alSec'),bea=anak('#homeBeasiswa'),buku=anak('.hmband:has(#kbHost)')||anak('.bp-band'),kp=anak('#homeKampusSec');
+    let sebelum=stat;
+    if(sebelum)[al,bea].forEach(el=>{if(!el)return;if(sebelum.nextElementSibling!==el)sebelum.after(el);sebelum=el});
+    if(buku&&kp&&kp.previousElementSibling!==buku)kp.before(buku)}
+  new MutationObserver(susun).observe(home,{childList:true});susun();
 })();
 </script>
 <style id="al-css">
@@ -26324,10 +26318,14 @@ html body #v-home #kjHome.kj .kj-bg,html body #v-home #kjHome.kj .kj-ov{-webkit-
   let tanda='';
   function salin(){
     const asal=[hero,home.querySelector('.hmstats'),home.querySelector(':scope > #alSec')].filter(Boolean);
-    const t=asal.map(x=>x.outerHTML).join('');
+    /* salinan selalu layar penuh dan langsung tampil: buang keadaan bingkai dan animasi muncul milik aslinya */
+    const salinan=asal.map(x=>{const c=x.cloneNode(true);
+      c.style.removeProperty('--p');c.style.removeProperty('--atas');
+      c.classList.remove('gl-r','gl-t');delete c.dataset.gl;return c});
+    const t=salinan.map(x=>x.outerHTML).join('');
     if(t===tanda)return;tanda=t;
-    lanjut.replaceChildren(...asal.map(x=>x.cloneNode(true)));
-    lanjut.firstElementChild.style.marginTop='0';
+    lanjut.replaceChildren(...salinan);
+    salinan[0].style.setProperty('margin-top','0','important');   /* jangan menimpa tombol Instagram */
   }
 
   let antre=false;
