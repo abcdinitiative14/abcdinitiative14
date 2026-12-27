@@ -17467,22 +17467,13 @@ aktif();
 /* ===== KABAR TERBARU: BUKU JURNAL (beranda). Bergaya buku bercincin dengan bingkai biru muda.
    Dibalik lewat panah di dalam buku (tidak mengunci gulir halaman). Berbagi satu baris dengan "Jalur Kampus": buku di kolom lebar, Jalur Kampus di kolom sempit.
    Hapus include_('KabarBukuUI') dan kembalikan include_('KabarBannerUI') untuk memakai banner gelap. ===== */
-.kbrow{--nb-top:calc(var(--tp-tinggi,66px) + 10px);display:grid;grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);gap:0 30px;align-items:start}
-.kbmain,.kbside{min-width:0}
-.kbside{align-self:start}
-.kbrow .hmshead h2{font-size:clamp(24px,2.5vw,34px)}
 .kb-gone{display:none!important}
-.hmband>.sec:has(>.kbrow){padding-bottom:24px}
-@media(min-width:981px){
-  .kbside .hmsl{grid-template-columns:1fr;min-height:0}
-  .kbside .hmsl .im{min-height:170px}
-  .kbside .hmsl .bd{padding:20px 22px;gap:10px}
-  .kbside .hmsl h3{font-size:clamp(18px,1.7vw,22px)}
-  .kbside .hmsl p{-webkit-line-clamp:3}
-  .kbside .hmpb{top:85px;width:38px;height:38px;font-size:22px}
-  .kbside .hmpb.p{left:8px}.kbside .hmpb.n{right:8px}
-}
-@media(max-width:980px){.kbrow{grid-template-columns:1fr}.kbside{position:static;margin-top:44px}}
+.hmband>.sec:has(#kbHost){padding-bottom:24px}
+/* judul "Update / Kabar terbaru" tidak dipakai lagi (sudah ada di sampul buku); tautan "Lihat semua" tetap */
+#v-home .hmband .hmshead:has(+#kbHost)>div{display:none}
+#v-home .hmband .hmshead:has(+#kbHost){justify-content:flex-end}
+/* bagian "Jalur Kampus" di beranda dihilangkan; tetap bisa dibuka dari navbar */
+#v-home #homeCats>.hmband:has(#rc1){display:none!important}
 
 .nb{--nb-ink:var(--ink,#17343b)}
 .nb-stage{position:relative;display:flex;justify-content:center;perspective:2600px;perspective-origin:50% 40%;padding:0 0 26px;
@@ -17571,6 +17562,10 @@ aktif();
   .pm .nb-ph{width:62%}
   .nb-go{bottom:16px}.nb-go.p{left:16px}.nb-go.n{right:16px}
 }
+/* ukuran buku di beranda: mengisi layar */
+#v-home .nb-stage{--bh:min(max(380px,calc(100svh - var(--tp-tinggi,64px) - 62px)),860px,calc(var(--pm) / .7));--pw:min(calc(var(--bh) * .9),var(--pm))}
+#v-home .nb-face{font-size:clamp(11.5px,calc(var(--pw) / 27),19px);--ln:clamp(20px,calc(var(--pw) * .062),34px)}
+@media(max-width:720px){#v-home .nb-stage{--pm:calc(var(--hw,340px) - 8px);--bh:min(max(400px,calc(100svh - var(--tp-tinggi,64px) - 80px)),720px,calc(var(--pm) / .6));--pw:min(calc(var(--bh) * .8),var(--pm))}}
 </style>
 <script id="nb-js">
 (function(){
@@ -17585,22 +17580,6 @@ aktif();
   const S={n:0,sig:'',t:0,goal:0,ts:0,raf:0,cnt:-1};
   const ARW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
   const SUN='<svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="#ffc83d" stroke="#f5a623" stroke-width="1.3"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8" stroke="#f5a623" stroke-width="1.6" stroke-linecap="round"/></svg>';
-
-  /* ---- tata letak: Kabar Terbaru (kolom lebar) + Jalur Kampus (kolom sempit) dalam satu baris ---- */
-  (function wadah(){
-    if(document.getElementById('kbSide'))return;
-    const band=host.closest('.hmband'),wrap=band&&band.querySelector('.sec.wrap'),head=wrap&&wrap.querySelector('.hmshead');
-    if(!wrap||!head)return;
-    const row=document.createElement('div');row.className='kbrow';
-    const main=document.createElement('div');main.className='kbmain';
-    const side=document.createElement('aside');side.className='kbside';side.id='kbSide';side.setAttribute('aria-label','Jalur Kampus');
-    wrap.insertBefore(row,head);main.appendChild(head);main.appendChild(host);row.appendChild(main);row.appendChild(side);
-  })();
-  function pindah(){   // pindahkan isi bagian "Jalur Kampus" ke kolom samping
-    const sd=document.getElementById('kbSide'),rc=document.getElementById('rc1');if(!sd||!rc)return;
-    const band=rc.closest('.hmband'),w=band&&band.querySelector('.sec.wrap');if(!w)return;
-    sd.innerHTML='';while(w.firstChild)sd.appendChild(w.firstChild);band.classList.add('kb-gone');
-  }
 
   function hari(a){try{const d=new Date(a.Tanggal_Publikasi);return isNaN(d)?'':d.toLocaleDateString('id-ID',{weekday:'long'})}catch(e){return ''}}
 
@@ -17716,28 +17695,29 @@ aktif();
   if(typeof homeRails==='function'&&!homeRails._nb){
     const asli=homeRails;
     homeRails=function(){
-      const sd=document.getElementById('kbSide');if(sd)sd.innerHTML='';   // buang Jalur Kampus lama sebelum digambar ulang
       const r=asli.apply(this,arguments);
-      try{const g=document.getElementById('homeGrid');if(g)g.innerHTML='';pindah();render();ukur()}catch(e){console.error(e)}
+      try{const g=document.getElementById('homeGrid');if(g)g.innerHTML='';render();ukur()}catch(e){console.error(e)}
       return r};
     homeRails._nb=1;
   }
   {const g=document.getElementById('homeGrid');if(g)g.innerHTML=''}
-  pindah();render();
+  render();
 
-  /* ===== Buku digerakkan gulir, lalu halaman kosong robek → diremas → pesawat kertas putih ===== */
+  /* ===== Buku digerakkan gulir, lalu halaman kosong disobek → diremas → pesawat kertas putih ===== */
   (function alur(){
     const home=document.getElementById('v-home'),band=host.closest('.hmband');
     if(!home||!band||RM())return;
     S.alur=true;S.sig='';
     const st=document.createElement('style');st.textContent=`
 #v-home .bp-band{background:none!important;margin:0 0 -100vh!important;padding:0!important;position:relative;z-index:5;opacity:1!important;translate:none!important;pointer-events:none}
-#v-home .bp-band .sec.wrap{max-width:none;padding:0;margin:0}#v-home .bp-band .hmshead,#v-home .bp-band #kbSide,#v-home .bp-band .nb-go,#v-home .bp-band .nb-ind{display:none!important}
-#v-home .bp-band .kbrow,#v-home .bp-band .kbmain{display:block}
+#v-home .bp-band .sec.wrap{max-width:none;padding:0;margin:0}#v-home .bp-band .hmshead,#v-home .bp-band .nb-go,#v-home .bp-band .nb-ind{display:none!important}
+#v-home .hmband.bp-band{margin-top:0!important}
 .bp-st{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}.bp-bg{position:absolute;inset:0;background:var(--mist,#eaf7f7);pointer-events:auto}
-.bp-buku{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:70px 16px 16px;box-sizing:border-box}
-.bp-buku #kbHost{width:min(760px,100%,118vh);pointer-events:auto}.bp-link{display:flex;gap:18px;font-size:14px;pointer-events:auto}.bp-link button{border:0;background:none;color:var(--teal,#0b7c84);font:inherit;text-decoration:underline;cursor:pointer}
-.bp-st canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bp-buku{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:calc(var(--tp-tinggi,64px) + 4px) 10px 8px;box-sizing:border-box}
+.bp-buku #kbHost{width:min(1320px,100%);pointer-events:auto}.bp-link{display:flex;gap:18px;font-size:14px;pointer-events:auto}.bp-link button{border:0;background:none;color:var(--teal,#0b7c84);font:inherit;text-decoration:underline;cursor:pointer}
+.bp-buku .nb-stage{padding-bottom:16px}
+.bp-st canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 12px 14px rgba(5,42,48,.24))}
+.bp-sisa{position:absolute;z-index:80;overflow:visible;pointer-events:none}
 #v-home #homeKampusSec{min-height:100vh;background:var(--bl-dark,#052a30)}`;
     document.head.appendChild(st);
     const tujuan=document.getElementById('homeKampusSec');
@@ -17745,64 +17725,156 @@ aktif();
     const cta=home.querySelector('.hmctab');if(cta)cta.closest('.sec').style.display='none';
     const stage=document.createElement('div');stage.className='bp-st';
     stage.innerHTML='<div class="bp-bg"></div><div class="bp-buku"><div class="bp-link"><a href="#/berita">Lihat semua kabar</a><button type="button">Lewati</button></div></div><canvas></canvas>';
-    const bg=stage.firstChild,rak=bg.nextSibling,kv=stage.lastChild,g=kv.getContext('2d');
+    const bg=stage.firstChild,rak=bg.nextSibling,kv=stage.lastChild;
     rak.insertBefore(host,rak.firstChild);band.textContent='';band.appendChild(stage);band.classList.add('bp-band');band.dataset.gl='1';
     rak.querySelector('button').onclick=()=>{if(tujuan)tujuan.scrollIntoView({behavior:'smooth'})};
     const k=(p,a,b)=>Math.min(1,Math.max(0,(p-a)/(b-a))),h=t=>t*t*(3-2*t),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
     let W=0,H=0,kini=0,jalan=false;
-/* kertas: lembaran → diremas jadi bola → mekar jadi pesawat (semua titik 3D diproyeksikan sendiri) */
+/* ===== kertas: disobek dari jilidan → diremas → terlipat jadi pesawat (satu lembar yang sama, digambar WebGL) ===== */
 const acak=n=>{const v=Math.sin(n*91.7+3.1)*43758.5;return v-Math.floor(v)};
-function gambarMuka(muka,cx,cy,miring,putar,oleng,alfa,tepi,lantai){
-  const rot=([X,Y,Z])=>{let c=Math.cos(oleng),s=Math.sin(oleng);[X,Z]=[X*c+Z*s,-X*s+Z*c];c=Math.cos(miring);s=Math.sin(miring);[Y,Z]=[Y*c-Z*s,Y*s+Z*c];c=Math.cos(putar);s=Math.sin(putar);return[X*c-Y*s,X*s+Y*c,Z]};
-  const pr=([X,Y,Z])=>{const f=900/(900-Z);return[cx+X*f,cy+Y*f]};
-  g.globalAlpha=alfa;
-  muka.map(m=>({v:m.v.map(rot),t:m.t||0,naik:m.naik||0})).map(m=>({...m,z:(m.v[0][2]+m.v[1][2]+m.v[2][2])/3+m.naik})).sort((a,b)=>a.z-b.z).forEach(({v:[A,B,C],t})=>{
-    const u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],w=[C[0]-A[0],C[1]-A[1],C[2]-A[2]],n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
-    const terang=Math.abs((-.45*n[0]-.5*n[1]+.74*n[2])/(Math.hypot(...n)||1)),L=Math.max(lantai,Math.min(100,Math.round(lantai+terang*(100-lantai)+t*.2)));
-    g.beginPath();g.moveTo(...pr(A));g.lineTo(...pr(B));g.lineTo(...pr(C));g.closePath();
-    g.fillStyle=g.strokeStyle=`hsl(0 0% ${L}%)`;g.lineWidth=.8;g.fill();g.stroke();if(tepi){g.strokeStyle='rgba(20,70,76,.28)';g.stroke()}});
-  g.globalAlpha=1}
-function lembar(w,ht,remas){
-  const KX=6,KY=7,R=Math.min(w,ht)*.2,titik=[];
-  for(let j=0;j<=KY;j++)for(let i=0;i<=KX;i++){const u=i/KX,v=j/KY,n=j*(KX+1)+i;
-    const datar=[(u-.5)*w+(i===0&&j%2?9:0),(v-.5)*ht,0],th=u*Math.PI*2.3+acak(n)*1.4,ph=.15+v*(Math.PI-.3)+(acak(n+7)-.5)*.7,r=R*(.6+acak(n+19)*.6);
-    const bola=[Math.sin(ph)*Math.cos(th)*r,-Math.cos(ph)*r,Math.sin(ph)*Math.sin(th)*r],kerut=Math.sin(remas*Math.PI)*(acak(n+31)-.5)*w*.3;
-    const q=mix(datar,bola,remas);q[2]+=kerut;titik.push(q)}
-  const muka=[];for(let j=0;j<KY;j++)for(let i=0;i<KX;i++){const a=j*(KX+1)+i,b=a+1,c=a+KX+1,d=c+1,t=remas?(acak(a)-.5)*14*remas:12;
-    muka.push({v:[titik[a],titik[b],titik[c]],t},{v:[titik[b],titik[d],titik[c]],t:remas?-t:12})}
-  return muka}
-function dart(s,mekar){
-  const jadi={N:[0,s,0],T:[0,-s*.75,0],K:[0,-s*.6,s*.42],L:[-s*.8,-s*.9,s*.16],R:[s*.8,-s*.9,s*.16],P:[-s*.14,-s*.2,s*.03],Q:[s*.14,-s*.2,s*.03]},v={};let n=0;
-  for(const k_ in jadi){const a=acak(++n)*6.28,b=acak(n+40)*3.14,r=s*.32;v[k_]=mix([Math.sin(b)*Math.cos(a)*r,Math.cos(b)*r,Math.sin(b)*Math.sin(a)*r],jadi[k_],mekar)}
-  return[['N','T','K',-24],['N','T','L',4],['N','R','T',-6],['N','L','P',-14,3],['N','Q','R',-20,3]].map(m=>({v:[v[m[0]],v[m[1]],v[m[2]]],t:m[3],naik:m[4]||0}))}
+const halus=(a,b,x)=>h(k(x,a,b));
+/* tepi sobekan (px dari sisi jilid): gelombang besar + gerigi halus. Dipakai lembaran DAN sisa di buku, jadi bentuknya cocok */
+const derau=x=>{const i=Math.floor(x),f=x-i;return acak(i)+(acak(i+1)-acak(i))*f};
+const gerigi=v=>9+(derau(v*7)-.5)*9+(derau(v*31+50)-.5)*6+(derau(v*117+90)-.5)*3.2;
+/* lipatan remasan: gelombang segitiga (punggung tajam) dari banyak arah dan ukuran; gabungannya jadi bidang datar kecil tak beraturan */
+const lipatan=benih=>[[1.3,1,3],[2.9,.6,4],[5.8,.34,5]].flatMap(([f,k,jml],t)=>Array.from({length:jml},(_,i)=>{const n=benih+t*40+i*5,a=(i+acak(n)*.8)*Math.PI/jml+t*.7;
+  return{c:Math.cos(a)*f*(.75+acak(n+1)*.5),s:Math.sin(a)*f*(.75+acak(n+2)*.5),o:acak(n+3),k:k*(acak(n+4)<.5?-1:1)}}));
+function medan(benih){
+  const L=lipatan(benih),z=new Float32Array(JML);let zu=0,zv=0,uu=0,vv=0,rata=0,kuad=0;
+  for(let n=0;n<JML;n++){const x=U[n]-.5,y=(V[n]-.5)*1.3,xx=x+Math.sin(y*7+benih)*.045,yy=y+Math.sin(x*9+benih)*.045;let t=0;
+    for(const l of L){const q=xx*l.c+yy*l.s+l.o;t+=l.k*Math.abs((q-Math.floor(q))*2-1)}z[n]=t;zu+=t*x;uu+=x*x;zv+=t*y;vv+=y*y;rata+=t}
+  rata/=JML;for(let n=0;n<JML;n++){z[n]-=rata+(U[n]-.5)*zu/uu+(V[n]-.5)*1.3*zv/vv;kuad+=z[n]*z[n]}
+  const skala=1/Math.sqrt(kuad/JML);for(let n=0;n<JML;n++)z[n]=Math.max(-2.2,Math.min(2.2,z[n]*skala));
+  return z}
+
+const NX=84,NY=104,JML=(NX+1)*(NY+1),U=new Float32Array(JML),V=new Float32Array(JML),
+  POS=new Float32Array(JML*3),DAT=new Float32Array(JML*3),IDX=new Uint16Array(NX*NY*6);
+for(let j=0,n=0;j<=NY;j++)for(let i=0;i<=NX;i++,n++){U[n]=i/NX;V[n]=j/NY}
+const Z=medan(200),Z2=medan(700);
+for(let j=0,m=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,c=a+NX+1,d=c+1;IDX.set((i+j)%2?[a,b,c,b,d,c]:[a,b,d,a,d,c],m);m+=6}
+
+/* bentuk satu lembar. o: {w,ht,sobek,remas,mekar,s,x,y,miring,putar,oleng} */
+function bentuk(o){
+  const{w,ht,sobek,remas,mekar,s}=o,R=Math.min(w,ht)*.2,depan=sobek*1.18;
+  const c1=Math.cos(o.oleng),s1=Math.sin(o.oleng),c2=Math.cos(o.miring),s2=Math.sin(o.miring),c3=Math.cos(o.putar),s3=Math.sin(o.putar);
+  for(let n=0,m=0;n<JML;n++,m+=3){
+    const u=U[n],v=V[n],z=Z[n];
+    /* lembar datar; sisi kiri mengikuti gerigi */
+    const g=gerigi(v)*Math.pow(1-u,9);
+    let X=(u-.5)*w+g,Y=(v-.5)*ht,T=0,gelap=0;
+    if(sobek>0){const lepas=halus(0,.48,depan-v),tepi=(1-u)*(1-u);
+      X+=lepas*(10+30*tepi);Y-=lepas*lepas*16*(1-u*.6);
+      T=lepas*tepi*w*.11+halus(.1,1,sobek)*u*u*w*.05+Math.exp(-Math.pow((v-depan)/.09,2))*tepi*5*(sobek<1?1:0);
+      gelap=Math.exp(-Math.pow((v-depan)/.035,2))*tepi*.05*(sobek<1?1:0)}
+    if(remas>0){
+      const tepi=Math.max(Math.abs(u-.5),Math.abs(v-.5))*2,e=h(k(remas*1.45-(1-tepi)*.45,0,1)),z2=Z2[n];
+      const th=u*Math.PI*2.15+z2*.22,ph=.14+v*(Math.PI-.28)+z*.13,r=R*Math.max(.55,1+z*.21+z2*.08);
+      const bx=Math.sin(ph)*Math.cos(th)*r,by=-Math.cos(ph)*r,bz=Math.sin(ph)*Math.sin(th)*r,
+        naik=Math.min(1,remas*2.6),kerut=naik*(1-e)*w*.075;
+      X+=(bx-X)*e+z2*kerut*.4;Y+=(by-Y)*e+z*kerut*.3;T+=(bz-T)*e+z*kerut;
+      gelap+=(Math.max(0,-z)*.11-Math.max(0,z)*.012)*naik}
+    if(mekar>0){
+      const e=h(k(mekar*1.3-v*.3,0,1)),a=Math.abs(u-.5)*2,kanan=u<.5?-1:1;
+      /* tepi ekor pesawat: ujung sayap – lipatan tengah – dasar lunas */
+      let ex,ey,ez;
+      if(a>.3){const t=(a-.3)/.7;ex=kanan*(.02+.8*t)*s;ey=(-.75-.15*t)*s;ez=.16*t*s}
+      else{const t=a/.3;ex=kanan*(.006+.014*t)*s;ey=(-.6-.15*t)*s;ez=.42*(1-t)*s}
+      const l=1-v;   /* v=0 di ekor, v=1 di hidung */
+      const px=ex*l,py=ey*l+s*v,pz=ez*l+z*s*.011*(1-v*.7);
+      X+=(px-X)*e;Y+=(py-Y)*e;T+=(pz-T)*e;
+      gelap=gelap*(1-e*.85)+(a<.3?.09*e:0)}
+    let a1=X*c1+T*s1,b1=-X*s1+T*c1;const y2=Y*c2-b1*s2,z2=Y*s2+b1*c2;
+    const x3=a1*c3-y2*s3,y3=a1*s3+y2*c3,f=900/(900-z2);
+    POS[m]=o.x+x3*f;POS[m+1]=o.y+y3*f;POS[m+2]=z2;
+    DAT[m]=u*w;DAT[m+1]=v*ht;DAT[m+2]=gelap}
+}
+
+const GL=kv.getContext('webgl',{premultipliedAlpha:true,antialias:true});
+let prog=null,bufP,bufD,uLayar,uLembar,uTitik,uKontras;
+if(GL&&GL.getExtension('OES_standard_derivatives')){
+  const sh=(t,src)=>{const x=GL.createShader(t);GL.shaderSource(x,src);GL.compileShader(x);return x};
+  const pr=GL.createProgram();
+  GL.attachShader(pr,sh(GL.VERTEX_SHADER,`attribute vec3 p;attribute vec3 d;uniform vec2 layar;varying vec3 vp;varying vec3 vd;
+    void main(){vp=p;vd=d;gl_Position=vec4(p.x/layar.x*2.-1.,1.-p.y/layar.y*2.,-p.z/2000.,1.);}`));
+  GL.attachShader(pr,sh(GL.FRAGMENT_SHADER,`#extension GL_OES_standard_derivatives : enable
+    precision highp float;varying vec3 vp;varying vec3 vd;uniform vec2 lembar;uniform float titik;uniform float kontras;
+    float ac(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
+    float nz(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(ac(i),ac(i+vec2(1,0)),f.x),mix(ac(i+vec2(0,1)),ac(i+vec2(1,1)),f.x),f.y);}
+    void main(){
+      vec3 n=normalize(cross(dFdx(vp),dFdy(vp)));if(n.z<0.)n=-n;
+      vec3 L=normalize(vec3(-.5,-.55,.67));
+      float beda=dot(n,L)-L.z;
+      float terang=.985+beda*(beda>0.?.24:.52)*kontras;
+      float serat=(nz(vd.xy*.55)-.5)*.026+(nz(vd.xy*.11)-.5)*.014;
+      vec3 w=vec3(.988,.992,.996)*clamp(terang+.012*titik-vd.z+serat,.55,1.015);
+      w=mix(w,w*vec3(.95,.975,1.),clamp(-beda*1.6,0.,1.));
+      vec2 kisi=mod(vd.xy,7.)-3.5;w-=vec3(.055,.03,.025)*titik*(1.-smoothstep(.5,1.4,length(kisi)));
+      float tepi=1.-smoothstep(1.5,5.+nz(vd.xy*.4)*4.,vd.x);
+      w=mix(w,vec3(1.)*(.93+.09*nz(vd.xy*1.1)),tepi);
+      float garis=min(min(vd.y,lembar.y-vd.y),lembar.x-vd.x);
+      w*=1.-.10*(1.-smoothstep(0.,1.6,garis));
+      gl_FragColor=vec4(w,1.);}`));
+  GL.linkProgram(pr);
+  if(GL.getProgramParameter(pr,GL.LINK_STATUS)){prog=pr;GL.useProgram(pr);
+    bufP=GL.createBuffer();bufD=GL.createBuffer();
+    GL.bindBuffer(GL.ELEMENT_ARRAY_BUFFER,GL.createBuffer());GL.bufferData(GL.ELEMENT_ARRAY_BUFFER,IDX,GL.STATIC_DRAW);
+    uLayar=GL.getUniformLocation(pr,'layar');uLembar=GL.getUniformLocation(pr,'lembar');uTitik=GL.getUniformLocation(pr,'titik');uKontras=GL.getUniformLocation(pr,'kontras');
+    GL.enable(GL.DEPTH_TEST);GL.clearColor(0,0,0,0)}
+}
+const bersihkan=()=>{if(prog){GL.viewport(0,0,kv.width,kv.height);GL.clear(GL.COLOR_BUFFER_BIT|GL.DEPTH_BUFFER_BIT)}};
+function lukis(o){
+  if(!prog)return;   /* tanpa WebGL: animasi kertas dilewati, buku dan bagian Kampus tetap jalan */
+  bentuk(o);
+  const isi=(buf,data,nama)=>{GL.bindBuffer(GL.ARRAY_BUFFER,buf);GL.bufferData(GL.ARRAY_BUFFER,data,GL.DYNAMIC_DRAW);const l=GL.getAttribLocation(prog,nama);GL.enableVertexAttribArray(l);GL.vertexAttribPointer(l,3,GL.FLOAT,false,0,0)};
+  isi(bufP,POS,'p');isi(bufD,DAT,'d');
+  GL.uniform2f(uLayar,W,H);GL.uniform2f(uLembar,o.w,o.ht);GL.uniform1f(uTitik,1-Math.min(1,o.remas*2.5));GL.uniform1f(uKontras,1-.55*h(o.mekar));
+  GL.drawElements(GL.TRIANGLES,IDX.length,GL.UNSIGNED_SHORT,0)}
+
+/* bekas sobekan yang tertinggal di jilidan: ikut bergerak bersama buku */
+function bekas(depan){
+  const buku=host.querySelector('.nb-book');if(!buku)return;
+  let el=buku.querySelector('.bp-sisa');
+  if(depan<=0){if(el)el.style.display='none';return}
+  const hal=host.querySelector('.nb-leaf[data-k="'+(S.n+1)+'"] .pg');if(!hal)return;
+  const t=hal.offsetHeight,kunci=t+':'+hal.offsetLeft;
+  if(!el){el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('class','bp-sisa');el.setAttribute('aria-hidden','true');buku.appendChild(el)}
+  if(el.dataset.u!==kunci){el.dataset.u=kunci;
+    const titik=[],serabut=[];
+    for(let y=0;y<=t;y+=2){const x=gerigi(y/t);titik.push(x.toFixed(1)+' '+y);
+      if(acak(y+900)<.5)serabut.push(`M${(x-.5).toFixed(1)} ${y}l${(1+acak(y+901)*3.5).toFixed(1)} ${(acak(y+902)*4-2).toFixed(1)}`)}
+    const d='M0 0L'+titik.join('L')+`L0 ${t}Z`;
+    el.setAttribute('width',30);el.setAttribute('height',t);el.style.height=t+'px';
+    el.innerHTML=`<path d="${d}" fill="rgba(6,66,72,.28)" transform="translate(2.5 1.5)" style="filter:blur(1.5px)"/><path d="${d}" fill="#fff" transform="translate(1.6 0)"/><path d="${serabut.join('')}" stroke="#fff" stroke-width=".9" fill="none"/><path d="${d}" fill="#f4f8f9"/><path d="M${titik.join('L')}" fill="none" stroke="rgba(20,70,76,.25)" stroke-width=".8"/>`;
+    el.style.left=(hal.offsetParent===buku?hal.offsetLeft:hal.parentNode.parentNode.offsetLeft+hal.offsetLeft)+'px';el.style.top=hal.offsetTop+'px'}
+  el.style.display='';el.style.clipPath=`inset(0 -8px ${(100-Math.min(1,depan)*100).toFixed(1)}% 0)`}
 
     const awal=()=>.2+.55*(S.n+1),panjang=()=>awal()+2.9;
     function ukurAlur(){band.style.height=S.n?(panjang()+1)*100+'vh':'0';band.style.display=S.n?'':'none';
-      W=stage.clientWidth;H=stage.clientHeight;const d=Math.min(2,devicePixelRatio||1);kv.width=W*d;kv.height=H*d;g.setTransform(d,0,0,d,0,0)}
+      W=stage.clientWidth;H=stage.clientHeight;const d=Math.min(2,devicePixelRatio||1);kv.width=W*d;kv.height=H*d}
     function gambar(s){
       if(!S.n||!H)return;
       const s0=awal(),t=Math.max(0,Math.min(S.n+1,(s-.2)/.55));
       if(t!==S.t){S.t=t;S.goal=Math.min(S.n,Math.round(t));terapkan(t)}
-      const robek=h(k(s,s0,s0+.35)),remas=h(k(s,s0+.35,s0+.65)),mekar=h(k(s,s0+.65,s0+.95)),q=k(s,s0+.95,s0+2.9);
+      const robek=k(s,s0,s0+.45),remas=k(s,s0+.45,s0+.74),mekar=k(s,s0+.74,s0+.98),q=k(s,s0+.98,s0+2.9);
+      const sobek=k(robek,0,.66),pindah=h(k(robek,.58,1));
       rak.style.transform=`translateY(${-h(k(q,.02,.34))*H}px)`;rak.style.visibility=q>.36?'hidden':'';
-      g.clearRect(0,0,W,H);bg.style.clipPath='none';bg.style.visibility=q>=1?'hidden':'';
-      const hal=host.querySelector('.nb-base.r');if(robek<=0||q>=1||!hal)return;
+      bersihkan();bg.style.clipPath='none';bg.style.visibility=q>=1?'hidden':'';
+      bekas(sobek*1.18);
+      const hal=host.querySelector('.nb-leaf[data-k="'+(S.n+1)+'"] .pg');if(robek<=0||q>=1||!hal)return;
       const a=hal.getBoundingClientRect(),o=stage.getBoundingClientRect(),bw=a.width,bh=a.height,x0=a.left-o.left+bw/2,y0=a.top-o.top+bh/2,sk=Math.min(100,W*.12);
       const sx=W*.74,sy=H*.64;
-      let x=x0+(sx-x0)*robek,y=y0+(sy-y0)*robek-Math.sin(robek*Math.PI)*22,putar=-Math.sin(robek*Math.PI)*.12,miring=0,oleng=0;
+      let x=x0+(sx-x0)*pindah,y=y0+(sy-y0)*pindah-Math.sin(pindah*Math.PI)*22;
       const bez=(a,b,c,d,u)=>(1-u)**3*a+3*(1-u)**2*u*b+3*(1-u)*u*u*c+u**3*d;
       const jalur=u=>u<.6?[bez(sx,W*.56,W*.26,W*.17,u/.6),bez(sy,H*.76,H*.72,H*.42,u/.6)]:[bez(W*.17,W*.105,W*.11,W*.13,(u-.6)/.4),bez(H*.42,H*.22,H*.08,-sk*2.4,(u-.6)/.4)];
       const arah=u=>{const a=jalur(Math.max(0,u-.01)),b=jalur(Math.min(1,u+.01));return Math.atan2(-(b[0]-a[0]),b[1]-a[1])};
-      if(mekar>0){miring=mekar*.7;oleng=Math.sin(q*14)*.14;putar=arah(0)*mekar}
+      const r=h(remas),m=h(mekar);
+      let putar=-Math.sin(pindah*Math.PI)*.12+r*2.2,miring=r*.3,oleng=r*3.4;
+      if(mekar>0){putar+=(arah(0)-putar)*m;miring+=(.7-miring)*m;oleng+=(Math.sin(q*14)*.14-oleng)*m}
       if(q>0&&q<.36){const u=h(k(q,0,.34));[x,y]=jalur(u);putar=arah(u)}
       if(q>=.36){putar=0;x=W/2;y=-sk*1.6+k(q,.38,1)*(H*1.3+sk*2.6)}
       if(q>=.38){const c=W/2,e=y-sk*.62,tp=e-H*.3;
         bg.style.clipPath=`path('M0 ${tp}C${c*.62} ${tp+H*.025} ${c-W*.015} ${e-H*.16} ${c} ${e}C${c+W*.015} ${e-H*.16} ${W-c*.62} ${tp+H*.025} ${W} ${tp}V${H*3}H0Z')`}
-      g.save();g.shadowColor='rgba(5,42,48,.3)';g.shadowBlur=16;g.shadowOffsetY=10;
-      if(mekar<=0)gambarMuka(lembar(bw,bh,remas),x,y,remas*.3,putar+remas*2.2,remas*3.4,1,!remas,86);
-      else{gambarMuka(dart(sk,mekar),x,y,miring,putar,oleng,k(mekar,0,.25),true,94);
-        if(mekar<.5)gambarMuka(lembar(bw,bh,1),x,y,.3,2.2,3.4+mekar*2,1-k(mekar,0,.5),false,86)}
-      g.restore()}
+      lukis({w:bw,ht:bh,sobek,remas,mekar,s:sk,x,y,miring,putar,oleng})}
     const target=()=>{const r=band.getBoundingClientRect();return Math.max(0,Math.min(panjang(),-r.top/(H||1)))};
     function putarUlang(){const t=target();kini+=(t-kini)*.2;if(Math.abs(t-kini)<.002)kini=t;gambar(kini);if(kini!==t)requestAnimationFrame(putarUlang);else jalan=false}
     const minta=()=>{if(!jalan&&band.getBoundingClientRect().height){jalan=true;requestAnimationFrame(putarUlang)}};
@@ -17835,9 +17907,9 @@ function dart(s,mekar){
 #v-home .hmstats .hmstat:not(.al-tab):not(.or-tab) i{background:rgba(255,255,255,.1)!important;color:#7fe3e3!important}
 #v-home .hmstats .al-tab,#v-home .hmstats .or-tab{background:linear-gradient(180deg,#1a98a1,#0b7c84)}
 
-/* 2) Latar gelap di belakang bar info negara, selebar layar, menyambung hero ke kampus */
 #v-home{--bl-dark:#052a30}
-#v-home .hmstats::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;margin-left:-50vw;top:42px;bottom:0;background:var(--bl-dark)}
+/* urutan beranda: Jumbotron, Jejak Alumni, Beasiswa, Kabar Terbaru, Kampus & Negara Tujuan */
+#v-home .sec:has(>.hmctab){display:none!important}
 
 /* 3) Kampus & negara tujuan: melebar penuh, tanpa sudut; atas menyatu dengan area gelap,
       bawah memudar ke body. Mask hanya pada latar, jadi teks dan kartu tetap tajam. */
@@ -17851,7 +17923,7 @@ function dart(s,mekar){
 #v-home #kjHome.kj .kj-st{margin-top:6px}
 
 #v-home #kjHome.kj{--kj-blur:14px}
-#v-home #homeBeasiswa.sec{padding-top:8px}
+#v-home #homeBeasiswa.sec{padding-top:40px;padding-bottom:40px}
 @media(max-width:720px){#v-home #hero .sl::after{background:rgba(4,38,46,.5)}}
 /* muncul bertahap saat digulir */
 #v-home .gl-r{opacity:0;translate:0 44px}
@@ -17885,6 +17957,26 @@ const daftar=()=>[...home.children].forEach(el=>{
   if(el.dataset.gl||el.id==='hero'||el.id==='homeKampusSec'||el.classList.contains('hmstats')||/^(STYLE|SCRIPT)$/.test(el.tagName))return;
   el.dataset.gl='1';muncul.observe(el)});
 new MutationObserver(daftar).observe(home,{childList:true});daftar();
+})();
+
+/* urutan bagian beranda. Jejak Alumni dikenali dari judulnya, jadi aman walau bagian itu dibuat belakangan oleh file lain. */
+(function(){
+  const home=document.getElementById('v-home');if(!home)return;
+  const anak=el=>{while(el&&el.parentElement!==home)el=el.parentElement;return el};
+  function alumni(){
+    const j=[...home.querySelectorAll('h1,h2,h3,.eyebrow')].filter(x=>!x.closest('#hero,.hmstats,.hmabout,.hmctab,#homeKampusSec,#homeBeasiswa,.hmband:has(#kbHost),.bp-band'));
+    const h=j.find(x=>/jejak\s*alumni/i.test(x.textContent))||j.find(x=>/alumni/i.test(x.textContent));
+    return h?anak(h):null}
+  let antre=false;
+  function susun(){antre=false;
+    const stat=anak(document.getElementById('statBox')),buku=home.querySelector('.bp-band')||anak(document.getElementById('kbHost'));
+    let sebelum=stat;if(!sebelum)return;
+    [alumni(),document.getElementById('homeBeasiswa'),buku,document.getElementById('homeKampusSec')].forEach(el=>{
+      if(!el||el===sebelum)return;
+      if(sebelum.nextElementSibling!==el)sebelum.after(el);
+      sebelum=el})}
+  const minta=()=>{if(!antre){antre=true;requestAnimationFrame(susun)}};
+  new MutationObserver(minta).observe(home,{childList:true,subtree:true});susun();
 })();
 </script>
 <style id="al-css">
