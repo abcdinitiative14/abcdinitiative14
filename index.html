@@ -11714,11 +11714,17 @@ async function pasangLogo(n,src,putih){const r=await api('alumni.foto',{data:awa
 async function set(n,url){logo=await api('logo.simpan',{nama:n,url})}
 function gambar(){const el=document.getElementById('lk-body');if(!el)return;
   const ada=nama.filter(n=>logo[kc(n)]);
-  el.innerHTML=`<div class="lk-g">${nama.map((n,i)=>{if(!kc(n).includes(cari))return'';const u=logo[kc(n)];return`<div class="lk-c" data-i="${i}">${u?`<img class="lk-p" src="${esc(u)}" alt="" style="background:${u.endsWith('#putih')?'#08233f':'#fff'}">`:'<span class="lk-p">Belum ada</span>'}<b>${esc(n)}</b>
+  const warna=[...new Set(Object.values(logo).filter(u=>!u.endsWith('#putih')))];
+  el.innerHTML=`${warna.length?`<p style="margin:8px 0"><button type="button" class="btn" id="lk-semua">Ubah semua logo jadi putih (${warna.length})</button></p>`:''}<div class="lk-g">${nama.map((n,i)=>{if(!kc(n).includes(cari))return'';const u=logo[kc(n)];return`<div class="lk-c" data-i="${i}">${u?`<img class="lk-p" src="${esc(u)}" alt="" style="background:${u.endsWith('#putih')?'#08233f':'#fff'}">`:'<span class="lk-p">Belum ada</span>'}<b>${esc(n)}</b>
   <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" data-putih checked style="width:18px;height:18px;margin:0">Jadikan putih</label>
   <label style="margin:0">Unggah logo<input type="file" accept="image/png,image/jpeg,image/webp"></label>
   ${ada.length?`<select aria-label="Pakai logo yang sudah ada"><option value="">Pakai logo yang sudah ada</option>${ada.filter(x=>x!==n).map(x=>`<option value="${esc(logo[kc(x)])}">${esc(x)}</option>`).join('')}</select>`:''}
   ${u&&!u.endsWith('#putih')?'<button type="button" class="btn sm" data-ubah>Ubah jadi putih</button>':''}${u?'<button type="button" class="btn ghost sm" data-lepas>Lepas logo</button>':''}</div>`}).join('')||'<div class="empty">Tidak ada kampus yang cocok.</div>'}</div>`;
+  const tb=document.getElementById('lk-semua');if(tb)tb.onclick=async()=>{let ok=0,galat=null;
+    try{await tunggu('Mengubah '+warna.length+' logo',async()=>{for(const u of warna){try{
+      const r=await api('alumni.foto',{data:await olah(await api('alumni.foto_ambil',{url:u}),true)});
+      for(const k of Object.keys(logo).filter(k=>logo[k]===u))await set(k,r.url+'#putih');ok++}catch(e){galat=e}}})}catch(e){galat=e}
+    gambar();if(galat)fail(galat);toast(ok+' dari '+warna.length+' logo diubah',galat?1:0)};
   el.querySelectorAll('.lk-c').forEach(c=>{const n=nama[c.dataset.i],jalan=async(j,fn)=>{try{await tunggu(j,fn);gambar();toast('Logo tersimpan')}catch(e){fail(e)}};
     c.querySelector('input[type=file]').onchange=e=>{const f=e.target.files[0];if(f)jalan('Mengunggah logo',()=>pasangLogo(n,URL.createObjectURL(f),c.querySelector('[data-putih]').checked))};
     const w=c.querySelector('[data-ubah]');if(w)w.onclick=()=>jalan('Mengubah logo',async()=>pasangLogo(n,await api('alumni.foto_ambil',{url:logo[kc(n)]}),true));
