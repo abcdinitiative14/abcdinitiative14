@@ -26463,5 +26463,121 @@ html body header.top.top .nav :is(a,button,span,b){text-shadow:none!important}
   atur();
 })();
 </script>
+<script>
+/* PRAMUAT: simpan sementara data baca + muat bagian dalam fitur di latar belakang.
+   Matikan: hapus baris include_('PramuatUI') di Index. */
+(function(){
+  if(typeof window.api!=='function'||window.PRAMUAT)return;
+  const asli=window.api, MENIT=60000;
+  /* umur simpanan per aksi (ms). Data yang berubah karena murid sengaja pendek. */
+  const UMUR={'u.soal':5*MENIT,'u.cetak':5*MENIT,'u.cetak.tpl':5*MENIT,'bank.get':5*MENIT,'bank.mapel':5*MENIT,
+    'u.hasil':MENIT,'u.hasilRinci':MENIT,'u.analisisUraian':MENIT,'u.tinjauSiswa':MENIT,'u.uraian':MENIT,'tugas.kumpulan':30000};
+  /* aksi baca di menu lain (rapor, wali kelas, jurusan, bank, dll.): 1 menit */
+  const BACA=new Set('a.hapusOpsi a.pengingat a.pilBawaan a.statusRekap alumni.list_semua bagi.ringkas bank.mapel bank.bersama bank.sampah bank.laporan bank.stat bank.ujian bm.mapel bm.kelas bm.bersama bm.sampah ek.opsi foto.mapel g.icpKomentar g.icpMapel g.siswa g.statusDaftar jd.saya jd.tukar.kandidat jn.kelas jr.biayaList jr.dasbor jr.jalurSemua jr.jejakAngkatan jr.kalList jr.minatSaya jr.minatSoal jr.perjalanan jr.perjalananAdm jr.perjalananKelas jr.prodiList jr.rekap jr.rencana jr.rencanaAdm jr.saya kk.opsi mm.alurGet mm.beasiswaList mm.negaraList mm.opsi mm.saya mm.trackRiwayat mm.trackSaya mm.trackSemua nilai.detail nilai.pantau nl.setelanGet nw.kelasAdmin prompt.opsi prompt.riwayat rapor.pantau surat.arsip.rekap tfz.pantau ujian.hasil ujian.hasilRinci ujian.pantau ujian.statSoal to.saya to.ujianList w.kelas w.kesiapan w.matriks w.erData w.icpData w.semData w.midData w.nilaiMapel w.nilaiSiswa w.pilMapel w.raporKopList w.raporTpl w.rsGet w.siswa w.statusKelas w.cekRapor w.pengingat sert.img masuk.file wa.daftar wa.ujian wa.templat wa.nomorGuru jr.buka jr.masuk mm.masuk mm.buka mm.kurs mm.tahapKampus mm.tahapAntrean prompt.urutan.baca mm.peta to.angkatan'.split(' '));
+  const UMUM=/\.(get|list|data|all|ringkasan)$/;          // daftar lain di semua menu: 1 menit
+  const JANGAN=/^(um|ortu)\.|^(gambar|audio)\./;          // ujian murid & berkas: selalu langsung ke server
+  /* aksi yang tidak mengubah data, jadi tidak boleh mengosongkan simpanan */
+  const NETRAL=/\.(badge|cek)$|^(gambar|audio)\.|^(tugas\.file|u\.fotoGet|u\.cetak\.gambar|soal\.gambarOpsi|bank\.gambar|bank\.audio|u\.cekSb|u\.hapusCek|boot\.get|flyer\.ui)$/;
+  /* pratinjau, pencarian, dan unduhan: tidak mengubah data */
+  const HANYA=/\.cari$|^(mm\.dilihat|mm\.tahapDilihat|jr\.dilihat|flyer\.aset\.thumb|rkbo\.ekspor|wa\.siapkan|nf\.templat|nf\.petaSheet|nw\.petaSheet|wc\.template|tp\.ekspor|tp\.imporCek|prompt\.pdf|tfz\.cetak\.(admin|guru)|tfz\.templat\.contoh|w\.(midPreview|semPreview|salinCek|tempelCek|erNilaiCek|erTpCek|midExcel|semExcel|matriksExport|nilaiExport|raporPdf))$/;
+  const HASIL=/^(u\.(hasil|hasilRinci|analisisUraian|tinjauSiswa|uraian|data)|ujian\.)/;
+  let simpan=new Map(), generasi=0;
+  const salin=d=>{try{return structuredClone(d)}catch(e){return d==null?d:JSON.parse(JSON.stringify(d))}};
+  const umur=a=>JANGAN.test(a)?0:(UMUR[a]||(BACA.has(a)||UMUM.test(a)?MENIT:0));
+  function kosongkan(pola){generasi++;
+    if(!pola){simpan.clear();return}
+    simpan.forEach((v,k)=>{if(pola.test(k))simpan.delete(k)})}
+
+  function baca(a,p,ttl){
+    const k=a+'|'+((S&&S.token)||'')+'|'+JSON.stringify(p||{});
+    let e=simpan.get(k);
+    if(!e||(e.selesai&&Date.now()-e.selesai>ttl)){
+      e={selesai:0};simpan.set(k,e);
+      e.janji=asli(a,p).then(d=>{e.selesai=Date.now();return d},x=>{if(simpan.get(k)===e)simpan.delete(k);throw x});
+    }
+    return e.janji.then(salin);
+  }
+
+  window.api=function(a,p){
+    const ttl=umur(a);
+    if(ttl){const j=baca(a,p,ttl);if(a==='u.data')j.then(antreUjian,()=>{});if(a==='g.data')j.then(antreMapel,()=>{});if(SUSULAN[a])j.then(d=>{antre=antre.concat(SUSULAN[a](d||{},p||{}).map(x=>tugas(x[0],x[1])));setTimeout(lanjut,300)},()=>{});return j}
+    if(NETRAL.test(a)||HANYA.test(a)||/^ortu\.(data|kelas|studi)$/.test(a))return asli(a,p);
+    if(a==='u.sinkron')return asli(a,p).then(r=>{if(!r||r.Baru||r.Ditimpa||r.Difinalkan)kosongkan(HASIL);return r});
+    /* selain itu dianggap mengubah data: kosongkan sebelum dan sesudahnya */
+    kosongkan();
+    return asli(a,p).finally(()=>kosongkan());
+  };
+
+  /* ---- muat di latar: paling banyak 2 permintaan sekaligus agar server tidak kewalahan ---- */
+  let antre=[], jalan=0;
+  function lanjut(){
+    while(jalan<2&&antre.length){
+      const t=antre.shift();
+      if(t.g!==generasi||!S.token)continue;
+      jalan++;
+      baca(t.a,t.p,umur(t.a)).catch(()=>{}).finally(()=>{jalan--;lanjut()});
+    }
+  }
+  const tugas=(a,p)=>({a:a,p:p,g:generasi});
+  const sem=()=>typeof UJ!=='undefined'?UJ.sem:'Ganjil';
+  const supabase=u=>u.Sb&&u.Sb.Mode==='supabase';
+  function antreUjian(l){
+    if(!Array.isArray(l))return;
+    const atas=l.slice(0,8);                 // 8 ujian teratas; sisanya dimuat saat tombolnya disentuh
+    antre=atas.map(u=>tugas('u.soal',{id:u.Ujian_ID}))
+      .concat(atas.filter(u=>u.Mulai_N>0&&!supabase(u)).map(u=>tugas('u.hasil',{id:u.Ujian_ID,Semester:sem()})));
+    setTimeout(lanjut,300);
+  }
+
+  /* Mata Pelajaran: siapkan tab Ujian, Bank, serta isi materi dan pengumpulan tugas */
+  function antreMapel(d){
+    if(!d||!d.ampu||!d.ampu.length||!/g-(mapel|tugas)/.test(location.hash+CUR))return;
+    const materi=(d.materi||[]).filter(m=>m.Isi===undefined).slice(0,4).map(m=>tugas('materi.get',{id:m.Materi_ID}));
+    const kumpul=(d.tugas||[]).slice(0,4).map(t=>tugas('tugas.kumpulan',{id:t.Tugas_ID}));
+    antre=antre.concat([tugas('u.data'),tugas('bank.mapel'),tugas('bm.mapel')],materi,kumpul);
+    setTimeout(lanjut,300);
+  }
+
+  /* bagian dalam yang menyusul setelah data utama sebuah fitur tiba */
+  const SUSULAN={
+    /* setelah Ringkasan tampil, siapkan menu yang paling sering dibuka berikutnya */
+    'gr.ringkasan':()=>[['u.data',{}],['g.data',{}]],
+    'stats.get':()=>[['users.list',{}],['master.all',{}]],
+    'sert.data':d=>(d.templat||[]).slice(0,3).map(t=>['sert.img',{Template_ID:t.id}]),
+    'tfz.penempatan.data':d=>[['tfz.templat.list',{}],['tfz.setelan.get',{Tahun_Ajaran:d.Tahun_Ajaran}]],
+    'tfz.guru.data':()=>[['tfz.guru.templat.list',{}]],
+    /* 4 pengajuan teratas di kotak masuk */
+    'mm.masuk':d=>(Array.isArray(d)?d:[]).slice(0,4).filter(x=>x.id).map(x=>['mm.buka',{id:x.id}]),
+    'jr.masuk':d=>(Array.isArray(d)?d:[]).slice(0,4).filter(x=>x.id).map(x=>['jr.buka',{id:x.id}])
+  };
+  /* menu samping disentuh: data pertamanya langsung diminta */
+  const jadwal=[['jd.saya',{}]];
+  const MENU_AWAL={surat:[['surat.data',{}]],sert:[['sert.data',{}]],'g-sert':[['sert.data',{}]],flyer:[['flyer.list',{}]],'g-flyer':[['flyer.list',{}]],
+    pengguna:[['users.list',{}],['master.all',{}]],'a-jadwal':[['jd.data',{Tahun_Ajaran:'',Semester:''}]],'g-jadwal':jadwal,'m-jadwal':jadwal,
+    alumni:[['alumni.list_semua',{}],['kampus.list',{}]],
+    mm:[['mm.opsi',{}],['mm.saya',{}]],'mm-masuk':[['mm.masuk',{}]],'mm-lacak':[['mm.trackSaya',{}]],
+    'mm-pelacak':[['mm.trackSemua',{}],['mm.tahapAntrean',{}]],'mm-peta':[['mm.peta',{}]],
+    jr:[['jr.saya',{}]],'jr-masuk':[['jr.masuk',{}]],'jr-minat':[['jr.minatSaya',{}]],'jr-rencana':[['jr.rencana',{}]],
+    'jr-jalan':[['jr.perjalanan',{}]],'jr-rekap':[['jr.rekap',{}]],'jr-dasbor':[['jr.dasbor',{kelas:''}]],
+    'jr-admin':[['jr.list',{}]],'jr-jalur':[['jr.jalurSemua',{}],['jr.kalList',{}]],'jr-prodi':[['jr.prodiList',{}]],
+    'jr-nilai':[['jn.kelas',{kelas:''}]],'to-saya':[['to.saya',{}]],'to-admin':[['to.list',{}]],
+    'jr-elig':[['jr.eligList',{tingkat:''}]],'jr-biaya':[['jr.biayaList',{tingkat:''}]],'jr-jejak-adm':[['jr.jejakAngkatan',{tingkat:''}]]};
+
+  /* begitu kursor/jari menyentuh tombol Soal atau Hasil, datanya langsung diminta */
+  function intip(ev){
+    const l=ev.target.closest&&ev.target.closest('a[href^="#/dashboard/"]');
+    if(l&&S.token){const n=MENU_AWAL[l.getAttribute('href').split('/')[2]];if(n)n.forEach(x=>window.api(x[0],x[1]).catch(()=>{}));return}
+    const b=ev.target.closest&&ev.target.closest('button[onclick]');if(!b||!S.token)return;
+    const m=/^(uSoal|uHasil|gPeriksa|gMateriBuka)\('([^']+)'\)/.exec(b.getAttribute('onclick')||'');if(!m)return;
+    const a={uSoal:'u.soal',uHasil:'u.hasil',gPeriksa:'tugas.kumpulan',gMateriBuka:'materi.get'}[m[1]], p=m[1]==='uHasil'?{id:m[2],Semester:sem()}:{id:m[2]};
+    baca(a,p,umur(a)).catch(()=>{});
+  }
+  document.addEventListener('pointerover',intip,{passive:true});
+  document.addEventListener('pointerdown',intip,{passive:true});
+
+  (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{antre=[];kosongkan()});
+  window.PRAMUAT={kosongkan:()=>kosongkan()};
+})();
+</script>
 </body>
 </html>
