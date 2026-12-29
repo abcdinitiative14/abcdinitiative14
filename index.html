@@ -19477,9 +19477,9 @@ function owGambar(){const d=OW.d,el=$('#ow-body');if(!el)return;
   const n=OW.pilih.size;
   el.innerHTML=`<div class="ow-bar"><select aria-label="Kelas" onchange="OW.kelas=this.value;owMuat()">${d.kelas.map(k=>`<option value="${esc(k.id)}" ${k.id===d.Kelas_ID?'selected':''}>${esc(k.nama)}</option>`).join('')}</select>
   <button class="btn sm" ${n?'':'disabled'} onclick="owBuat()">Buat kode (${n})</button><button class="btn ghost sm" ${n?'':'disabled'} onclick="owCabut()">Cabut kode (${n})</button></div>
-  <div class="ow-wrap"><table class="ow-tb"><thead><tr><th style="width:30px"><input type="checkbox" aria-label="Pilih semua" onchange="owSemua(this.checked)"></th><th>Siswa</th><th>Status</th><th>Dibuat</th></tr></thead><tbody>
-  ${d.siswa.map(s=>`<tr><td><input type="checkbox" aria-label="Pilih ${esc(s.nama)}" ${s.status==='nolahir'?'disabled':''} ${OW.pilih.has(s.id)?'checked':''} onchange="owPilih('${esc(s.id)}',this.checked)"></td><td><b>${esc(s.nama)}</b> <small>${esc(s.nis||'')}</small></td><td><span class="ow-s ${OW_S[s.status][1]}">${OW_S[s.status][0]}</span></td><td>${esc(s.dibuat)}</td></tr>`).join('')}</tbody></table></div>
-  <p style="margin:6px 0"><small>Kode hanya tampil sekali saat dibuat, jadi bagikan langsung. Membuat kode lagi untuk anak yang sama mengganti kode lama. Siswa tanpa tanggal lahir perlu dilengkapi dulu di data siswa. Kode ini untuk membuka halaman dan berbeda dengan kode konfirmasi bulanan di menu Perkembangan Siswa, yang dipakai orang tua untuk menandai laporan sudah dibaca.</small></p>`}
+  <div class="ow-wrap"><table class="ow-tb"><thead><tr><th style="width:30px"><input type="checkbox" aria-label="Pilih semua" onchange="owSemua(this.checked)"></th><th>Siswa</th><th>Status</th><th>Dibuat</th>${d.bln?`<th>Konfirmasi ${esc(d.bln)}</th>`:''}</tr></thead><tbody>
+  ${d.siswa.map(s=>`<tr><td><input type="checkbox" aria-label="Pilih ${esc(s.nama)}" ${s.status==='nolahir'?'disabled':''} ${OW.pilih.has(s.id)?'checked':''} onchange="owPilih('${esc(s.id)}',this.checked)"></td><td><b>${esc(s.nama)}</b> <small>${esc(s.nis||'')}</small></td><td><span class="ow-s ${OW_S[s.status][1]}">${OW_S[s.status][0]}</span></td><td>${esc(s.dibuat)}</td>${d.bln?`<td>${d.sudah[s.id]?'&#10003; Sudah':'Belum'}</td>`:''}</tr>`).join('')}</tbody></table></div>
+  <p style="margin:6px 0"><small>Kode hanya tampil sekali saat dibuat, jadi bagikan langsung. Membuat kode lagi untuk anak yang sama mengganti kode lama. Siswa tanpa tanggal lahir perlu dilengkapi dulu di data siswa. Kode ini untuk membuka halaman sekaligus untuk mengonfirmasi laporan sudah dibaca.</small></p>`}
 function owPilih(id,on){on?OW.pilih.add(id):OW.pilih.delete(id);owGambar()}
 function owSemua(on){OW.pilih=new Set(on?OW.d.siswa.filter(s=>s.status!=='nolahir').map(s=>s.id):[]);owGambar()}
 async function owBuat(){
@@ -24790,11 +24790,11 @@ async function view(){
 function tab(t){
   P.tab=t;const b=$('#pk-body');if(!b)return;
   const w=P.kelas.some(k=>k.wali),bar=$('#pk-tabs');
-  bar.innerHTML=[['lap','Laporan'],['isi','Input nilai'],...(w?[['pres','Presensi']]:[]),['impor','Impor Excel'],...(w?[['kode','Kode konfirmasi']]:[])].map(([k,l])=>`<button type="button" class="btn sm${t===k?'':' ghost'}" data-t="${k}">${l}</button>`).join(' ');
+  bar.innerHTML=[['lap','Laporan'],['isi','Input nilai'],...(P.ampu.length?[['impor','Impor Excel']]:[])].map(([k,l])=>`<button type="button" class="btn sm${t===k?'':' ghost'}" data-t="${k}">${l}</button>`).join(' ');
   bar.querySelectorAll('button').forEach(e=>e.onclick=()=>tab(e.dataset.t));
   if(!P.kelas.length){b.innerHTML='<div class="empty">Anda belum ditetapkan sebagai pengampu atau wali kelas.</div>';return}
-  if(t==='kode')return kode();
-  if(t==='pres')return pres();
+  if(t==='kode'||(t==='impor'&&!P.ampu.length))return tab('lap');
+  if(t==='pres')return tab('lap');
   if(t==='impor')return impor();
   if(t==='isi'){
     if(!P.ampu.length){b.innerHTML='<div class="empty">Input nilai hanya untuk pengampu mapel.</div>';return}
@@ -24996,7 +24996,7 @@ async function pres(){
   const b=$('#pk-body'),bin=P.kelas.filter(k=>k.wali);
   if(!bin.length){b.innerHTML='<div class="empty">Presensi bulanan diisi oleh wali kelas.</div>';return}
   const pi=P.presImp;P.presImp=null;
-  b.innerHTML=`<div class="pk"><div class="dcard pk-bar"><label>Kelas binaan<select id="pr-k">${opt(bin.map(k=>[k.id,k.nama]))}</select></label><label>Bulan<input type="month" id="pr-b" value="${pi?pi.bulan:now()}"></label><button type="button" class="btn ghost" id="pr-imp">Impor dari Excel</button></div><div id="pk-out"></div></div>`;
+  b.innerHTML=`<div class="pk"><div class="dcard pk-bar"><label>Kelas binaan<select id="pr-k">${opt(bin.map(k=>[k.id,k.nama]))}</select></label><label>Bulan<input type="month" id="pr-b" value="${pi?pi.bulan:now()}"></label><button type="button" class="btn ghost" id="pr-imp">Impor dari Excel (Laporan)</button></div><div id="pk-out"></div></div>`;
   if(pi)$('#pr-k').value=pi.kelas;
   const muat3=async()=>{
     const n=++P.n,Kelas_ID=$v('pr-k'),Bulan=$v('pr-b');if(!Bulan)return;rxIsi('#pk-out','muat','Memuat presensi');
@@ -25034,15 +25034,14 @@ async function pres(){
       $('#pr-ok').onclick=$('#pr-ok2').onclick=simpan;
     }catch(e){if(n===P.n)gagal(e,muat3)}
   };
-  $('#pr-k').onchange=$('#pr-b').onchange=muat3;$('#pr-imp').onclick=()=>{P.imj='pres';P.imKelas=$v('pr-k');P.imBulan=$v('pr-b');tab('impor')};
+  $('#pr-k').onchange=$('#pr-b').onchange=muat3;$('#pr-imp').onclick=()=>openDash('w-lapbulan');
   muat3();
 }
 /* ---------- Menu Impor Excel (satu pintu untuk dua jenis data) ---------- */
 function impor(){
-  const b=$('#pk-body'),bin=P.kelas.filter(k=>k.wali),j=P.imj||'nilai';
-  b.innerHTML=`<div class="pk"><div class="dcard"><h3>Impor dari Excel</h3><p style="margin:0;color:#5b7083">Pilih jenis data yang ingin dimasukkan. Berkas dibaca di peramban Anda dan hasilnya ditampilkan dulu untuk diperiksa. <b>Tidak ada yang tersimpan sebelum Anda menekan Simpan.</b></p>
-    <div class="pk-opts"><button type="button" class="pk-opt${j==='nilai'?' on':''}" data-j="nilai"><span class="pk-oi">A</span><b>Ketuntasan materi dan nilai</b><small>Laporan per mata pelajaran, format Karantina (matriks sub-bab) atau Karunrung (materi, tuntas). Untuk guru pengampu.</small></button>
-    <button type="button" class="pk-opt${j==='pres'?' on':''}" data-j="pres"><span class="pk-oi">B</span><b>Presensi dan keterlambatan</b><small>Rekap absensi satu kelas: hadir, sakit, izin, alpa, terlambat. Untuk wali kelas.</small></button></div></div><div id="im-panel"></div></div>`;
+  const b=$('#pk-body'),bin=P.kelas.filter(k=>k.wali),j='nilai';
+  b.innerHTML=`<div class="pk"><div class="dcard"><h3>Impor dari Excel</h3><p style="margin:0;color:#5b7083">Impor presensi ada di Wali Kelas, menu Laporan Bulanan. Berkas dibaca di peramban Anda dan hasilnya ditampilkan dulu untuk diperiksa. <b>Tidak ada yang tersimpan sebelum Anda menekan Simpan.</b></p>
+    <div class="pk-opts"><button type="button" class="pk-opt${j==='nilai'?' on':''}" data-j="nilai"><span class="pk-oi">A</span><b>Ketuntasan materi dan nilai</b><small>Laporan per mata pelajaran, format Karantina (matriks sub-bab) atau Karunrung (materi, tuntas). Untuk guru pengampu.</small></button></div></div><div id="im-panel"></div></div>`;
   b.querySelectorAll('.pk-opt').forEach(o=>o.onclick=()=>{P.imj=o.dataset.j;impor()});
   const pn=$('#im-panel');
   if(j==='nilai'){
@@ -25141,7 +25140,7 @@ function murid(){
   const nilai=x=>x.now[2]==null?'-':f(x.now[2]);
   const kv=(d.konf||{})[P.mb],oke=kv&&kv!=='menunggu'&&kv!=='kunci';
   const kf=oke?`<div class="dcard pk-konf ok"><span class="pk-ic">✓</span><div><b>Laporan ${nb(P.mb)} sudah Anda konfirmasi</b><br><small>${esc(wkt(kv))}. Terima kasih sudah memantau perkembangan anak.</small></div></div>`
-    :`<div class="dcard pk-konf"><div><b>Konfirmasi laporan ${nb(P.mb)}</b><br><small>${!kv?'Wali kelas belum membagikan kode untuk bulan ini.':kv==='kunci'?'Percobaan terlalu banyak. Minta kode baru ke wali kelas.':'Masukkan kode dari wali kelas sebagai tanda laporan ini sudah Anda terima dan baca.'}</small></div>${kv==='menunggu'?'<div class="pk-kin"><input id="pk-kode" maxlength="8" autocomplete="off" placeholder="KODE" aria-label="Kode konfirmasi"><button type="button" class="btn" id="pk-kf">Konfirmasi</button></div><div id="pk-kfs" aria-live="polite" style="width:100%"></div>':''}</div>`;
+    :`<div class="dcard pk-konf"><div><b>Konfirmasi laporan ${nb(P.mb)}</b><br><small>${!kv?'Konfirmasi dilakukan lewat portal orang tua (kode akses dari wali kelas).':kv==='kunci'?'Percobaan terlalu banyak. Minta kode baru ke wali kelas.':'Masukkan kode dari wali kelas sebagai tanda laporan ini sudah Anda terima dan baca.'}</small></div>${kv==='menunggu'?'<div class="pk-kin"><input id="pk-kode" maxlength="8" autocomplete="off" placeholder="KODE" aria-label="Kode konfirmasi"><button type="button" class="btn" id="pk-kf">Konfirmasi</button></div><div id="pk-kfs" aria-live="polite" style="width:100%"></div>':''}</div>`;
   const ring=an.map(t=>`<li>${t}</li>`).join('');
   out.innerHTML=`<div class="pk">
   <div class="dcard pk-bar"><label>Bulan<select id="pk-mb">${bs.map(b=>`<option value="${b}"${b===P.mb?' selected':''}>${nb(b)}</option>`).join('')}</select></label><div><b>${esc(d.siswa.nama)}</b><br><small>Kelas ${esc(d.siswa.kelas)}, T.P ${esc(d.siswa.ta)}</small></div></div>
@@ -25169,6 +25168,10 @@ function murid(){
 }
 VIEWS['sa-pkformat']=viewFormat;
 VIEWS['g-perkembangan']=view;
+/* Isi presensi manual: tugas wali kelas, ditampilkan sebagai tab di Laporan Bulanan. */
+VIEWS['w-presisi']=async()=>{
+  M('<h2>Isi Presensi</h2><div id="pk-body"></div>');rxIsi('#pk-body','muat','Memuat data');
+  try{P.kelas=(await api('pk.kelas.get'))||[];if($('#pk-body'))pres()}catch(e){gagal(e,VIEWS['w-presisi'])}};
 VIEWS['m-perkembangan']=viewMurid;
 })();
 </script>
@@ -25242,7 +25245,7 @@ VIEWS['m-perkembangan']=viewMurid;
 
   /* ---- susunan kelompok ---- */
   /* Semua fitur w-* adalah tugas wali kelas dan tetap di kelompok Wali Kelas; Penilaian Mapel hanya fitur guru mapel. */
-  const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-info','w-ortu','w-lapbulan','w-hadirbln','w-telat','w-progres',
+  const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-info','w-ortu','w-lapbulan','w-presisi','w-hadirbln','w-telat','w-progres',
     'w-data','w-status','w-pengingat','w-impor','w-bersih','w-presensi','w-ekskul','w-capaian','w-pilmapel','w-salin','w-tempel','w-kesiapan','w-cetak','w-icp','w-erapor']};
   const SUSUN=[
     {id:'g-penilaian',l:'Penilaian',i:'g_nilai',k:['g-tp','g-status','g-impor']},
@@ -26068,7 +26071,7 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
     { id: 'w-hub-impor', l: 'Impor Nilai', ik: 'filein', role: 'Wali Kelas', setelah: 'w-status', grup: 'binaan', tab: [
       ['w-impor', 'Nilai Mapel Lain'], ['w-presensi', 'Presensi'], ['w-ekskul', 'Ekskul'], ['w-bersih', 'Bersihkan Nilai Mapel']] },
     { id: 'w-hub-bulan', l: 'Laporan Bulanan', ik: 'w_bulan', role: 'Wali Kelas', setelah: 'w-ortu', grup: 'binaan', tab: [
-      ['w-lapbulan', 'Laporan'], ['w-hadirbln', 'Presensi'], ['w-telat', 'Keterlambatan']] },
+      ['w-lapbulan', 'Laporan'], ['w-presisi', 'Isi Presensi'], ['w-hadirbln', 'Impor Presensi'], ['w-telat', 'Impor Keterlambatan']] },
     { id: 'a-hub-impor', l: 'Impor Nilai', ik: 'filein', role: 'Admin', setelah: 'pengampu', tab: [
       ['a-impor', 'Nilai Mapel (pilih kelas)'], ['a-rekskul', 'Ekskul (file banyak kelas)'], ['a-ekskul', 'Ekskul (pilih kelas)'], ['a-rkokur', 'Kokurikuler']] },
     { id: 'a-hub-atur', l: 'Pusat Pengaturan Rapor', ik: 'fbatur', role: 'Admin', setelah: 'a-hub-impor', tab: [
@@ -26089,6 +26092,7 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
   // menu impor admin dari RaporImporWaliUI hanya disisipkan sekali saat dimuat dan hilang bila MENU.Admin dibuat ulang (SuperUI): daftarkan lewat rlMenu
   rlMenu('Admin', 'a-impor', 'Impor Nilai Mapel', 'pengampu');
   rlMenu('Admin', 'a-ekskul', 'Impor Nilai Ekskul', 'a-impor');
+  rlMenu('Wali Kelas', 'w-presisi', 'Isi Presensi', 'w-lapbulan');
   URUT.forEach(id => { const h = HUB.find(x => x.id === id); rlMenu(h.role, h.id, h.l, h.setelah); });
 
   if (!document.getElementById('hubcss')) {
