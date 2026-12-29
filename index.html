@@ -19451,10 +19451,20 @@ const OW={kelas:'',d:null,pilih:new Set(),req:0};
 .ow-tb th{position:sticky;top:0;background:var(--mist)}.ow-tb input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--teal)}
 .ow-bar select{min-height:36px;border-radius:10px}.ow-wrap{border-radius:12px!important}.ow-tb tbody tr:hover{background:var(--mist)}
 .ow-s{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px}.ow-ada{background:#e3f4e8;color:#17602f}.ow-belum{background:#eaf2fb;color:#244a73}.ow-no{background:#fff1d6;color:#7a5300}
-#ow-hasil{position:fixed;inset:0;z-index:9999;background:#fff;overflow:auto;padding:14px}
-.ow-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
-.ow-k{border:1px dashed #8fa5ad;border-radius:10px;padding:8px 10px;break-inside:avoid;font-size:13px}.ow-k b.kd{display:block;font-family:monospace;font-size:20px;letter-spacing:1px;margin:2px 0}
-@media print{body.ow-cetak>*:not(#ow-hasil){display:none!important}body.ow-cetak #ow-hasil{position:static;overflow:visible;padding:0}.ow-nocetak{display:none!important}}`;document.head.appendChild(st)})();
+html:has(#ow-hasil){overflow:hidden}
+#ow-hasil{position:fixed;inset:0;z-index:9999;background:var(--mist);overflow:auto;padding:12px}
+.ow-h{max-width:940px;margin:0 auto}
+.ow-atas{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--grad);color:#fff}
+.ow-atas h2{margin:0;flex:1;min-width:220px;font-size:19px;color:#fff}.ow-atas h2 small{display:block;font:13px/1.4 inherit;opacity:.9}
+.ow-atas .btn{background:#fff;color:var(--deep);min-height:40px;margin:0}.ow-atas .btn.ghost{background:transparent;color:#fff;border:1px solid #ffffff80}
+.ow-w{margin:8px 0;padding:8px 12px;border-radius:10px;background:#fff1d6;color:#7a5300;font-size:13px}
+.ow-g{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.ow-k{flex:1 1 280px;max-width:420px;min-width:0;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 18px #062f3314;padding:12px;break-inside:avoid;font-size:13px;line-height:1.45}
+.ow-k .nm{display:block;font-size:16px;color:var(--deep)}
+.ow-k .kd{display:block;font:800 26px/1 monospace;letter-spacing:2px;text-align:center;margin:8px 0;padding:12px 4px;border:1.5px dashed var(--teal);border-radius:10px;background:var(--mist)}
+.ow-k ol{margin:0;padding-left:18px}.ow-k a{color:var(--teal);overflow-wrap:anywhere}
+.ow-aksi{display:flex;gap:8px;margin-top:10px}.ow-aksi .btn{flex:1;min-height:40px;margin:0}
+@media print{html:has(#ow-hasil){overflow:visible}body.ow-cetak>*:not(#ow-hasil){display:none!important}body.ow-cetak #ow-hasil{position:static;overflow:visible;padding:0;background:#fff}.ow-nocetak{display:none!important}.ow-k{box-shadow:none;border:1px dashed #8fa5ad}}`;document.head.appendChild(st)})();
 DS_P.w_ortu='<circle cx="8" cy="7" r="3"/><path d="M2 21v-2a5 5 0 0 1 5-5h2"/><circle cx="17" cy="14" r="3"/><path d="M17 17v5M17 20h2.500"/>';DS_K['w-ortu']='w_ortu';
 function vWOrtu(){MT(`<h2>Akses Orang Tua</h2><p style="margin:2px 0"><small>Buat kode akses per anak. Orang tua masuk memakai kode dan tanggal lahir anak, hanya untuk melihat perkembangan anaknya.</small></p><div id="ow-body"></div>`);owMuat()}
 async function owMuat(){
@@ -19481,15 +19491,19 @@ async function owCabut(){
   try{const r=await owTunggu('Mencabut kode',ids.length+' siswa',()=>api('ortu.cabut',{Kelas_ID:OW.kelas,ids}));toast(r.jumlah+' kode dicabut');owMuat()}catch(e){fail(e)}}
 function owTunggu(judul,teks,fn){return typeof rxJalan==='function'?rxJalan('simpan',judul,teks,fn):fn()}
 function owHasil(r){
-  const tautan=location.origin+location.pathname+'#/ortu/'+r.kode,kelas=(OW.d.kelas.find(k=>k.id===OW.kelas)||{}).nama||'';
-  const teks=r.hasil.map(h=>`${h.nama}\nKode: ${h.kode}`).join('\n\n')+`\n\nBuka ${tautan}, lalu masukkan kode dan tanggal lahir anak.`;
+  const tautan=location.origin+location.pathname+'#/ortu',kelas=(OW.d.kelas.find(k=>k.id===OW.kelas)||{}).nama||'',sekolah=(window.BOOT&&BOOT.school)||(typeof BOOT!=='undefined'&&BOOT.school)||'';
+  const pesan=h=>'Akses laporan orang tua'+(sekolah?' - '+sekolah:'')+'\nSiswa: '+h.nama+'\nKode: '+h.kode+'\n\n1. Buka '+tautan+'\n2. Masukkan kode di atas dan tanggal lahir anak.\n\nMohon kode ini tidak dibagikan kepada orang lain.';
+  const salin=async t=>{try{await navigator.clipboard.writeText(t);aman=true;toast('Teks disalin')}catch(e){toast('Gagal menyalin. Gunakan Cetak.',1)}};
+  let aman=false;
   const d=document.createElement('div');d.id='ow-hasil';
-  d.innerHTML=`<div class="ow-nocetak" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><h2 style="margin:0;flex:1">Kode akses orang tua, ${esc(kelas)}</h2><button class="btn sm" id="ow-s">Salin teks</button><button class="btn sm" id="ow-p">Cetak</button><button class="btn ghost sm" id="ow-t">Tutup</button></div>
-  <p class="ow-nocetak" style="margin:6px 0"><small>Simpan atau bagikan sekarang. Kode tidak bisa ditampilkan lagi setelah halaman ini ditutup.${r.lewat.length?' Dilewati karena tanggal lahir kosong: '+esc(r.lewat.join(', '))+'.':''}</small></p>
-  <div class="ow-g">${r.hasil.map(h=>`<div class="ow-k"><span>${esc(h.nama)}</span><b class="kd">${esc(h.kode)}</b><small>${esc(tautan)}</small></div>`).join('')}</div>`;
+  d.innerHTML=`<div class="ow-h"><div class="ow-atas ow-nocetak"><h2>Kode akses orang tua<small>${esc(kelas)} &middot; ${r.hasil.length} siswa</small></h2><button class="btn sm" id="ow-s">Salin semua</button><button class="btn sm" id="ow-p">Cetak</button><button class="btn ghost sm" id="ow-t">Tutup</button></div>
+  <div class="ow-w ow-nocetak">Simpan atau bagikan sekarang. Kode tidak bisa ditampilkan lagi setelah halaman ini ditutup.${r.lewat.length?' Dilewati karena tanggal lahir kosong: '+esc(r.lewat.join(', '))+'.':''}</div>
+  <div class="ow-g">${r.hasil.map((h,i)=>`<div class="ow-k"><small>${esc(sekolah)}</small><b class="nm">${esc(h.nama)}</b><b class="kd">${esc(h.kode)}</b><ol><li>Buka <a>${esc(tautan)}</a></li><li>Masukkan kode dan tanggal lahir anak</li></ol><div class="ow-aksi ow-nocetak"><button class="btn ghost sm" data-salin="${i}">Salin</button><button class="btn sm" data-wa="${i}">Kirim WhatsApp</button></div></div>`).join('')}</div></div>`;
   document.body.appendChild(d);
-  $('#ow-t').onclick=()=>d.remove();
-  $('#ow-s').onclick=async()=>{try{await navigator.clipboard.writeText(teks);toast('Teks disalin')}catch(e){toast('Gagal menyalin. Gunakan Cetak.',1)}};
+  d.querySelectorAll('[data-salin]').forEach(b=>b.onclick=()=>salin(pesan(r.hasil[b.dataset.salin])));
+  d.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>window.open('https:'+'//wa.me/?text='+encodeURIComponent(pesan(r.hasil[b.dataset.wa])),'_blank','noopener'));
+  $('#ow-t').onclick=async()=>{if(aman||await ask('Sudah disimpan? Kode tidak bisa ditampilkan lagi setelah halaman ini ditutup.',{title:'Tutup halaman kode?',ok:'Tutup'}))d.remove()};
+  $('#ow-s').onclick=()=>salin(r.hasil.map(pesan).join('\n\n----------\n\n'));
   $('#ow-p').onclick=()=>{document.body.classList.add('ow-cetak');addEventListener('afterprint',()=>document.body.classList.remove('ow-cetak'),{once:true});try{window.print()}catch(e){document.body.classList.remove('ow-cetak');toast('Cetak diblokir peramban. Tekan Ctrl+P.',1)}}}
 rlMenu('Wali Kelas','w-ortu','Akses Orang Tua','w-binaan');
 Object.assign(VIEWS,{'w-ortu':vWOrtu});
@@ -19591,7 +19605,6 @@ rlMenu('Wali Kelas','w-lapbulan','Laporan Bulanan','w-ortu');
 Object.assign(VIEWS,{'w-lapbulan':vWLap});
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{LPB.kelas='';LPB.d=null;LPB.sh=[];LPB.req++});
 </script>
-
 <script>
 /* Halaman orang tua (publik): #/ortu atau #/ortu/<kode cabang>. Server: Ortu.gs (rute ortu.data). Data hanya di memori halaman. */
 (function(){
@@ -25228,11 +25241,11 @@ VIEWS['m-perkembangan']=viewMurid;
   (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{H.uid='';H.data=null;H.waktu=0;H.sibuk=false});
 
   /* ---- susunan kelompok ---- */
-  /* fitur kelas yang ditempatkan di "Penilaian Mapel"; bila wali tidak mengampu mapel (kelompok itu disembunyikan) ia pindah ke kelompok Wali Kelas agar tidak hilang */
-  const WALI_PEN=['w-kesiapan','w-tempel','w-salin','w-pengingat'];
-  const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-progres','w-hadirbln','w-telat','w-ortu','w-data','w-status','w-impor','w-bersih','w-presensi','w-ekskul','w-capaian','w-pilmapel','w-cetak','w-icp','w-erapor']};
+  /* Semua fitur w-* adalah tugas wali kelas dan tetap di kelompok Wali Kelas; Penilaian Mapel hanya fitur guru mapel. */
+  const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-info','w-ortu','w-lapbulan','w-hadirbln','w-telat','w-progres',
+    'w-data','w-status','w-pengingat','w-impor','w-bersih','w-presensi','w-ekskul','w-capaian','w-pilmapel','w-salin','w-tempel','w-kesiapan','w-cetak','w-icp','w-erapor']};
   const SUSUN=[
-    {id:'g-penilaian',l:'Penilaian',i:'g_nilai',k:['g-tp','g-status','g-impor'].concat(WALI_PEN)},
+    {id:'g-penilaian',l:'Penilaian',i:'g_nilai',k:['g-tp','g-status','g-impor']},
     {id:'g-komentar',l:'Komentar ICP',i:'g_icp',k:['g-icp']},
     {id:'g-alquran',l:'Rapor Tahfidz',i:'g_tahfidz',k:['g-tahfidz']},
     {id:'g-tulis',l:'Artikel',i:'edit',k:['artikel']}];
@@ -25256,7 +25269,7 @@ VIEWS['m-perkembangan']=viewMurid;
       const mengajar=SUSUN.filter(tampil).map(buat).filter(x=>x.items.length);
       let p=g.findIndex(x=>x.id==='mapel');p=p<0?g.length:p+1;
       g.splice(p,0,...mengajar);
-      if(wk){const w=buat(h.ajar!==false?WALI:Object.assign({},WALI,{k:WALI.k.concat(WALI_PEN)}));if(w.items.length){const r=g.findIndex(x=>x.id==='ringkasan');g.splice(r+1,0,w)}}
+      if(wk){const w=buat(WALI);if(w.items.length){const r=g.findIndex(x=>x.id==='ringkasan');g.splice(r+1,0,w)}}
       g=g.filter(x=>x.items.length);
       const m=(typeof MNU==='object'&&MNU)||{},it=(m.dash||{})[role],gr=(m.grp||{})[role];
       if(it&&typeof mnuUrut==='function')g.forEach(x=>{if(/^g-/.test(x.id))x.items=mnuUrut(x.items,it,y=>y[0])});
@@ -26053,25 +26066,29 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
   if (typeof dsGroups !== 'function' || typeof rlMenu !== 'function' || typeof VIEWS !== 'object') return;
   const HUB = [
     { id: 'w-hub-impor', l: 'Impor Nilai', ik: 'filein', role: 'Wali Kelas', setelah: 'w-status', grup: 'binaan', tab: [
-      ['w-impor', 'Nilai Mapel Lain'], ['w-presensi', 'Presensi'], ['w-ekskul', 'Ekskul'], ['g-impor', 'Form Nilai Mapel Saya'], ['w-bersih', 'Bersihkan Nilai Mapel']] },
+      ['w-impor', 'Nilai Mapel Lain'], ['w-presensi', 'Presensi'], ['w-ekskul', 'Ekskul'], ['w-bersih', 'Bersihkan Nilai Mapel']] },
+    { id: 'w-hub-bulan', l: 'Laporan Bulanan', ik: 'w_bulan', role: 'Wali Kelas', setelah: 'w-ortu', grup: 'binaan', tab: [
+      ['w-lapbulan', 'Laporan'], ['w-hadirbln', 'Presensi'], ['w-telat', 'Keterlambatan']] },
     { id: 'a-hub-impor', l: 'Impor Nilai', ik: 'filein', role: 'Admin', setelah: 'pengampu', tab: [
-      ['a-impor', 'Nilai Mapel (pilih kelas)'], ['a-rekskul', 'Ekskul'], ['a-rkokur', 'Kokurikuler']] },
+      ['a-impor', 'Nilai Mapel (pilih kelas)'], ['a-rekskul', 'Ekskul (file banyak kelas)'], ['a-ekskul', 'Ekskul (pilih kelas)'], ['a-rkokur', 'Kokurikuler']] },
     { id: 'a-hub-atur', l: 'Pusat Pengaturan Rapor', ik: 'fbatur', role: 'Admin', setelah: 'a-hub-impor', tab: [
       ['a-nilai', 'KKTP dan Rumus Nilai'], ['a-pilbawaan', 'Pilihan Mapel Bawaan'], ['a-rl', 'Pengaturan Rapor Lanjutan'], ['a-profil', 'Profil Penilaian'],
       ['a-rkelompok', 'Kelompok Mapel Rapor'], ['a-hapus', 'Hapus Massal Data Rapor'], ['a-erakun', 'Akun dan Kelas e-Rapor'], ['sa-rapor', 'Pengaturan Super Admin']] },
     { id: 'a-hub-pantau', l: 'Pemantauan Rapor', ik: 'chart', role: 'Admin', setelah: 'a-hub-atur', tab: [
       ['a-data', 'Data Rapor Murid'], ['a-status', 'Pemantauan Nilai'], ['a-tp', 'Daftar TP'], ['a-kesiapan', 'Kesiapan Semua Kelas'], ['a-pengingat', 'Pengingat Nilai']] }];
   // urutan di rel: Impor, Pengaturan, Pemantauan (rlMenu menyisipkan setelah menu acuan, jadi didaftarkan berurutan)
-  const URUT = ['a-hub-impor', 'a-hub-atur', 'a-hub-pantau', 'w-hub-impor'];
+  const URUT = ['a-hub-impor', 'a-hub-atur', 'a-hub-pantau', 'w-hub-impor', 'w-hub-bulan'];
   const S_ = { cur: {} }, ALIAS = {}, HUBID = new Set(HUB.map(h => h.id));
   HUB.forEach(h => h.tab.forEach(t => { ALIAS[h.role + '|' + t[0]] = h.id; }));
   const peran = () => (typeof S === 'object' && S && S.user && S.user.role) || '';
   window.HUBS = S_;
 
+  if (typeof DS_P === 'object') DS_P.w_bulan = '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M7 17l3-3 3 2 4-4"/>';
+  if (typeof DS_K === 'object') DS_K['w-lapbulan'] = 'w_bulan';
   if (typeof DS_K === 'object') HUB.forEach(h => { DS_K[h.id] = h.ik; });
   // menu impor admin dari RaporImporWaliUI hanya disisipkan sekali saat dimuat dan hilang bila MENU.Admin dibuat ulang (SuperUI): daftarkan lewat rlMenu
   rlMenu('Admin', 'a-impor', 'Impor Nilai Mapel', 'pengampu');
-  // a-ekskul (impor ekskul per kelas) disembunyikan; untuk memunculkan lagi, kembalikan versi lama file ini
+  rlMenu('Admin', 'a-ekskul', 'Impor Nilai Ekskul', 'a-impor');
   URUT.forEach(id => { const h = HUB.find(x => x.id === id); rlMenu(h.role, h.id, h.l, h.setelah); });
 
   if (!document.getElementById('hubcss')) {
@@ -26134,7 +26151,6 @@ details.fb-info small{display:block;margin-top:6px;line-height:1.55}
     try {
       const tersembunyi = new Set(), ids = new Set(hubs.map(h => h.id));
       hubs.forEach(h => h.tab.forEach(t => tersembunyi.add(t[0])));
-      if (role === 'Admin') tersembunyi.add('a-ekskul'), g.forEach(x => { x.items = x.items.filter(y => y[0] !== 'a-ekskul'); });
       const hub = [];
       g.forEach(x => {
         x.items = x.items.filter(y => {
