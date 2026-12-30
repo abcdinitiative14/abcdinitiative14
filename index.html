@@ -23123,7 +23123,7 @@ const jdSvg = (n, cls) => `<svg class="ic-s${cls ? ' ' + cls : ''}" viewBox="0 0
 /* teks tombol/tab -> ikon (dicocokkan dari awal teks, tanpa membedakan huruf besar kecil) */
 const JD_PETA_IKON = [
   [/^papan jadwal/i, 'kalender'], [/^cek bentrok/i, 'awas'], [/^smp/i, 'buku'], [/^sma/i, 'topi'], [/^semua kelas/i, 'semua'], [/^atur (smp|sma)/i, 'pensil'], [/^salin susunan/i, 'salinan'], [/^guru berhalangan/i, 'guruX'], [/^beban guru/i, 'guru'], [/^libur/i, 'kalender'], [/^cetak/i, 'cetak'], [/^unduh/i, 'unduh'], [/^jam\s*(&|dan)/i, 'jam'], [/^pengingat wa/i, 'wa'], [/^riwayat/i, 'riwayat'],
-  [/^per kelas|^kelas /i, 'kelas'], [/^per tingkat/i, 'semua'], [/^kosongkan/i, 'hapus'], [/^per guru|^jadwal mengajar/i, 'guru'],
+  [/^per kelas|^kelas /i, 'kelas'], [/^per guru|^jadwal mengajar/i, 'guru'],
   [/^[↶\s]*urungkan/i, 'urung'], [/^salin dari/i, 'salinan'], [/^salin/i, 'salin'], [/^simpan/i, 'simpan'], [/^batal|^kembali|^tutup/i, 'balik'],
   [/^hapus|^buang/i, 'hapus'], [/^tukar|^ajukan/i, 'tukar'], [/^isi contoh/i, 'contoh'], [/^tambah/i, 'plus'], [/^kirim wa|^kirim/i, 'kirim'], [/^siapkan/i, 'wa'], [/^tandai/i, 'cek'], [/^kunci|^buka kunci/i, 'gembok'], [/^lihat/i, 'lihat'], [/^ubah|^edit/i, 'pensil'], [/^pasang|^terapkan/i, 'cek']
 ];
@@ -23178,7 +23178,6 @@ function jdPasang(d) {
 function jdPastikanSel() {
   const d = JD.d;
   if (JD.view === 'kelas') { const ks = jdKelasJen(); if (!ks.some(k => k.id === JD.sel)) JD.sel = ks.length ? ks[0].id : ''; }
-  else if (JD.view === 'tingkat') { const ts = jdUrutTingkat(jdKelasJen()); if (ts.indexOf(JD.sel) < 0) JD.sel = ts[0] || ''; }
   else if (JD.view === 'guru') { if (!d.guru.some(g => g.id === JD.sel)) { const g = d.guru.find(g => JD.w.some(s => jdPunya(s.g, g.id))) || d.guru[0]; JD.sel = g ? g.id : ''; } }
 }
 /* 5 tab utama; tab yang isinya lebih dari satu menampilkan pilihan di bawahnya. Kunci halaman (papan, cek, dst.) tidak berubah. */
@@ -23287,7 +23286,7 @@ function jdPapan() {
     <label>Tahun<select id="jdTh" onchange="jdGanti()">${d.tahunList.map(t => `<option ${t === JD.th ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
     <label>Semester<select id="jdSem" onchange="jdGanti()">${['Ganjil', 'Genap'].map(s => `<option ${s === JD.sem ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
     <span class="jd-seg jd-jen">${jdJenAda().map(jenBtn).join('')}</span>
-    <span class="jd-seg"><button class="${JD.view === 'kelas' ? 'on' : ''}" onclick="jdView('kelas')">Per Kelas</button><button class="${JD.view === 'tingkat' ? 'on' : ''}" onclick="jdView('tingkat')">Per Tingkat</button><button class="${JD.view === 'semua' ? 'on' : ''}" onclick="jdView('semua')">Semua Kelas</button><button class="${JD.view === 'guru' ? 'on' : ''}" onclick="jdView('guru')">Per Guru</button></span>
+    <span class="jd-seg"><button class="${JD.view === 'kelas' ? 'on' : ''}" onclick="jdView('kelas')">Per Kelas</button><button class="${JD.view === 'semua' ? 'on' : ''}" onclick="jdView('semua')">Semua Kelas</button><button class="${JD.view === 'guru' ? 'on' : ''}" onclick="jdView('guru')">Per Guru</button></span>
     <select id="jdSel" onchange="jdSetSel(this.value)"></select>
     <span class="jd-sp"></span>
     <button class="btn ghost sm" id="jdBU" onclick="jdUndoLokal()">Urungkan</button>
@@ -23302,7 +23301,6 @@ function jdIsiSel() {
   const d = JD.d, el = $('#jdSel'); if (!el) return;
   el.style.display = JD.view === 'semua' ? 'none' : '';
   el.innerHTML = JD.view === 'kelas' ? jdKelasJen().map(k => `<option value="${esc(k.id)}" ${k.id === JD.sel ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')
-    : JD.view === 'tingkat' ? jdUrutTingkat(jdKelasJen()).map(t => `<option value="${esc(t)}" ${t === JD.sel ? 'selected' : ''}>Tingkat ${esc(t)} (${jdKelasJen().filter(k => jdTingkatK(k) === t).length} kelas)</option>`).join('')
     : JD.view === 'guru' ? d.guru.map(g => { const a = jdUnik(JD.ctx, JD.w.filter(s => jdPunya(s.g, g.id))), n = j => a.filter(s => jdJenOf(JD.ctx, s.k) === j).reduce((x, s) => x + s.p, 0), sm = n('SMP'), sa = n('SMA');
       return `<option value="${esc(g.id)}" ${g.id === JD.sel ? 'selected' : ''}>${esc(g.nama)} (${sm + sa} jam${sm && sa ? ': SMP ' + sm + ', SMA ' + sa : sm ? ' SMP' : sa ? ' SMA' : ''})</option>`; }).join('') : '';
   jdIsiChip();
@@ -23326,7 +23324,6 @@ function jdView(v) { if (JD.view === v) return; JD.view = v; JD.sel = ''; JD.pic
 function jdSetSel(v) { JD.sel = v; JD.pick = null; JD.heat = {}; jdRedraw(); }
 function jdRedraw() {
   if (!$('#jdGrid')) { if (JD.tab === 'jam') jdIsiGridDraw(); return; }
-  if (JD.view === 'tingkat') { jdTkGambar(); jdIsiChip(); jdTombolSimpan(); return; }
   JD.konf = {}; JD.lintas = {};
   const lihat = jdLihat();
   lihat.forEach(o => {
@@ -23343,9 +23340,6 @@ function jdRedraw() {
   if (kh.length) $('#jdGrid').insertAdjacentHTML('beforeend', `<div class="jd-warn">Tidak ikut tampil di sini karena jamnya berbeda: ${esc(kh.map(k => k.nama).join(', '))}. Buka lewat Per Kelas.</div>`);
   if (JD.hidden) $('#jdGrid').insertAdjacentHTML('beforeend', `<div class="jd-warn">${JD.hidden} kotak tidak tampil karena posisinya tidak sah (misalnya berada di jam kegiatan tetap). Periksa Atur › Jam &amp; Kegiatan Tetap.</div>`);
   jdLainDraw(); jdHeatApply(); jdDrawSide(); jdIsiChip();
-  jdTombolSimpan();
-}
-function jdTombolSimpan() {
   const n = jdOps().length, bs = $('#jdBS'), bu = $('#jdBU');
   if (bs) { bs.innerHTML = jdSvg('simpan') + (n ? 'Simpan (' + n + ')' : 'Simpan'); bs.dataset.ic = '1'; bs.disabled = !n; }
   if (bu) bu.disabled = !JD.undo.length;
@@ -23378,7 +23372,7 @@ function jdCardAdm(s) {
 
 /* ---------- seret, lepas, dan ketuk ---------- */
 function jdEvent() {
-  const g = $('#jdGrid'); if (!g || g.dataset.on || JD.view === 'tingkat') return; g.dataset.on = '1';
+  const g = $('#jdGrid'); if (!g || g.dataset.on) return; g.dataset.on = '1';
   const tdOk = td => { if (!td || !JD.pick) return false; const s = jdById(JD.pick); return !!s && (!td.dataset.k || td.dataset.k === s.k); };   // di tampilan Semua Kelas, kotak hanya boleh pindah di kolom kelasnya sendiri
   g.addEventListener('dragstart', e => {
     const c = e.target.closest && e.target.closest('.jd-card'); if (!c) return;
@@ -23464,151 +23458,6 @@ function jdDrawSide() {
       : '<p class="jd-p">Tidak ada tempat yang bebas bentrok untuk kotak ini.</p>';
   }
   el.innerHTML = h;
-}
-
-/* ---------- PER TINGKAT: satu jadwal gabungan; sekali diatur berlaku untuk semua kelas setingkat ----------
-   Data tetap disimpan per kelas (server, WA, cetak, tampilan guru dan murid tidak berubah). Kotak yang sama di beberapa kelas digambar sebagai satu. */
-const jdTingkatK = k => String(k.tingkat || '').trim() || 'Tanpa tingkat';
-const jdUrutTingkat = list => { const rom = { VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12 }, n = t => rom[t.toUpperCase()] || parseInt(t, 10) || 99; return Array.from(new Set(list.map(jdTingkatK))).sort((a, b) => n(a) - n(b)); };
-const jdTkKelas = t => jdKelasJen().filter(k => jdTingkatK(k) === t && !jdKhusus(JD.ctx, k.id));   // kelas berjam khusus tidak bisa digabung
-function jdTkGrup(kls, slots) {
-  const ids = new Set(kls.map(k => k.id)), o = new Map();
-  slots.filter(s => ids.has(s.k)).forEach(s => {
-    const key = JSON.stringify([s.h, s.j, s.p, s.jn, String(s.jd || '').trim().toLowerCase(), s.m, s.pk || 0]);
-    if (!o.has(key)) o.set(key, { h: s.h, j: s.j, p: s.p, jn: s.jn, jd: s.jd, m: s.m, pk: s.pk || 0, list: [] });
-    o.get(key).list.push(s);
-  });
-  return Array.from(o.values());
-}
-const jdTkSiapa = (g, kls) => kls.every(k => g.list.some(s => s.k === k.id)) ? 'Semua kelas' : kls.filter(k => g.list.some(s => s.k === k.id)).map(k => k.nama).join(', ');
-const jdTkBeda = (g, f) => Array.from(new Set(g.list.map(s => s[f] || '')));
-const jdTkGuru = g => { const v = jdTkBeda(g, 'g'); return v.length > 1 ? 'guru beda tiap kelas' : jdGuru(v[0]); };
-function jdTkCard(g, i, kls) {
-  const semua = jdTkSiapa(g, kls), r = jdTkBeda(g, 'r'), lk = g.list.some(s => s.lk), bad = g.list.some(s => JD.konf[s.id]);
-  return `<div class="jd-card jn-${g.jn}${bad ? ' konf' : ''}${lk ? ' kunci' : ''}" draggable="${lk || jdSentuh() ? 'false' : 'true'}" ondragstart="JD.tkSeret=${i};event.dataTransfer.setData('text/plain','${i}')" onclick="event.stopPropagation();jdTkBuka(${i})">
-    <b>${lk ? jdSvg('gembok') + ' ' : ''}${esc(jdNama(jdJudul(g), 22))}</b>${g.pk ? '<small class="rg">' + jdTagPekan(g) + '</small>' : ''}<small>${esc(jdNama(jdTkGuru(g), 24))}</small>${r.length === 1 && r[0] ? `<small class="rg">${esc(r[0])}</small>` : ''}<small class="rg">${esc(semua)}</small>${bad ? '<span class="jd-bd">!</span>' : ''}</div>`;
-}
-function jdTkGambar() {
-  const el = $('#jdGrid'), kls = jdTkKelas(JD.sel), khusus = jdKelasJen().filter(k => jdTingkatK(k) === JD.sel && jdKhusus(JD.ctx, k.id));
-  const info = khusus.length ? `<div class="jd-warn">Tidak ikut digabung karena jamnya berbeda: ${esc(khusus.map(k => k.nama).join(', '))}. Atur lewat Per Kelas.</div>` : '';
-  JD.konf = {}; JD.lintas = {}; JD.hidden = 0;
-  $('#jdLain').innerHTML = '';
-  $('#jdSide').classList.remove('lembar');
-  $('#jdSide').innerHTML = `<h4>Jadwal gabungan tingkat ${esc(JD.sel)}</h4><p class="jd-p">Berlaku untuk: <b>${esc(kls.map(k => k.nama).join(', ') || '-')}</b></p><p class="jd-p">Ketuk sel kosong untuk menambah, ketuk kotak untuk mengubah atau menghapus. Sekali simpan berlaku untuk semua kelas yang dicentang.</p><button class="btn ghost sm" onclick="jdTkKosongkan()">Kosongkan tingkat ini</button>`;
-  if (!kls.length) { el.innerHTML = info || '<div class="empty">Belum ada kelas di tingkat ini.</div>'; return; }
-  const grup = jdTkGrup(kls, JD.w); JD.tkGrup = grup;
-  grup.forEach(g => g.list.forEach(s => { const R = jdCek(JD.ctx, JD.w, s, { h: s.h, j: s.j }, {}); if (R.bad.length) JD.konf[s.id] = R.bad[0]; }));
-  const jam = jdJamOf(JD.ctx, kls[0].id), H = jdHariMaks(), hari = jdHp() ? [jdHariPilih(H)] : [1, 2, 3, 4, 5, 6].slice(0, H);
-  // tiap hari disusun sendiri agar kotak yang bertumpuk (isi berbeda antar kelas) berada dalam satu sel
-  const kol = hari.map(h => jdModelTabel(jam.map(x => Object.assign({}, x, { tetap: jdTetapTeks(jam, h, x.n), tetapJumat: '' })),
-    grup.filter(g => g.h === h).map(g => Object.assign({}, g, { h: 1, asli: g })), 1, g => [g.asli]));
-  let t = '<table class="jd-grid"><thead><tr><th class="jd-t">Jam</th>' + hari.map(h => `<th>${JD_H[h]}${JD.d.seragam[h] ? '<small>' + esc(JD.d.seragam[h]) + '</small>' : ''}</th>`).join('') + '</tr></thead><tbody>';
-  jam.forEach((r, i) => {
-    t += `<tr><td class="jd-t"><b>${r.n}</b><small>${esc(r.mulai)}</small></td>`;
-    hari.forEach((h, n) => {
-      const c = kol[n][i].sel[0]; if (!c) return;
-      const atr = `data-h="${h}" data-j="${r.n}"`, lepas = `ondragover="event.preventDefault()" ondrop="event.preventDefault();jdTkPindah(${h},${r.n})"`;
-      if (c.jenis === 'tetap') t += `<td class="jd-fx">${esc(c.teks[0])}</td>`;
-      else if (c.jenis === 'isi') t += `<td ${atr} ${lepas} rowspan="${c.rs}" class="jd-c has${c.rs > 1 ? ' tinggi' : ''}"><div class="jd-isi">${c.teks.map(g => jdTkCard(g, grup.indexOf(g), kls)).join('')}</div></td>`;
-      else t += `<td ${atr} ${lepas} class="jd-c" onclick="jdTkBaru(${h},${r.n})"><span class="jd-plus">+</span></td>`;
-    });
-    t += '</tr>';
-  });
-  el.innerHTML = info + t + '</tbody></table>';
-}
-function jdTkPindah(h, j) {
-  const g = JD.tkGrup && JD.tkGrup[JD.tkSeret]; JD.tkSeret = null; if (!g || (g.h === h && g.j === j)) return;
-  const ids = {}; g.list.forEach(s => { ids[s.id] = 1; });
-  const bad = []; g.list.forEach(s => { jdCek(JD.ctx, JD.w, s, { h: h, j: j }, ids).bad.forEach(m => bad.push(jdKelas(s.k) + ': ' + m)); });
-  if (bad.length) { toast(bad[0], 1); return; }
-  jdPush(); g.list.forEach(s => { s.h = h; s.j = j; }); jdRedraw();
-}
-async function jdTkKosongkan() {
-  const ids = new Set(jdTkKelas(JD.sel).map(k => k.id)), n = JD.w.filter(s => ids.has(s.k) && !s.lk).length;
-  if (!n) { toast('Tidak ada kotak yang bisa dihapus', 1); return; }
-  if (!(await ask('Hapus ' + n + ' kotak jadwal dari semua kelas tingkat ' + JD.sel + '? Kotak terkunci tetap ada. Belum tersimpan sampai Anda menekan Simpan.', { title: 'Kosongkan tingkat', ok: 'Kosongkan', bad: true }))) return;
-  jdPush(); JD.w = JD.w.filter(s => !ids.has(s.k) || s.lk); jdRedraw();
-}
-/* ---- jendela tambah / ubah kotak gabungan ---- */
-function jdTkBaru(h, j) {
-  const pilih = {}; jdTkKelas(JD.sel).forEach(k => { pilih[k.id] = true; });
-  JD.tk = { lama: [], h: h, j: j, p: 1, jn: 'Pelajaran', jd: '', m: '', man: false, g: '__tetap', r: '', c: '', lk: 0, pk: 0, pilih: pilih, hari: {}, ganti: false }; jdTkForm();
-}
-function jdTkBuka(i) {
-  const g = JD.tkGrup[i], satu = f => { const v = jdTkBeda(g, f); return v.length === 1 ? v[0] : '__tetap'; }, pilih = {}; g.list.forEach(s => { pilih[s.k] = true; });
-  JD.tk = { lama: g.list.map(s => s.id), h: g.h, j: g.j, p: g.p, jn: g.jn, jd: g.jd, m: g.m, man: !g.m, g: satu('g'), r: satu('r'), c: satu('c'), lk: g.list.some(s => s.lk) ? 1 : 0, pk: g.pk, pilih: pilih, hari: {}, ganti: false }; jdTkForm();
-}
-function jdTkSet(f, v, ulang) {
-  const e = JD.tk;
-  if (f === 'm') { if (v === '__manual') { e.man = true; e.m = ''; e.jn = 'Kegiatan'; } else { e.man = false; e.m = v; e.jn = 'Pelajaran'; } e.g = '__tetap'; }
-  else e[f] = f === 'p' || f === 'h' || f === 'j' ? +v : v;
-  if (ulang) jdTkForm(); else jdTkCekTampil();
-}
-/* Menyusun hasil (tanpa mengubah apa pun): {baru: kotak per kelas, buang: id yang hilang, bad, warn} */
-function jdTkSusun() {
-  const e = JD.tk, lama = JD.w.filter(s => e.lama.indexOf(s.id) >= 0), buang = {}, bad = [], warn = [], baru = [];
-  lama.forEach(s => { buang[s.id] = 1; });
-  const kls = jdTkKelas(JD.sel).filter(k => e.pilih[k.id]), hari = [e.h].concat(Object.keys(e.hari).filter(h => e.hari[h] && +h !== e.h).map(Number));
-  if (!kls.length) bad.push('Centang minimal satu kelas');
-  if (e.man ? !String(e.jd).trim() : !e.m) bad.push(e.man ? 'Isi nama kegiatan' : 'Pilih mata pelajaran atau kegiatan');
-  lama.forEach(s => { if (s.lk && e.lk && (s.h !== e.h || s.j !== e.j || s.p !== e.p || !e.pilih[s.k])) bad.push(jdKelas(s.k) + ': kotak terkunci, buka kuncinya dulu'); });
-  if (bad.length) return { baru: baru, buang: buang, bad: bad, warn: warn };
-  hari.forEach(h => kls.forEach(k => {
-    const asal = h === e.h ? lama.find(s => s.k === k.id) : null;
-    let g = e.g, r = e.r;
-    if (g === '__tetap') { const pa = JD.d.pengampu.filter(x => x.k === k.id && x.m === e.m).map(x => x.g); g = asal && asal.m === e.m ? asal.g : (e.m && pa.length ? jdSatu(pa) : ''); }
-    if (r === '__tetap') r = asal ? asal.r : '';
-    const c = e.c === '__tetap' ? (asal ? asal.c : '') : e.c;
-    const o = { id: asal ? asal.id : 'n' + (++JD.nid), k: k.id, h: h, j: e.j, p: e.p, jn: e.jn, jd: String(e.jd).trim(), m: e.man ? '' : e.m, g: g, r: String(r).trim(), c: String(c).trim(), lk: e.lk ? 1 : 0, pk: e.pk };
-    if (e.ganti) JD.w.forEach(x => { if (x.k === k.id && !buang[x.id] && jdTumpang(x, o)) { if (x.lk) bad.push(k.nama + ': ada kotak terkunci pada jam ini'); else buang[x.id] = 1; } });
-    const R = jdCek(JD.ctx, JD.w.filter(x => !buang[x.id]).concat(baru), o, { h: h, j: e.j }, {});
-    R.bad.forEach(m => bad.push(k.nama + ' ' + JD_H[h] + ': ' + m)); R.warn.forEach(m => warn.push(k.nama + ' ' + JD_H[h] + ': ' + m));
-    baru.push(o);
-  }));
-  return { baru: baru, buang: buang, bad: bad, warn: warn };
-}
-function jdTkCekTampil() {
-  const box = $('#jdTkCek'), ok = $('#jdTkOk'); if (!box) return;
-  const n = JD.nid, R = jdTkSusun(); JD.nid = n;
-  const hapus = Object.keys(R.buang).filter(id => JD.tk.lama.indexOf(id) < 0).length;
-  box.innerHTML = R.bad.slice(0, 6).map(t => jdLi('bad', t)).join('') + R.warn.slice(0, 6).map(t => jdLi('warn', t)).join('') + (hapus ? jdLi('warn', hapus + ' kotak lain akan diganti') : '') + (!R.bad.length && !R.warn.length && !hapus ? jdLi('ok', 'Tidak ada bentrok') : '');
-  if (ok) ok.disabled = R.bad.length > 0;
-}
-function jdTkForm() {
-  const e = JD.tk, kls = jdTkKelas(JD.sel), jam = jdJamOf(JD.ctx, kls[0].id), baru = !e.lama.length;
-  const op = (v, t, sel) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`;
-  const jenis = e.man ? ['Kegiatan', 'Ekskul', 'Tambahan'] : ['Pelajaran', 'Tambahan']; if (jenis.indexOf(e.jn) < 0) jenis.push(e.jn);
-  const nomor = (f, list, teks) => `<select onchange="jdTkSet('${f}',this.value,1)">${list.map(n => `<option value="${n}" ${n === e[f] ? 'selected' : ''}>${teks(n)}</option>`).join('')}</select>`;
-  jdModal(`<h3>${baru ? 'Tambah' : 'Ubah'} jadwal tingkat ${esc(JD.sel)} <small>${JD_H[e.h]} jam ${e.j}</small></h3>
-  <div class="jd-f">
-   <label>Isi kotak dengan</label><select onchange="jdTkSet('m',this.value,1)">${op('', '— pilih mata pelajaran —', e.man ? null : e.m)}${JD.d.mapel.map(m => op(m.id, m.nama, e.m)).join('')}<option value="__manual" ${e.man ? 'selected' : ''}>✎ Isi manual (mis. Try Out)</option></select>
-   ${e.man ? `<label>Nama kegiatan</label><input maxlength="80" value="${esc(e.jd)}" placeholder="mis. Try Out" oninput="jdTkSet('jd',this.value)">` : ''}
-   <label>Jenis</label><select onchange="jdTkSet('jn',this.value)">${jenis.map(x => op(x, x, e.jn)).join('')}</select>
-   <label>Guru</label><select onchange="jdTkSet('g',this.value)">${op('__tetap', 'Sesuai tiap kelas (tetap / pengampu)', e.g)}${op('', '(tanpa guru)', e.g)}${jdGs(e.g).length > 1 && e.g !== '__tetap' ? op(e.g, jdGuru(e.g), e.g) : ''}${JD.d.guru.map(g => op(g.id, g.nama, e.g)).join('')}</select>
-   <label>Ruang</label><input maxlength="40" value="${esc(e.r === '__tetap' ? '' : e.r)}" placeholder="${e.r === '__tetap' ? 'beda tiap kelas (biarkan = tetap)' : 'kosong = kelas biasa'}" oninput="jdTkSet('r',this.value)">
-   <label>Hari</label>${nomor('h', [1, 2, 3, 4, 5, 6].slice(0, jdHariMaks()), n => JD_H[n])}
-   <label>Mulai jam ke</label>${nomor('j', jam.map(x => x.n), n => n)}
-   <label>Lama (jam)</label>${nomor('p', [1, 2, 3, 4], n => n)}
-  </div>
-  <div><b>Berlaku untuk kelas</b><div class="jd-pk">${kls.map(k => `<label class="jd-ck"><input type="checkbox" ${e.pilih[k.id] ? 'checked' : ''} onchange="JD.tk.pilih['${esc(k.id)}']=this.checked;jdTkCekTampil()"> ${esc(k.nama)}</label>`).join('')}</div></div>
-  ${baru ? `<div><b>Isi juga pada hari</b><div class="jd-pk">${[1, 2, 3, 4, 5, 6].slice(0, jdHariMaks()).filter(h => h !== e.h).map(h => `<label class="jd-ck"><input type="checkbox" ${e.hari[h] ? 'checked' : ''} onchange="JD.tk.hari[${h}]=this.checked;jdTkCekTampil()"> ${JD_H[h]}</label>`).join('')}</div></div>` : ''}
-  <label class="jd-ck"><input type="checkbox" ${e.ganti ? 'checked' : ''} onchange="JD.tk.ganti=this.checked;jdTkCekTampil()"> Ganti pelajaran lain yang sudah ada pada jam ini</label>
-  <label class="jd-ck"><input type="checkbox" ${e.lk ? 'checked' : ''} onchange="JD.tk.lk=this.checked?1:0;jdTkCekTampil()"> Kunci kotak ini</label>
-  <div id="jdTkCek" class="jd-cek"></div>
-  <div class="jd-act">${baru ? '' : '<button class="btn bad sm" onclick="jdTkHapus()">Hapus</button><span class="jd-sp"></span>'}<button class="btn ghost sm" onclick="jdTutup()">Batal</button><button class="btn sm" id="jdTkOk" onclick="jdTkTerapkan()">Terapkan</button></div>`);
-  jdTkCekTampil();
-}
-function jdTkTerapkan() {
-  const R = jdTkSusun(); if (R.bad.length) { toast(R.bad[0], 1); return; }
-  jdPush(); JD.w = JD.w.filter(s => !R.buang[s.id]).concat(R.baru); jdTutup(); jdRedraw();
-  toast('Diterapkan. Tekan Simpan untuk menyimpan.');
-}
-function jdTkHapus() {
-  const e = JD.tk, sasaran = JD.w.filter(s => e.lama.indexOf(s.id) >= 0 && e.pilih[s.k]);
-  if (sasaran.some(s => s.lk) && e.lk) { toast('Kotak terkunci, buka kuncinya dulu', 1); return; }
-  const ids = new Set(sasaran.map(s => s.id));
-  jdPush(); JD.w = JD.w.filter(s => !ids.has(s.id)); jdTutup(); jdRedraw();
-  toast('Dihapus dari ' + ids.size + ' kelas. Tekan Simpan untuk menyimpan.');
 }
 
 /* ---------- tambah dan ubah kotak ---------- */
@@ -23814,17 +23663,8 @@ function jdHalamanCetak(apa, id) {
     return { nama: g.nama, judul: 'JADWAL MENGAJAR ' + g.nama.toUpperCase(), ket: total + ' jam pelajaran per minggu',
       tabel: kunci.map(k => ({ judul: kunci.length > 1 ? (k.indexOf('K:') === 0 ? 'Kelas ' + jdKelas(k.slice(2)) : 'Jenjang ' + k) : '', baris: jdModelTabel(jdJamOf(ctx, grup[k][0].k), grup[k], H, s => [jdJudul(s) + (s.pk ? ' (selang-seling, ' + jdTagPekan(s).slice(2) + ' per ' + jdTglIndo(jdFmt(new Date())) + ')' : ''), jdKelas(s.k), s.r, jenis(s)]) })) };
   };
-  const perTingkat = t => {   // satu halaman gabungan; kelas berjam khusus mendapat halaman sendiri
-    const semua = d.kelas.filter(k => jdTingkatK(k) === t), grup = {};
-    semua.filter(k => !jdKhusus(ctx, k.id)).forEach(k => (grup[k.jenjang] = grup[k.jenjang] || []).push(k));
-    return Object.keys(grup).map(j => {
-      const kls = grup[j];
-      return { nama: 'Tingkat ' + t, judul: 'JADWAL PELAJARAN TINGKAT ' + t, ket: 'Kelas: ' + kls.map(k => k.nama).join(', '),
-        tabel: [{ judul: '', baris: jdModelTabel(jdJamOf(ctx, kls[0].id), jdTkGrup(kls, JD.w), H, g => { const siapa = jdTkSiapa(g, kls), rg = jdTkBeda(g, 'r'); return [jdJudul(g) + (g.pk ? ' (selang-seling)' : ''), jdTkGuru(g), rg.length === 1 ? rg[0] : '', siapa === 'Semua kelas' ? '' : siapa, jenis(g)]; }) }] };
-    }).concat(semua.filter(k => jdKhusus(ctx, k.id)).map(kelas));
-  };
   const mengajar = d.guru.filter(g => JD.w.some(s => jdPunya(s.g, g.id)));
-  const list = apa === 'tingkat' ? perTingkat(id) : apa === 'kelas' ? d.kelas.filter(k => k.id === id).map(kelas)
+  const list = apa === 'kelas' ? d.kelas.filter(k => k.id === id).map(kelas)
     : apa === 'semuakelas' ? d.kelas.filter(k => !id || k.jenjang === id).map(kelas)
       : mengajar.filter(g => apa === 'semuaguru' || g.id === id).map(guru);
   return list.filter(x => x.tabel.length && x.tabel.some(t => t.baris.length));
@@ -23922,7 +23762,7 @@ function jdXlsx(hal, H, kop) {
 
 /* ---- jendela pilihan ---- */
 function jdCetakBuka() {
-  JD.ct = { apa: JD.view === 'guru' ? 'guru' : JD.view === 'tingkat' ? 'tingkat' : 'kelas', tingkat: JD.view === 'tingkat' ? JD.sel : (jdUrutTingkat(JD.d.kelas)[0] || ''), kelas: JD.view === 'kelas' ? JD.sel : ((jdKelasJen()[0] || {}).id || ''), guru: JD.view === 'guru' ? JD.sel : '', jen: '' };
+  JD.ct = { apa: JD.view === 'guru' ? 'guru' : 'kelas', kelas: JD.view === 'kelas' ? JD.sel : ((jdKelasJen()[0] || {}).id || ''), guru: JD.view === 'guru' ? JD.sel : '', jen: '' };
   jdCetakForm();
 }
 function jdCetakForm() {
@@ -23930,16 +23770,15 @@ function jdCetakForm() {
   if (!mengajar.some(g => g.id === c.guru)) c.guru = (mengajar[0] || {}).id || '';
   const op = (list, v) => list.map(([a, b]) => `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(b)}</option>`).join('');
   jdModal(`<h3>Cetak dan Excel <small>${esc(JD.th)} ${esc(JD.sem)}</small></h3>${jdOps().length ? '<div class="jd-warn">Ada perubahan yang belum disimpan. Hasil cetak mengikuti Papan saat ini, termasuk perubahan itu.</div>' : ''}
-   <div class="jd-f"><label>Isi</label><select onchange="JD.ct.apa=this.value;jdCetakForm()">${op([['kelas', 'Satu kelas'], ['semuakelas', 'Semua kelas (1 halaman per kelas)'], ['tingkat', 'Satu tingkat (jadwal gabungan)'], ['guru', 'Satu guru'], ['semuaguru', 'Semua guru (1 halaman per guru)']], c.apa)}</select>
+   <div class="jd-f"><label>Isi</label><select onchange="JD.ct.apa=this.value;jdCetakForm()">${op([['kelas', 'Satu kelas'], ['semuakelas', 'Semua kelas (1 halaman per kelas)'], ['guru', 'Satu guru'], ['semuaguru', 'Semua guru (1 halaman per guru)']], c.apa)}</select>
    ${c.apa === 'kelas' ? `<label>Kelas</label><select onchange="JD.ct.kelas=this.value">${op(d.kelas.map(k => [k.id, k.nama]), c.kelas)}</select>` : ''}
-   ${c.apa === 'tingkat' ? `<label>Tingkat</label><select onchange="JD.ct.tingkat=this.value">${op(jdUrutTingkat(d.kelas).map(t => [t, t]), c.tingkat)}</select>` : ''}
    ${c.apa === 'semuakelas' ? `<label>Jenjang</label><select onchange="JD.ct.jen=this.value">${op([['', 'Semua jenjang']].concat(jdJenAda().map(j => [j, j])), c.jen)}</select>` : ''}
    ${c.apa === 'guru' ? `<label>Guru</label><select onchange="JD.ct.guru=this.value">${op(mengajar.map(g => [g.id, g.nama]), c.guru)}</select>` : ''}</div>
    <p class="jd-p">Kertas A4 mendatar. Untuk menyimpan PDF, pilih <b>Simpan sebagai PDF</b> pada jendela cetak.</p>
    <div class="jd-act"><button class="btn ghost sm" onclick="jdTutup()">Tutup</button><button class="btn ghost sm" onclick="jdCetakJalan('excel')">Unduh Excel</button><button class="btn sm" onclick="jdCetakJalan('pdf')">Cetak / PDF</button></div>`);
 }
 function jdCetakJalan(cara) {
-  const c = JD.ct, hal = jdHalamanCetak(c.apa, c.apa === 'kelas' ? c.kelas : c.apa === 'guru' ? c.guru : c.apa === 'tingkat' ? c.tingkat : c.apa === 'semuakelas' ? c.jen : '');
+  const c = JD.ct, hal = jdHalamanCetak(c.apa, c.apa === 'kelas' ? c.kelas : c.apa === 'guru' ? c.guru : c.apa === 'semuakelas' ? c.jen : '');
   if (!hal.length) { toast('Belum ada jadwal untuk pilihan ini', 1); return; }
   if (cara === 'pdf') { jdCetakBingkai(jdHtmlCetak(hal)); return; }
   const apa = hal.length === 1 ? hal[0].nama : c.apa === 'semuaguru' ? 'semua guru' : 'semua kelas ' + c.jen;
@@ -26437,7 +26276,7 @@ function rkbLembar(real){
   const J=RKB.jab[RKBD.format][real?'b':'a'],a=(real?RKBD.real:RKBD.items).filter(x=>x.ket),j=rkbJml(a),cair=+RKBD.cair||rkbJml(RKBD.items.filter(x=>x.ket)),t=real?'RRKBO':'RKBO';
   let b='';for(let i=0;i<Math.max(a.length,real?11:12);i++){const x=a[i];b+=x?`<tr><td>${i+1}</td><td class="l">${esc(x.ket)}</td><td>${esc(String(x.qty===undefined?1:x.qty))}</td><td class="r">${rkbRp(x.harga)}</td><td class="r">${rkbRp(rkbJml([x]))}</td><td>${esc(x.cat||'')}</td></tr>`:'<tr>'+'<td>&nbsp;</td>'.repeat(6)+'</tr>'}
   const tot=(l,v)=>`<tr><th colspan="4">${l}</th><th class="r">${rkbRp(v)}</th><th></th></tr>`;
-  return `<section><div class="isi"><div class="h"><img src="data:image/png;base64,${RKB.logo}"><div>No. Dok : Form - Keu - 2.03.1<br>No. Rek : ${esc((real?RKBD.noR:RKBD.no)||'........'+t+'/......../'+RKBD.tanggal.slice(0,4))}</div></div>
+  return `<section><div class="isi"><div class="h"><img src="data:image/png;base64,${RKBD.format==='yayasan'?RKB.logoY:RKB.logo}"><div>No. Dok : Form - Keu - 2.03.1<br>No. Rek : ${esc((real?RKBD.noR:RKBD.no)||'........'+t+'/......../'+RKBD.tanggal.slice(0,4))}</div></div>
   <h3>${real?'REALISASI ':''}RENCANA KEBUTUHAN BELANJA OPERASIONAL (${t})</h3>${real?`<p class="c">(RKBO NO : ${esc(RKBD.no||'................')}, Tgl. Pencairan RKBO : ${rkbTgl(RKBD.tglCair)||'................'})</p>`:''}
   <p>Tanggal : ${rkbTgl(real?RKBD.tglR:RKBD.tanggal)}<br>Kegiatan : ${esc(RKBD.kegiatan||'')}<br>Unit Kerja : ${esc(RKBD.unit||'')}</p>
   <table class="g"><tr><th>No.</th><th>Keterangan</th><th>Unit</th><th>Harga Satuan (Rp)</th><th>Total (Rp)</th><th>Ket.</th></tr>${b}${tot('Jumlah',j)}${real?tot('RKBO yang dicairkan',cair)+tot('Saldo/Selisih',cair-j):''}</table>
