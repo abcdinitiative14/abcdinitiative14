@@ -22799,7 +22799,7 @@ table.jd-mx{table-layout:fixed}.jd-mx th{white-space:nowrap}.jd-mx td.jd-c{min-w
 .jd-card.lintas{border:2px dashed #e0a100;background-image:linear-gradient(#fffbea,#fffbea)}
 .jd-bd.lt{background:#e0a100}.jd-card.lintas,.jd-card.konf{padding-right:48px}
 .jd-gl{display:block;font-size:11.5px;margin-top:3px;cursor:pointer;color:#1d6f6a;text-decoration:underline dotted}.jd-gl.bad{color:#b3261e}.jd-gl.warn{color:#8a6100}.jd-c select{width:100%;min-width:120px}.jd-khs{background:#eaf3ff;border:1px solid #bcd6f5;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:13px}.jd-lain{margin-top:18px}.jd-lain-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.jd-lain-h h4{margin:0}.jd-lain-h .jd-p{margin:0;flex:1 1 220px}
-.jd-jb{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;vertical-align:1px}.jd-jb.SMP{background:#dff3ff;color:#0b5a8a}.jd-jb.SMA{background:#efe6ff;color:#5a3a99}
+.jd-jb{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;vertical-align:1px}.jd-jb.TK{background:#ffe8f1;color:#9c2c5c}.jd-jb.SD{background:#e3f6e6;color:#1f6b32}.jd-jb.SMP{background:#dff3ff;color:#0b5a8a}.jd-jb.SMA{background:#efe6ff;color:#5a3a99}
 .jd-jh{display:flex;align-items:center;gap:8px;margin:16px 0 0}
 .jd-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
 .jd-sum>div{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
@@ -22867,7 +22867,7 @@ table.jd-grid:not(.jd-mx){min-width:0}
 /* ===== MESIN ANALISIS JADWAL (murni, tanpa DOM; diuji terpisah) =====
    ctx = { jam:[{n,mulai,selesai,tetap,tetapJumat}], kelasNama:{}, guruNama:{}, mapelNama:{}, pengampu:[{g,m,k}], wali:[{k,g}], ujian:[{k,judul,tgl,h}], maksJam:6, guru:[{id,nama}] }
    w   = daftar kotak jadwal [{id,k,h,j,p,jn,jd,m,g,r,c}] */
-const JD_JEN = ['SMP', 'SMA'];
+const JD_JEN = ['TK', 'SD', 'SMP', 'SMA'];
 const JD_H = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 /* Selang-seling: pk 1/2 = hanya pekan ganjil/genap (dihitung dari Senin), 0 = tiap pekan. */
 const jdPekan = tgl => (Math.floor((Date.parse(tgl + 'T00:00:00Z') / 864e5 + 3) / 7) % 2) + 1;
@@ -23126,6 +23126,7 @@ const jdMapel = id => (JD.ctx.mapelNama[id] || ''), jdGuru = id => jdNm(JD.ctx.g
 const jdJudul = s => s.jn === 'Pelajaran' ? (jdMapel(s.m) || 'Pelajaran') : (s.jd || jdMapel(s.m) || s.jn);
 const jdById = id => JD.w.find(x => x.id === id);
 const jdJenAda = () => JD_JEN.filter(j => JD.d.kelas.some(k => k.jenjang === j));
+const jdJenTampil = () => { const a = jdJenAda(); return a.length ? a : ['SMP', 'SMA']; };   // hanya jenjang yang ada di cabang ini
 const jdKelasJen = j => JD.d.kelas.filter(k => k.jenjang === (j || JD.jen));
 const jdJamAktif = () => (JD.d.jamJ && JD.d.jamJ[JD.jen]) || [];
 const jdHariMaks = () => (JD.d && (JD.d.seragam[6] || JD.w.some(s => s.h === 6))) ? 6 : 5;
@@ -23195,7 +23196,7 @@ const JD_IKON = {
 const jdSvg = (n, cls) => `<svg class="ic-s${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${JD_IKON[n] || ''}</svg>`;
 /* teks tombol/tab -> ikon (dicocokkan dari awal teks, tanpa membedakan huruf besar kecil) */
 const JD_PETA_IKON = [
-  [/^papan jadwal/i, 'kalender'], [/^cek bentrok/i, 'awas'], [/^smp/i, 'buku'], [/^sma/i, 'topi'], [/^semua kelas/i, 'semua'], [/^atur (smp|sma)/i, 'pensil'], [/^salin susunan/i, 'salinan'], [/^guru berhalangan/i, 'guruX'], [/^beban guru/i, 'guru'], [/^libur/i, 'kalender'], [/^cetak/i, 'cetak'], [/^unduh/i, 'unduh'], [/^jam\s*(&|dan)/i, 'jam'], [/^pengingat wa/i, 'wa'], [/^riwayat/i, 'riwayat'],
+  [/^papan jadwal/i, 'kalender'], [/^cek bentrok/i, 'awas'], [/^(tk|sd|smp)/i, 'buku'], [/^sma/i, 'topi'], [/^semua kelas/i, 'semua'], [/^atur (tk|sd|smp|sma)/i, 'pensil'], [/^salin susunan/i, 'salinan'], [/^guru berhalangan/i, 'guruX'], [/^beban guru/i, 'guru'], [/^libur/i, 'kalender'], [/^cetak/i, 'cetak'], [/^unduh/i, 'unduh'], [/^jam\s*(&|dan)/i, 'jam'], [/^pengingat wa/i, 'wa'], [/^riwayat/i, 'riwayat'],
   [/^per kelas|^kelas /i, 'kelas'], [/^per tingkat/i, 'semua'], [/^kosongkan/i, 'hapus'], [/^per guru|^jadwal mengajar/i, 'guru'],
   [/^[↶\s]*urungkan/i, 'urung'], [/^salin dari/i, 'salinan'], [/^salin/i, 'salin'], [/^simpan/i, 'simpan'], [/^batal|^kembali|^tutup/i, 'balik'],
   [/^hapus|^buang/i, 'hapus'], [/^tukar|^ajukan/i, 'tukar'], [/^isi contoh/i, 'contoh'], [/^tambah/i, 'plus'], [/^kirim wa|^kirim/i, 'kirim'], [/^siapkan/i, 'wa'], [/^tandai/i, 'cek'], [/^kunci|^buka kunci/i, 'gembok'], [/^lihat/i, 'lihat'], [/^ubah|^edit/i, 'pensil'], [/^pasang|^terapkan/i, 'cek']
@@ -23242,7 +23243,7 @@ async function jdMuat(th, sem) {
 function jdPasang(d) {
   JD.d = d; JD.th = d.Tahun_Ajaran; JD.sem = d.Semester;
   const ada = jdJenAda(); if (ada.indexOf(JD.jen) < 0) JD.jen = ada[0] || 'SMP';
-  if (JD_JEN.indexOf(JD.jenJam) < 0) JD.jenJam = JD.jen;
+  if (ada.indexOf(JD.jenJam) < 0) JD.jenJam = JD.jen;
   JD.ctx = jdBuatCtx(d); JD.tp = Object.assign({}, d.targetJp || {}); JD.tpKotor = false;
   JD.w = d.slots.map(x => Object.assign({}, x)); JD.base = {}; d.slots.forEach(x => { JD.base[x.id] = Object.assign({}, x); });
   JD.undo = []; JD.pick = null; JD.heat = {}; JD.hov = ''; JD.last = null; JD.jamEd = null; JD.jamKotor = false; JD.md.pil = {}; JD.wa.out = null;
@@ -23369,6 +23370,7 @@ function jdPapan() {
     <span class="jd-sp"></span>
     <button class="btn ghost sm" id="jdBU" onclick="jdUndoLokal()">Urungkan</button>
     ${JD.view === 'kelas' ? '<button class="btn ghost sm" onclick="jdSalin()">Salin dari kelas lain</button>' : ''}
+    <button class="btn ghost sm" onclick="jdHmBuka()">Hapus mapel massal</button>
     <button class="btn ghost sm" onclick="jdCetakBuka()">Cetak / Excel</button>
     <button class="btn sm" id="jdBS" onclick="jdTinjau()">Simpan</button></div>
     <div class="jd-chips" id="jdChip"></div><div class="jd-chips jd-hr-pilih" id="jdHariHp" style="display:none"></div>
@@ -23380,8 +23382,8 @@ function jdIsiSel() {
   el.style.display = JD.view === 'semua' ? 'none' : '';
   el.innerHTML = JD.view === 'kelas' ? jdKelasJen().map(k => `<option value="${esc(k.id)}" ${k.id === JD.sel ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')
     : JD.view === 'tingkat' ? jdUrutTingkat(jdKelasJen()).map(t => `<option value="${esc(t)}" ${t === JD.sel ? 'selected' : ''}>Tingkat ${esc(t)} (${jdKelasJen().filter(k => jdTingkatK(k) === t).length} kelas)</option>`).join('')
-    : JD.view === 'guru' ? d.guru.map(g => { const a = jdUnik(JD.ctx, JD.w.filter(s => jdPunya(s.g, g.id))), n = j => a.filter(s => jdJenOf(JD.ctx, s.k) === j).reduce((x, s) => x + s.p, 0), sm = n('SMP'), sa = n('SMA');
-      return `<option value="${esc(g.id)}" ${g.id === JD.sel ? 'selected' : ''}>${esc(g.nama)} (${sm + sa} jam${sm && sa ? ': SMP ' + sm + ', SMA ' + sa : sm ? ' SMP' : sa ? ' SMA' : ''})</option>`; }).join('') : '';
+    : JD.view === 'guru' ? d.guru.map(g => { const a = jdUnik(JD.ctx, JD.w.filter(s => jdPunya(s.g, g.id))), n = j => a.filter(s => jdJenOf(JD.ctx, s.k) === j).reduce((x, s) => x + s.p, 0), per = JD_JEN.filter(n), tot = per.reduce((x, j) => x + n(j), 0);
+      return `<option value="${esc(g.id)}" ${g.id === JD.sel ? 'selected' : ''}>${esc(g.nama)} (${tot} jam${per.length > 1 ? ': ' + per.map(j => j + ' ' + n(j)).join(', ') : per.length ? ' ' + per[0] : ''})</option>`; }).join('') : '';
   jdIsiChip();
 }
 function jdIsiChip() {
@@ -23546,7 +23548,7 @@ function jdDrawSide() {
 /* ---------- PER TINGKAT: satu jadwal gabungan; sekali diatur berlaku untuk semua kelas setingkat ----------
    Data tetap disimpan per kelas (server, WA, cetak, tampilan guru dan murid tidak berubah). Kotak yang sama di beberapa kelas digambar sebagai satu. */
 const jdTingkatK = k => String(k.tingkat || '').trim() || 'Tanpa tingkat';
-const jdUrutTingkat = list => { const rom = { VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12 }, n = t => rom[t.toUpperCase()] || parseInt(t, 10) || 99; return Array.from(new Set(list.map(jdTingkatK))).sort((a, b) => n(a) - n(b)); };
+const jdUrutTingkat = list => { const rom = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12 }, n = t => rom[t.toUpperCase()] || parseInt(t, 10) || 99; return Array.from(new Set(list.map(jdTingkatK))).sort((a, b) => n(a) - n(b) || a.localeCompare(b, 'id')); };
 const jdTkKelas = t => jdKelasJen().filter(k => jdTingkatK(k) === t && !jdKhusus(JD.ctx, k.id));   // kelas berjam khusus tidak bisa digabung
 function jdTkGrup(kls, slots) {
   const ids = new Set(kls.map(k => k.id)), o = new Map();
@@ -23688,6 +23690,63 @@ function jdTkHapus() {
   const ids = new Set(sasaran.map(s => s.id));
   jdPush(); JD.w = JD.w.filter(s => !ids.has(s.id)); jdTutup(); jdRedraw();
   toast('Dihapus dari ' + ids.size + ' kelas. Tekan Simpan untuk menyimpan.');
+}
+
+/* ---------- hapus mapel massal (beberapa kelas / tingkat sekaligus) ---------- */
+const jdHmKunci = s => s.m ? 'm:' + s.m : 'j:' + jdJudul(s);
+const jdHmGrup = k => k.jenjang + ' \u2013 tingkat ' + jdTingkatK(k);
+const jdHmDaftarGrup = () => jdJenAda().reduce((a, j) => a.concat(jdUrutTingkat(jdKelasJen(j)).map(t => {
+  const kls = jdKelasJen(j).filter(k => jdTingkatK(k) === t); return { nama: jdHmGrup(kls[0]), kls: kls }; })), []);
+/* kotak yang akan dihapus menurut pilihan; kotak terkunci hanya ikut bila diminta */
+function jdHmSasaran() {
+  const F = JD.hm, semua = JD.w.filter(s => F.kelas.has(s.k) && F.mapel.has(jdHmKunci(s)));
+  return { hapus: semua.filter(s => F.lk || !s.lk), terkunci: semua.filter(s => s.lk).length };
+}
+function jdHmBuka() {
+  const awal = JD.view === 'kelas' && JD.sel ? [JD.sel] : JD.view === 'tingkat' ? jdKelasJen().filter(k => jdTingkatK(k) === JD.sel).map(k => k.id) : [];
+  JD.hm = { kelas: new Set(awal), mapel: new Set(), lk: false };
+  jdModal(`<h3>Hapus mapel massal <small>${esc(JD.th)} ${esc(JD.sem)}</small></h3>
+   <p class="jd-p">1. Pilih tingkat atau kelas</p><div class="jd-scr" id="jdHmKls"></div>
+   <p class="jd-p">2. Pilih mapel / kegiatan <button class="btn ghost sm" type="button" onclick="jdHmSemua(true)">Pilih semua</button> <button class="btn ghost sm" type="button" onclick="jdHmSemua(false)">Kosongkan pilihan</button></p>
+   <div class="jd-scr jd-pk" id="jdHmMp"></div>
+   <label class="jd-ck"><input type="checkbox" onchange="JD.hm.lk=this.checked;jdHmInfo()"> Hapus juga kotak yang terkunci</label>
+   <div id="jdHmInfo"></div>
+   <div class="jd-act"><button class="btn ghost sm" onclick="jdTutup()">Batal</button><button class="btn sm bad" id="jdHmOk" onclick="jdHmTerapkan()">Hapus</button></div>`);
+  jdHmGambarKelas(); jdHmGambarMapel();
+}
+function jdHmGambarKelas() {
+  const F = JD.hm, el = $('#jdHmKls'), atas = el.scrollTop;
+  el.innerHTML = jdHmDaftarGrup().map((g, i) => `<div><label class="jd-ck"><input type="checkbox" ${g.kls.every(k => F.kelas.has(k.id)) ? 'checked' : ''} onchange="jdHmTingkat(${i},this.checked)"> <b>${esc(g.nama)}</b></label>
+    <div class="jd-pk" style="margin-left:22px">${g.kls.map(k => `<label class="jd-ck"><input type="checkbox" ${F.kelas.has(k.id) ? 'checked' : ''} onchange="jdHmKelas('${esc(k.id)}',this.checked)"> ${esc(k.nama)}</label>`).join('')}</div></div>`).join('');
+  el.scrollTop = atas;
+}
+function jdHmGambarMapel() {
+  const F = JD.hm, el = $('#jdHmMp'), atas = el.scrollTop, peta = {};
+  JD.w.filter(s => F.kelas.has(s.k)).forEach(s => { const key = jdHmKunci(s), x = peta[key] = peta[key] || { key: key, nama: s.m ? jdMapel(s.m) : jdJudul(s), n: 0 }; x.n++; });
+  const list = Object.keys(peta).map(k => peta[k]).sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+  Array.from(F.mapel).forEach(k => { if (!peta[k]) F.mapel.delete(k); });   // pilihan yang tidak ada lagi di kelas terpilih dibuang
+  JD.hm.daftar = list;
+  el.innerHTML = list.length ? list.map((x, i) => `<label class="jd-ck"><input type="checkbox" ${F.mapel.has(x.key) ? 'checked' : ''} onchange="jdHmMapel(${i},this.checked)"> ${esc(x.nama)} (${x.n})</label>`).join('')
+    : `<p class="jd-p">${F.kelas.size ? 'Kelas terpilih belum punya jadwal.' : 'Pilih kelas lebih dulu.'}</p>`;
+  el.scrollTop = atas; jdHmInfo();
+}
+function jdHmTingkat(i, v) { jdHmDaftarGrup()[i].kls.forEach(k => v ? JD.hm.kelas.add(k.id) : JD.hm.kelas.delete(k.id)); jdHmGambarKelas(); jdHmGambarMapel(); }
+function jdHmKelas(id, v) { if (v) JD.hm.kelas.add(id); else JD.hm.kelas.delete(id); jdHmGambarKelas(); jdHmGambarMapel(); }
+function jdHmMapel(i, v) { const k = JD.hm.daftar[i].key; if (v) JD.hm.mapel.add(k); else JD.hm.mapel.delete(k); jdHmInfo(); }
+function jdHmSemua(v) { JD.hm.mapel = new Set(v ? JD.hm.daftar.map(x => x.key) : []); jdHmGambarMapel(); }
+function jdHmInfo() {
+  const R = jdHmSasaran(), n = R.hapus.length, kls = new Set(R.hapus.map(s => s.k)).size;
+  $('#jdHmInfo').innerHTML = (n ? jdLi('warn', n + ' kotak jadwal dari ' + kls + ' kelas akan dihapus') : jdLi('info', 'Belum ada kotak yang akan dihapus'))
+    + (R.terkunci && !JD.hm.lk ? jdLi('info', R.terkunci + ' kotak terkunci dilewati') : '');
+  const b = $('#jdHmOk'); b.disabled = !n; b.textContent = n ? 'Hapus ' + n + ' kotak' : 'Hapus';
+}
+function jdHmTerapkan() {
+  const ids = new Set(jdHmSasaran().hapus.map(s => s.id)); if (!ids.size) return;
+  jdPush();
+  JD.w.filter(s => ids.has(s.id)).forEach(s => { const q = jdPasangan(s); if (q && !ids.has(q.id)) q.pk = 0; });   // pasangan selang-seling yang tersisa jadi tiap pekan
+  JD.w = JD.w.filter(s => !ids.has(s.id)); JD.pick = null; JD.heat = {}; JD.last = null;
+  jdTutup(); jdRedraw();
+  toast(ids.size + ' kotak dihapus. Tekan Simpan untuk menyimpan.');
 }
 
 /* ---------- tambah dan ubah kotak ---------- */
@@ -24038,18 +24097,18 @@ function jdCekTab() {
   const ctx = JD.ctx, lt = jdLintas(ctx, JD.w), dalam = [];
   JD.w.forEach(o => { const R = jdCek(ctx, JD.w, o, { h: o.h, j: o.j }, {}); if (R.bad.length) dalam.push({ o: o, t: R.bad[0] }); });
   const dua = {}; JD.w.forEach(o => { if (o.g) { (dua[o.g] = dua[o.g] || {})[jdJenOf(ctx, o.k)] = ((dua[o.g] || {})[jdJenOf(ctx, o.k)] || 0) + o.p; } });
-  const duaList = Object.keys(dua).filter(g => dua[g].SMP && dua[g].SMA).sort((a, b) => jdGuru(a).localeCompare(jdGuru(b), 'id'));
+  const duaList = Object.keys(dua).filter(g => Object.keys(dua[g]).length > 1).sort((a, b) => jdGuru(a).localeCompare(jdGuru(b), 'id'));
   const saran = x => { const s = jdSaran(jdPeta(ctx, JD.w, x, jdHariMaks()), x, 1)[0]; return s ? JD_H[s.h] + ' jam ' + s.j + ' (' + jdWaktuJam(jdJamOf(ctx, x.k), s.j, x.p) + ')' + (s.e.lv === 'warn' ? ', ada risiko ringan' : '') : ''; };
   const sisi = (x, lain) => { const sg = saran(x); return `<div class="jd-cb-s"><b>${esc(jdJudul(x))} ${esc(jdKelas(x.k))}</b> <span class="jd-jb ${jdJenOf(ctx, x.k)}">${jdJenOf(ctx, x.k)}</span> jam ${x.j}${x.p > 1 ? '-' + (x.j + x.p - 1) : ''} <small>${esc(jdPukul(ctx, x))}</small>
     <div class="jd-p">${x.lk ? 'Kotak ini terkunci.' : sg ? 'Saran: pindahkan ke <b>' + esc(sg) + '</b>' : 'Tidak ada tempat kosong yang aman di kelas ini.'}</div><button class="btn ghost sm" onclick="jdBuka('${esc(x.id)}')">Atur ${jdJenOf(ctx, x.k)}</button></div>`; };
-  $('#jdBody').innerHTML = `<div class="jd-sum"><div class="${lt.length ? 'warn' : 'ok'}"><b>${lt.length}</b><span>Bentrok guru SMP \u2194 SMA</span></div><div class="${dalam.length ? 'bad' : 'ok'}"><b>${dalam.length}</b><span>Bentrok dalam satu jenjang</span></div><div><b>${duaList.length}</b><span>Guru mengajar di dua jenjang</span></div></div>
-   <p class="jd-p">Jam SMP dan SMA dibandingkan menurut <b>jam sebenarnya</b> (mulai\u2013selesai), bukan nomor jam. Bentrok lintas jenjang tidak memblokir penyimpanan, tetapi sebaiknya diselesaikan karena satu guru tidak bisa berada di dua tempat.</p>
+  $('#jdBody').innerHTML = `<div class="jd-sum"><div class="${lt.length ? 'warn' : 'ok'}"><b>${lt.length}</b><span>Bentrok guru antar-jenjang</span></div><div class="${dalam.length ? 'bad' : 'ok'}"><b>${dalam.length}</b><span>Bentrok dalam satu jenjang</span></div><div><b>${duaList.length}</b><span>Guru mengajar di dua jenjang</span></div></div>
+   <p class="jd-p">Jam antar-jenjang dibandingkan menurut <b>jam sebenarnya</b> (mulai\u2013selesai), bukan nomor jam. Bentrok lintas jenjang tidak memblokir penyimpanan, tetapi sebaiknya diselesaikan karena satu guru tidak bisa berada di dua tempat.</p>
    <h4>${jdSvg('awas')}Guru bentrok antar-jenjang (${lt.length})</h4>
-   ${lt.length ? lt.slice(0, 40).map(x => `<div class="jd-cb"><div class="jd-cb-h">${jdSvg('guru')}<b>${esc(jdGuru(x.g))}</b> <span>${JD_H[x.a.h]}</span></div><div class="jd-cb-g">${sisi(x.a)}<div class="jd-cb-x">${jdSvg('tukar')}</div>${sisi(x.b)}</div></div>`).join('') + (lt.length > 40 ? `<p class="jd-p">dan ${lt.length - 40} lainnya.</p>` : '') : '<div class="empty">Tidak ada guru yang bentrok antara SMP dan SMA.</div>'}
+   ${lt.length ? lt.slice(0, 40).map(x => `<div class="jd-cb"><div class="jd-cb-h">${jdSvg('guru')}<b>${esc(jdGuru(x.g))}</b> <span>${JD_H[x.a.h]}</span></div><div class="jd-cb-g">${sisi(x.a)}<div class="jd-cb-x">${jdSvg('tukar')}</div>${sisi(x.b)}</div></div>`).join('') + (lt.length > 40 ? `<p class="jd-p">dan ${lt.length - 40} lainnya.</p>` : '') : '<div class="empty">Tidak ada guru yang bentrok antar-jenjang.</div>'}
    <h4>${jdSvg('silang')}Bentrok dalam satu jenjang (${dalam.length})</h4>
    ${dalam.length ? dalam.slice(0, 40).map(x => `<div class="jd-cb"><div class="jd-cb-h">${jdSvg('kelas')}<b>${esc(jdJudul(x.o))} ${esc(jdKelas(x.o.k))}</b> <span>${JD_H[x.o.h]} ${jdRentang(x.o)}</span></div><div class="jd-li bad"><b class="ic">${jdSvg('silang')}</b><span>${esc(x.t)}</span></div><button class="btn ghost sm" onclick="jdBuka('${esc(x.o.id)}')">Atur</button></div>`).join('') : '<div class="empty">Tidak ada bentrok kelas, guru, atau ruang di dalam satu jenjang.</div>'}
-   <h4>${jdSvg('guru')}Guru yang mengajar di SMP dan SMA (${duaList.length})</h4>
-   ${duaList.length ? '<div class="tw"><table class="jd-tb"><tr><th>Guru</th><th>Jam SMP / minggu</th><th>Jam SMA / minggu</th></tr>' + duaList.map(g => `<tr><td>${esc(jdGuru(g))}</td><td>${dua[g].SMP}</td><td>${dua[g].SMA}</td></tr>`).join('') + '</table></div>' : '<p class="jd-p">Belum ada.</p>'}`;
+   <h4>${jdSvg('guru')}Guru yang mengajar di lebih dari satu jenjang (${duaList.length})</h4>
+   ${duaList.length ? '<div class="tw"><table class="jd-tb"><tr><th>Guru</th>' + jdJenTampil().map(j => `<th>Jam ${j} / minggu</th>`).join('') + '</tr>' + duaList.map(g => `<tr><td>${esc(jdGuru(g))}</td>${jdJenTampil().map(j => `<td>${dua[g][j] || 0}</td>`).join('')}</tr>`).join('') + '</table></div>' : '<p class="jd-p">Belum ada.</p>'}`;
 }
 
 /* ---------- BEBAN GURU ---------- */
@@ -24073,7 +24132,7 @@ function jdBebanTab() {
     + (x.sedikit ? `<span class="jd-st off">${x.total ? 'Jam sedikit' : 'Belum mengajar'}</span>` : '') + (!x.padat.length && !x.jeda.length && !x.sedikit ? '<span class="jd-st ok">Wajar</span>' : '')
     + (x.padat.length || x.jeda.length ? `<small class="jd-al">${esc(x.padat.concat(x.jeda).join('; '))}</small>` : '');
   $('#jdBody').innerHTML = `<div class="jd-sum">${kartu('semua', '', r.rows.length, 'Semua guru, rata-rata ' + (Math.round(r.rata * 10) / 10) + ' JP')}${kartu('padat', 'bad', r.rows.filter(uji.padat).length, 'Padat')}${kartu('bolong', 'warn', r.rows.filter(uji.bolong).length, 'Jam bolong')}${kartu('sedikit', '', r.rows.filter(uji.sedikit).length, 'Jam sedikit atau belum mengajar')}</div>
-    <p class="jd-p">${esc(JD.th)} · ${esc(JD.sem)}. SMP dan SMA digabung, termasuk perubahan Papan yang belum disimpan. <b>Padat</b>: lebih dari ${JD.ctx.maksJam} JP sehari atau 4 JP ke atas tanpa jeda. <b>Bolong</b>: 2 jam kosong atau lebih di antara jam pertama dan terakhir pada satu hari. <b>Jam sedikit</b>: di bawah separuh rata-rata.</p>
+    <p class="jd-p">${esc(JD.th)} · ${esc(JD.sem)}. Semua jenjang digabung, termasuk perubahan Papan yang belum disimpan. <b>Padat</b>: lebih dari ${JD.ctx.maksJam} JP sehari atau 4 JP ke atas tanpa jeda. <b>Bolong</b>: 2 jam kosong atau lebih di antara jam pertama dan terakhir pada satu hari. <b>Jam sedikit</b>: di bawah separuh rata-rata.</p>
     <div class="jd-bar"><label>Urutkan<select onchange="jdBebanSet('urut',this.value)">${[['nama', 'Nama guru'], ['total', 'Total JP terbanyak'], ['bolong', 'Jam kosong terbanyak']].map(([v, l]) => `<option value="${v}" ${F.urut === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
     ${list.length ? `<div class="tw"><table class="jd-tb jd-beban"><tr><th>Guru</th>${hari.map(h => `<th class="n">${JD_H[h]}</th>`).join('')}<th class="n">Total JP</th><th class="n">Jam kosong</th><th>Status</th></tr>${list.map(x => `<tr class="${x.sedikit ? 'sdk' : ''}"><td>${x.total ? `<a onclick="jdBebanBuka('${esc(x.id)}')" title="Lihat di Papan Jadwal">${esc(x.nama)}</a>` : esc(x.nama)}</td>${hari.map(h => sel(x, h)).join('')}<td class="n"><b>${x.total}</b></td><td class="n">${x.bolong}</td><td>${status(x)}</td></tr>`).join('')}</table></div>` : '<div class="empty">Tidak ada guru pada saringan ini.</div>'}`;
 }
@@ -24187,15 +24246,31 @@ function jdTinjau() {
    ${!bad.length && !warn.length ? jdLi('ok', 'Tidak ada bentrok atau risiko yang terdeteksi') : ''}
    <div class="jd-act"><button class="btn ghost sm" onclick="jdTutup()">Kembali</button><button class="btn sm" id="jdSv" ${bad.length ? 'disabled' : ''} onclick="jdSimpan()">Simpan jadwal</button></div>`);
 }
+/* Hapusan banyak dipecah agar tidak melewati batas server (300 perubahan dan ukuran catatan riwayat per simpanan).
+   Hapusan didahulukan; perubahan lain dikirim sebagai tahap terakhir. */
+const JD_PAKET = 150;
+function jdPaket(ops) {
+  if (ops.length <= JD_PAKET) return [ops];
+  const del = ops.filter(o => o.op === 'del'), lain = ops.filter(o => o.op !== 'del'), out = [];
+  for (let i = 0; i < del.length; i += JD_PAKET) out.push(del.slice(i, i + JD_PAKET));
+  if (lain.length) out.push(lain);
+  return out;
+}
 async function jdSimpan() {
   const ops = jdOps(), b = $('#jdSv'); if (b) b.disabled = true;
   try {
-    const r = await rxApi('simpan', 'Menyimpan jadwal', 'Memeriksa lalu mencatat perubahan', 'jd.simpan', { Tahun_Ajaran: JD.th, Semester: JD.sem, ops: ops });
+    const paket = jdPaket(ops); let r;
+    for (let i = 0; i < paket.length; i++) {
+      r = await rxApi('simpan', 'Menyimpan jadwal', paket.length > 1 ? 'Tahap ' + (i + 1) + ' dari ' + paket.length : 'Memeriksa lalu mencatat perubahan', 'jd.simpan', { Tahun_Ajaran: JD.th, Semester: JD.sem, ops: paket[i] });
+      if (i < paket.length - 1) {   // tandai yang sudah tersimpan, agar bila tahap berikutnya gagal tidak terkirim ulang
+        paket[i].forEach(o => { delete JD.base[o.id]; }); JD.d.slots = r.slots; JD.d.riwayat = r.riwayat; JD.undo = [];
+      }
+    }
     jdTutup(); JD.d.slots = r.slots; JD.d.riwayat = r.riwayat;
     JD.w = r.slots.map(x => Object.assign({}, x)); JD.base = {}; r.slots.forEach(x => { JD.base[x.id] = Object.assign({}, x); });
     JD.undo = []; JD.pick = null; JD.heat = {}; JD.last = null; jdPastikanSel(); jdIsiSel(); jdRedraw(); toast('Jadwal tersimpan');
     if (await ask('Perubahan tersimpan:\n' + r.ringkas + '\n\nSiapkan pemberitahuan WhatsApp untuk guru yang terdampak?', { title: 'Tersimpan', ok: 'Siapkan WA', no: 'Nanti' })) { JD.wa.jenis = 'riwayat'; JD.wa.rid = r.Riwayat_ID; jdTab('wa'); jdWaSiap(); }
-  } catch (e) { fail(e); if (b) b.disabled = false; }
+  } catch (e) { fail(e); if (b) b.disabled = false; jdTombolSimpan(); }
 }
 
 /* ---------- GURU BERHALANGAN (pengganti pada tanggal tertentu) ---------- */
@@ -24401,10 +24476,10 @@ function jdJamTab() {
   }
   const J = JD.jamEd, nama = kk ? kk.nama : 'semua kelas ' + jen;
   const sumber = [];   // sumber salinan susunan jam
-  JD_JEN.forEach(j => { if (((JD.d.jamJ || {})[j] || []).length && !(j === jen && !kid)) sumber.push(['J:' + j, 'Jam bawaan ' + j]); });
+  jdJenTampil().forEach(j => { if (((JD.d.jamJ || {})[j] || []).length && !(j === jen && !kid)) sumber.push(['J:' + j, 'Jam bawaan ' + j]); });
   JD.d.kelas.forEach(k => { if (k.id !== kid && jdKhusus(ctx, k.id)) sumber.push(['K:' + k.id, 'Jam kelas ' + k.nama]); });
   const chip = (id, teks, on, kh) => `<a class="${on ? 'on' : ''}" onclick="jdJamPindah('${jen}','${esc(id)}')">${esc(teks)}${kh ? ' ⏱' : ''}</a>`;
-  $('#jdBody').innerHTML = `<div class="jd-bar"><span class="jd-seg jd-jen">${JD_JEN.map(j => `<button class="${j === jen ? 'on' : ''}" onclick="jdJamPindah('${j}','')">${j}<small>${jdKelasJen(j).length} kelas</small></button>`).join('')}</span>
+  $('#jdBody').innerHTML = `<div class="jd-bar"><span class="jd-seg jd-jen">${jdJenTampil().map(j => `<button class="${j === jen ? 'on' : ''}" onclick="jdJamPindah('${j}','')">${j}<small>${jdKelasJen(j).length} kelas</small></button>`).join('')}</span>
    <span class="jd-p" style="margin:0">${kid ? `Yang Anda ubah di sini hanya berlaku untuk <b>${esc(nama)}</b>.` : `Susunan bawaan <b>${jen}</b>: dipakai semua kelas ${jen} yang tidak punya jam sendiri.`}</span><span class="jd-sp"></span>
    ${sumber.length ? `<select onchange="jdJamSalinDari(this.value);this.selectedIndex=0" aria-label="Salin susunan jam"><option value="">Salin susunan jam dari...</option>${sumber.map(x => `<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('')}</select>` : ''}</div>
   <div class="jd-chips" style="display:flex">${chip('', 'Bawaan ' + jen + ' (semua kelas)', !kid, false)}${kel.map(k => chip(k.id, k.nama, k.id === kid, jdKhusus(ctx, k.id))).join('')}</div>
