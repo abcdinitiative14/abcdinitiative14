@@ -620,7 +620,7 @@ function logout(){const tk=S.token;clearSess();go('#/');   // keluar langsung; p
 /* ---------- Dashboard ---------- */
 const MENU={Admin:[['ringkasan','Ringkasan'],['pengguna','Pengguna'],['siswa','Siswa'],['guru','Guru'],['kelas','Kelas'],['mapel','Mata Pelajaran'],['wali','Wali Kelas'],['pengampu','Pengampu Mapel'],['artikel','Artikel'],['kampus','Kampus Tujuan'],['sert','Sertifikat'],['flyer','Flyer'],['surat','Surat'],['masuk','Surat masuk'],['profil','Profil Sekolah'],['backup','Backup'],['migrasi','Migrasi & Impor'],['urutan-prompt','Urutan Generator Prompt']],
  Guru:[['g-ringkasan','Ringkasan'],['g-perkembangan','Perkembangan Siswa'],['g-mapel','Mata Pelajaran'],['g-tahfidz','Rapor Tahfidz'],['artikel','Artikel'],['g-prompt','Generator Prompt'],['g-sert','Sertifikat'],['g-flyer','Flyer']],
- 'Wali Kelas':[['w-ringkasan','Ringkasan Kelas'],['w-binaan','Kelas Binaan'],['g-perkembangan','Perkembangan Siswa'],['g-mapel','Mata Pelajaran'],['g-tahfidz','Rapor Tahfidz'],['artikel','Artikel'],['g-prompt','Generator Prompt'],['g-sert','Sertifikat'],['g-flyer','Flyer']],
+ 'Wali Kelas':[['w-ringkasan','Ringkasan Kelas'],['w-binaan','Kelas Binaan'],['w-pantau-ujian','Pantau Ujian'],['g-perkembangan','Perkembangan Siswa'],['g-mapel','Mata Pelajaran'],['g-tahfidz','Rapor Tahfidz'],['artikel','Artikel'],['g-prompt','Generator Prompt'],['g-sert','Sertifikat'],['g-flyer','Flyer']],
  Murid:[['m-ringkasan','Ringkasan'],['m-perkembangan','Perkembangan Anak'],['m-kelas','Kelas']]};
 const VIEWS={ringkasan:vRingkasan,pengguna:vPengguna,artikel:vArtikel,backup:vBackup,migrasi:vMigrasi,soon:vSoon};
 /* Sidebar dikelompokkan dan dilipat (revisi 44). MENU tetap daftar datar, jadi rlMenu() dan modul lain tidak berubah; hanya tampilannya.
@@ -1630,11 +1630,13 @@ function caUbah(id){if(!(MEM.users||[]).some(x=>x.User_ID===id)){toast('Daftar p
 /* ===== Admin: Pantau ujian (status ujian buatan guru, supaya admin bisa mengingatkan bila pengaturannya belum benar) =====
    Server: ujian.pantau (Pengampu.gs, memakai uOut_ dari Ujian.gs). Catatan masalah dihitung di server (lv: bad, warn, info). */
 const PANTAU_UJ={rows:null,st:'',mode:'',kelas:'',mapel:'',guru:'',tgl:'',bad:false,q:'',sibuk:false};
+const ptWali=()=>!!(S.user&&S.user.role==='Wali Kelas');   // Wali Kelas: hanya kelas perwaliannya (dibatasi di server)
+(window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{PANTAU_UJ.rows=null;PTH.id='';PTH.res=null;PTH.tj=null;PTH.fotoUrl={}});
 const ptBermasalah=u=>(u.Masalah||[]).filter(m=>m.lv!=='info');
 
 async function vPantauUjian(force){
-  M(`<div class="row" style="justify-content:space-between"><h2>Pantau ujian</h2><span class="row"><button class="btn ghost sm" onclick="ptUnduhDaftar()">Unduh daftar (Excel)</button><button class="btn ghost sm" id="ptseg" onclick="vPantauUjian(true)">Segarkan</button><button class="btn ghost" onclick="vPengguna2()">Kembali ke Pengguna</button></span></div>
-  ${ptNav('ujian')}<p><small>Semua ujian yang dibuat guru: mode, jadwal, status, apakah sudah terbit, menit minimal kumpul, dan jumlah soal. Catatan berwarna menunjukkan pengaturan yang perlu diingatkan ke guru.</small></p>
+  M(`<div class="row" style="justify-content:space-between"><h2>Pantau ujian</h2><span class="row"><button class="btn ghost sm" onclick="ptUnduhDaftar()">Unduh daftar (Excel)</button><button class="btn ghost sm" id="ptseg" onclick="vPantauUjian(true)">Segarkan</button>${ptWali()?'':'<button class="btn ghost" onclick="vPengguna2()">Kembali ke Pengguna</button>'}</span></div>
+  ${ptWali()?'':ptNav('ujian')}<p><small>${ptWali()?'Ujian untuk kelas perwalian Anda':'Semua ujian yang dibuat guru'}: mode, jadwal, status, apakah sudah terbit, menit minimal kumpul, dan jumlah soal. Catatan berwarna menunjukkan pengaturan yang perlu diingatkan ke guru.</small></p>
   <div id="ptbody">${rxAnim('muat','Memuat data')}</div>`);
   if(PANTAU_UJ.rows&&force!==true){ptDraw(true);return}
   try{PANTAU_UJ.rows=await api('ujian.pantau',{});ptDraw(true)}
@@ -1656,7 +1658,7 @@ function ptDraw(penuh){const R=PANTAU_UJ.rows,el=$('#ptbody');if(!R||!el)return;
    <input id="ptq" placeholder="Cari judul atau guru..." style="max-width:210px" value="${esc(PANTAU_UJ.q)}" oninput="PANTAU_UJ.q=this.value;ptTabel()">
    <label class="row" style="gap:6px;margin:0"><input type="checkbox" style="width:auto" id="ptb" ${PANTAU_UJ.bad?'checked':''} onchange="PANTAU_UJ.bad=this.checked;ptTabel()"> Hanya yang perlu diperbaiki</label>
    <button class="btn ghost sm" type="button" onclick="ptResetFilter()">Reset filter</button>
-   <button class="btn sm" onclick="ptPengingat()">Salin pengingat per guru</button> <button class="btn sm" onclick="ptIngatkanSemua()">Ingatkan lewat WA</button></div>
+   <button class="btn sm" onclick="ptPengingat()">Salin pengingat per guru</button> ${ptWali()?'':'<button class="btn sm" onclick="ptIngatkanSemua()">Ingatkan lewat WA</button>'}</div>
   <div class="tw" id="pttab"></div>`;
   ptTabel()}
 
@@ -1675,7 +1677,7 @@ function ptTabel(){const el=$('#pttab');if(!el)return;const l=ptSaring();
       <td>${u.Durasi} menit<br><small>${esc(kum)}</small></td>
       <td><b>${u.Soal}</b> soal${u.Sesi?' <small>('+u.Sesi+' sesi)</small>':''}<br><small>${u.Siswa} murid${u.Mulai_N===null?'':' &middot; '+u.Mulai_N+' mulai, '+u.Selesai_N+' selesai'}</small></td>
       <td>${(u.Masalah||[]).map(m=>ptBadge(m.lv,m.t)).join('')||ptBadge('ok','Tidak ada catatan')}</td>
-      <td class="row"><button class="btn sm" onclick="ptHasil('${esc(u.Ujian_ID)}')">Hasil</button><button class="btn ghost sm" onclick="ptStat('${esc(u.Ujian_ID)}')">Statistik soal</button>${ptBermasalah(u).length?`<button class="btn ghost sm" onclick="ptSalin('${esc(u.Ujian_ID)}')">Salin pengingat</button><button class="btn ghost sm" onclick="ptIngatkanUjian('${esc(u.Ujian_ID)}')">Ingatkan</button>`:''}</td></tr>`}).join('')+'</table>'
+      <td class="row"><button class="btn sm" onclick="ptHasil('${esc(u.Ujian_ID)}')">Hasil</button><button class="btn ghost sm" onclick="ptStat('${esc(u.Ujian_ID)}')">Statistik soal</button>${ptBermasalah(u).length?`<button class="btn ghost sm" onclick="ptSalin('${esc(u.Ujian_ID)}')">Salin pengingat</button>${ptWali()?'':`<button class="btn ghost sm" onclick="ptIngatkanUjian('${esc(u.Ujian_ID)}')">Ingatkan</button>`}`:''}</td></tr>`}).join('')+'</table>'
     :'<div class="empty">Tidak ada ujian yang cocok.</div>'}
 
 // teks pengingat: per guru, hanya catatan bad dan warn (info tidak dimasukkan)
@@ -1943,7 +1945,7 @@ const ptPolos=h=>String(h==null?'':h).replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,
 const ptSebaran=x=>(x.dist||[]).map((v,i)=>x.Jenis==='BS'?`P${i+1}: ${v}%`:`${'ABCDE'[i]}: ${v}${String(x.Kunci).indexOf('ABCDE'[i])>=0?'*':''}`);
 async function ptStat(id){PTS.id=id;PTS.d=null;
   M(`<div class="row" style="justify-content:space-between"><h2>Statistik soal</h2><span class="row"><button class="btn ghost sm" onclick="ptStatXlsx()">Unduh Excel</button><button class="btn ghost" onclick="ptHasil(PTS.id)">Ke hasil ujian</button><button class="btn ghost" onclick="vPantauUjian()">Kembali ke Pantau ujian</button></span></div><div id="ptsb">${rxAnim('muat','Memuat data')}</div>`);
-  try{try{PTS.d=await api('bank.laporan',{Ujian_ID:id})}catch(e1){if(e1&&e1.message==='SESI_HABIS')throw e1;try{PTS.d=await api('ujian.statSoal',{id})}catch(e2){throw e1}}
+  try{try{PTS.d=await api(ptWali()?'ujian.laporan':'bank.laporan',ptWali()?{id}:{Ujian_ID:id})}catch(e1){if(e1&&e1.message==='SESI_HABIS')throw e1;try{PTS.d=await api('ujian.statSoal',{id})}catch(e2){throw e1}}
     if(PTS.id===id&&$('#ptsb'))ptStatDraw()}
   catch(e){if($('#ptsb'))$('#ptsb').innerHTML=`<div class="empty">${esc(e&&e.message||'Statistik belum bisa dimuat')}</div>`;if(e&&e.message==='SESI_HABIS')fail(e)}}
 function ptStatDraw(){const d=PTS.d,el=$('#ptsb');if(!d||!el)return;const soal=d.soal||[],pm=(PANTAU_UJ.rows||[]).find(x=>x.Ujian_ID===PTS.id)||{};
@@ -2608,7 +2610,7 @@ function ptzUnduh(){const P=PANTAU_TFZ;if(!P.d){toast('Data belum dimuat',1);ret
   l.forEach((m,i)=>a.push([i+1,m.Guru,m.Kelas,m.Nama,m.NISN,m.Templat,m.Rata===''?'':Number(m.Rata),m.Terisi,m.Total,m.Catatan?'Terisi':'Kosong',m.Status,m.Terakhir?m.Terakhir.slice(0,10):'',m.Kosong.join(', '),m.Rincian]));
   try{const f=ptUnduhBerkas('rekap-tahfidz-'+ptNama(P.sem+'-'+P.th),a,3,[5,26,16,28,14,16,12,10,10,12,16,14,34,70]);toast(f==='xlsx'?'File diunduh':'File diunduh (CSV)')}catch(e){fail(e)}}
 (window.LOGOUT_HOOKS=window.LOGOUT_HOOKS||[]).push(()=>{PANTAU_TFZ.d=null;TFG.d=null;TFC.c=null;TFG.cur=null;TFG.rows=[];TFG.dirty=false;TFZ_UI.pen=null;TFZ_UI.tpl=null;TFZ_UI.set=null;TFZ_UI.sel=new Set();CARI_AMPU.d=null;PANTAU_UJ.rows=null;PTH.res=null;PTH.sink=null;PTS.d=null;PANTAU_NILAI.d=null;PANTAU_RAPOR.d=null;PANTAU_RAPOR.cek={}});
-Object.assign(VIEWS,{'cari-ampu':vCariAmpu,'pantau-ujian':vPantauUjian,'pantau-nilai':vPantauNilai,'pantau-rapor':vPantauRapor,'tahfidz':vTahfidz,'g-tahfidz':vTahfidzGuru,'pantau-tahfidz':vPantauTahfidz});
+Object.assign(VIEWS,{'cari-ampu':vCariAmpu,'pantau-ujian':vPantauUjian,'w-pantau-ujian':vPantauUjian,'pantau-nilai':vPantauNilai,'pantau-rapor':vPantauRapor,'tahfidz':vTahfidz,'g-tahfidz':vTahfidzGuru,'pantau-tahfidz':vPantauTahfidz});
 
 
 /* ===== ADMIN: Pindah kelas murid (massal) =====
@@ -10524,7 +10526,7 @@ const DS_SERT={id:'sert',l:'Sertifikat dan Flyer',i:'award',k:['g-sert','g-flyer
 const DS_BANTU={id:'bantuan',l:'Panduan',i:'help',k:['panduan']};
 const DS_PROMPT={id:'prompt',l:'Generator Prompt',i:'sparkle',k:['g-prompt']};   // hanya Guru dan Wali Kelas (menunya juga hanya ada di MENU kedua peran itu)
 const DS_PERAN={
- 'Wali Kelas':[DS_RING_W,DS_MAPEL,DS_KEMBANG,{id:'binaan',l:'Kelas Binaan',i:'school',k:['w-binaan','w-status','w-impor','w-bersih','w-presensi','w-ekskul']},DS_PROMPT,DS_LAB,DS_SERT,DS_BANTU],
+ 'Wali Kelas':[DS_RING_W,DS_MAPEL,DS_KEMBANG,{id:'binaan',l:'Kelas Binaan',i:'school',k:['w-binaan','w-pantau-ujian','w-status','w-impor','w-bersih','w-presensi','w-ekskul']},DS_PROMPT,DS_LAB,DS_SERT,DS_BANTU],
  Guru:[DS_RING_G,DS_MAPEL,DS_KEMBANG,DS_PROMPT,DS_LAB,DS_SERT,DS_BANTU]};
 function dsPack(defs,menus){
   const used=new Set(),out=[];
@@ -25484,7 +25486,7 @@ VIEWS['m-perkembangan']=viewMurid;
 
   /* ---- susunan kelompok ---- */
   /* Semua fitur w-* adalah tugas wali kelas dan tetap di kelompok Wali Kelas; Penilaian Mapel hanya fitur guru mapel. */
-  const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-info','w-ortu','w-lapbulan','w-presisi','w-hadirbln','w-telat','w-progres',
+  const WALI={id:'g-walikelas',l:'Wali Kelas',i:'g_wali',k:['w-binaan','w-pantau-ujian','w-info','w-ortu','w-lapbulan','w-presisi','w-hadirbln','w-telat','w-progres',
     'w-data','w-status','w-pengingat','w-impor','w-bersih','w-presensi','w-ekskul','w-capaian','w-pilmapel','w-salin','w-tempel','w-kesiapan','w-cetak','w-icp','w-erapor']};
   const SUSUN=[
     {id:'g-penilaian',l:'Penilaian',i:'g_nilai',k:['g-tp','g-status','g-impor']},
